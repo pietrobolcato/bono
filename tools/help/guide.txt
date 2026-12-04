@@ -610,3 +610,9 @@ Phrase uses your pitches and rhythm. Chord starts each written note and adds rep
 Choose Phrase or Chord. Rests and velocities follow your steps. Off plays the written melody.
 [manual_hits]
 Choose two to four notes inside each written step, including the original attack.
+[bono_groove]
+PRESETS picks a phrase for this layer. REC captures the current bar into the step editor. SEQ switches between your grid and Auto. HOME ALGORITHM shapes unlocked grooves.
+Groove picks any part independently of its sound or layer. Pick My grid to evolve notes or hits you wrote. Conductor uses the Rhythm, Phrase and Interplay settings.
+Section picks the whole Take, a four-bar Body or a Break. My grid uses Speed for pitched notes.
+Swing delays the middle of each pair of steps. At zero the written timing plays as recorded.
+Motion at 45 plays the authored take first, then varies four-bar phrases. Zero repeats the take. A locked layer keeps its part. My grid adds quiet ghost hits or echo throws.

@@ -372,6 +372,17 @@ static int ed_args_ok(uint32_t cmd, const uint8_t *a, uint32_t n)
 
 static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0 and F7 */
 {
+#if AMBPLUS
+    if(n<4)return;
+    unsigned cmd=f[3],argc=n-4;
+    /* Only device preferences have the same wire representation in Bono.
+     * OTA, normal note messages and clock use separate handlers. */
+    if(cmd==ED_PING && !argc){ed_begin(cmd);ed_send();return;}
+    if(cmd==ED_UI_STATE || cmd==ED_UI_SET || cmd==ED_UI_PALETTES){
+        ed_begin(cmd);
+        if(ed_ui_handle(cmd,f+4,argc))ed_send();
+    }
+#else
     if (n < 4u)
         return;
     uint32_t cmd = f[3], i;
@@ -789,6 +800,7 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         return;
     }
     ed_send();
+#endif
 }
 
 /* main loop: editor frames first; anything else stays for ota_service() */
@@ -796,7 +808,9 @@ static void ed_service(void)
 {
     const uint8_t *p;
     uint32_t n;
-    ed_sync();                                             /* v2 pushes (while watched) */
+#if !AMBPLUS
+    ed_sync();
+#endif
     if (!ota_frame_get(&p, &n) || n < 4u || p[0] != ED_HDR0 || p[1] != ED_HDR1 || p[2] != ED_HDR2)
         return;
     ed_w.last_ms = fm1_ms;                                 /* any request keeps WATCH alive */

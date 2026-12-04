@@ -1,5 +1,9 @@
 # Tono Help screens
 
+## Bono groove controls
+
+HOME PRESETS previews a song. REC recalls it. In a layer’s SEQ page PRESETS chooses an independent phrase, Conductor or My grid. The four groove knobs set source, section, swing and motion. REC captures a scored bar. HOME ALGORITHM adjusts unlocked grooves. [Play and save your own piece](../../BONO.md).
+
 Hold **HOME** and press **EDIT** from the screen you want to learn. Turn **SELECT** to move through its guide. Press **HOME** to close Help and return to the same screen. The guide uses the same button and knob caps as the footer.
 
 The first page explains the screen. Other pages explain the assigned controls, their setting ranges, and what their choices do. For example, Generate lists its rhythms, phrases and interplay choices by name, and LFO explains waveforms, rate modes and modulation targets. Turn SELECT while reading to browse the manual without changing the song.

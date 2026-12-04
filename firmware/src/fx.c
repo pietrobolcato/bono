@@ -2209,6 +2209,8 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
 #endif
     uint32_t sounded = track_render(t, b, n);
 #if AMBPLUS
+    int sliced=bono_render_break(track_index,b,n);
+    sounded|=sliced;
     if (gen_start)
         ensemble_time((unsigned)(t-trk),ENSEMBLE_GEN,gen_start);
 #endif
@@ -2293,6 +2295,7 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
             amb_trem_mix(ti,n,&level,&dlevel,&left,&dleft,&right,&dright);
             lq=level;dl=dlevel;gl=left;dgl=dleft;gr=right;dgr=dright;
         }
+        if(sliced)amb_a22_stereo(bono_stereo_side(ti),ol,or_,n,lq,dl,gl,dgl,gr,dgr,pm0,pm1);
         if(t->engine==ENGI_AMB_A22)
             amb_a22_stereo(voice_bank[ti].a22.side,ol,or_,n,lq,dl,gl,dgl,gr,dgr,pm0,pm1);
 #endif

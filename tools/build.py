@@ -487,9 +487,10 @@ def main():
         VERSION = "v" + a.release.lower()      # e.g. v1.0, v1.1-rc1
         name = f"felucca-{a.release}.fwsc"
     if os.environ.get("AMBPLUS") == "1":
-        # Tono's running application and package advertise one stable product.
-        # The shared Felucca update loader keeps its own ota- identity.
-        PRODUCT = "FM-1_967"
+        # Private emulator development identity. Use an allocated numeric ID
+        # before distributing a hardware release.
+        PRODUCT = "FM-1_B01"
+        VERSION = "v0.1-preview"
     fm1pkg_make.SDK = a.sdk
     for rel, sha in SDK_SHA256.items():          # fail early without the SDK
         if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:

@@ -20,6 +20,9 @@ static amb_pcm_cache_t amb_pcm_cache[NTRK];
 
 static void amb_pcm_invalidate(unsigned track)
 {
+#ifndef BONO_SOURCE_BANK
+    (void)track;return;
+#endif
     amb_pcm_cache_t *c=&amb_pcm_cache[track];
     for(unsigned i=0;i<4;i++){ c->block[i].key=0;c->order[i]=(uint8_t)i; }
 }

@@ -1,5 +1,9 @@
 # Tono control card
 
+## Bono groove controls
+
+HOME PRESETS previews a song. REC recalls it. In a layer’s SEQ page PRESETS chooses an independent phrase, Conductor or My grid. The four groove knobs set source, section, swing and motion. REC captures a scored bar. HOME ALGORITHM adjusts unlocked grooves. [Play and save your own piece](../BONO.md).
+
 The playable instrument is the real `.fwsc` package in Joakim Eriksson's FM1 hardware emulator. The handoff HTML is a visual specification. Use one sounding instance at low volume; preserve unsaved emulator work before switching packages.
 
 ## Interaction pattern for new features

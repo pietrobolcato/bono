@@ -1,3 +1,9 @@
+# Bono · first playable preview
+
+Bono brings four-layer ambient techno, dub and breaks to the M-VAVE FM-1. [Playing Bono and building a song](BONO.md).
+
+## Upstream Tono documentation
+
 # Tono
 
 <p align="center">

@@ -4,6 +4,7 @@
 #include "amb_pcm_octets.h"
 #include "amb_acoustic_pcm.h"
 #include "amb_pcm_rice.h"
+#include "bono_pcm.h"
 #include "amb_texture_pcm.h"
 #include "amb_speech.h"
 #include "amb_field_pcm.h"
@@ -14,11 +15,17 @@ static const char *const N_AS_SOURCE[]={"SOFT CHIME","TAPE VOWEL","SOLO VIOLIN",
 typedef struct {const uint8_t *pcm;unsigned length,root,rate_q16,loop_percent;} amb_recording_t;
 static const amb_recording_t amb_recordings[]={
     {amb_oct_chime,amb_oct_chime_length,60,2972,24},{amb_oct_vowel,amb_oct_vowel_length,60,2972,24},
+#ifdef BONO_SOURCE_BANK
     {amb_rice_violin,amb_oct_violin_length,60,14861,29},
     {amb_rice_cello,amb_oct_cello_length,60,17833,12},
     {amb_rice_piano,amb_pcm_piano_length,72,17833,29},
     {amb_rice_tenor,amb_oct_tenor_length,72,14861,29},
     {amb_oct_flute,amb_oct_flute_length,72,14861,15},
+#else
+    {bono_pcm_0,26928,60,14861,29},{bono_pcm_1,39970,60,17833,12},
+    {bono_pcm_2,34192,72,17833,29},{bono_pcm_3,27428,72,14861,29},
+    {bono_pcm_4,22372,72,14861,15},
+#endif
     /* Six phrase maps, each addressing grains of its own percussion take. */
     {amb_texture_frames[0],24576,60,8025,9},{amb_texture_frames[1],24576,60,8025,11},
     {amb_texture_frames[2],24576,60,8025,7},{amb_texture_frames[3],24576,60,8025,13},
@@ -70,11 +77,15 @@ static int amb_recorded_at(unsigned track,unsigned source,const uint8_t *src,uns
     switch(source){
     case 0: code=amb_octet_code(src,amb_oct_chime_offsets,amb_oct_chime_widths,at,amb_oct_chime_period);break;
     case 1: code=amb_octet_code(src,amb_oct_vowel_offsets,amb_oct_vowel_widths,at,amb_oct_vowel_period);break;
+#ifdef BONO_SOURCE_BANK
     case 2: code=amb_rice_code(track,source,src,amb_rice_violin_offsets,amb_oct_violin_period,at);break;
     case 3: code=amb_rice_code(track,source,src,amb_rice_cello_offsets,amb_oct_cello_period,at);break;
     case 4: code=amb_rice_code(track,source,src,amb_rice_piano_offsets,amb_pcm_piano_period,at);break;
     case 5: code=amb_rice_code(track,source,src,amb_rice_tenor_offsets,amb_oct_tenor_period,at);break;
     case 6: code=amb_octet_code(src,amb_oct_flute_offsets,amb_oct_flute_widths,at,amb_oct_flute_period);break;
+#else
+    case 2:case 3:case 4:case 5:case 6:return bono_pcm_at(src,at);
+#endif
     default: return amb_pcm_at(src,at);
     }
     return amb_pcm_decode[code];

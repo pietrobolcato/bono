@@ -2312,6 +2312,7 @@ static void events_block(uint32_t n)
     uint32_t i, pr, fo, seq_n = n;
     uint32_t clock_mode = (uint32_t)song.g[G_CLOCK];
 #if AMBPLUS
+    bono_begin_block(n);
     amb_control_tick();
 #endif
     if (midi_clock.mode != clock_mode) {

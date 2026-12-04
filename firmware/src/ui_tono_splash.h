@@ -89,7 +89,8 @@ static void tono_boot_art(uint32_t ms,uint16_t paper,uint16_t ink,int mono)
 static void tono_logo(int x,int y,int divisor,uint16_t paper,uint16_t ink)
 {
     static const uint8_t shapes[][6]={
-        {0,0,30,6,0,1}, {12,0,6,33,0,1},
+        {0,0,6,33,0,1}, {0,0,26,18,5,1}, {6,5,13,8,3,0},
+        {0,14,28,19,5,1}, {6,19,15,9,3,0},
         {31,9,25,24,7,1}, {37,15,13,12,4,0},
         {64,9,23,24,6,1}, {70,15,11,22,3,0},
         {64,9,6,24,0,1}, {81,19,6,14,0,1},
@@ -108,7 +109,7 @@ static void tono_wordmark(uint16_t paper, uint16_t ink)
     cv_begin(240, 72, paper);
     tono_logo(61,7,1,paper,ink);
     cv_text_in(0, 43, 240, &AF_TONO_LABEL, "v" TONO_RELEASE_VERSION, ink, paper);
-    cv_text_in(0, 58, 240, &AF_TONO_LABEL, "FM1 AMBIENT SYNTHESIZER", ink, paper);
+    cv_text_in(0, 58, 240, &AF_TONO_LABEL, "FM1 DUB AND BREAKS", ink, paper);
     cv_blit(0, 163);
 }
 

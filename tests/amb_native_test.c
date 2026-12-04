@@ -47,6 +47,7 @@ static void amb_render(unsigned frames)
     for(i=0;i<frames;i+=CTL) {mix_block(out,CTL);amb_output(out,CTL);}
 }
 
+#ifndef BONO_HARNESS_ONLY
 static void check_page_presets(void)
 {
     amb_fixture_scene(0);
@@ -285,3 +286,5 @@ int AMB_MAIN(int argc,char **argv)
     puts("AMB+ native: controls/roles/pages/recording/non-destructive generation/8-slot A-B recovery/factory catalog DSP PASS");
     return 0;
 }
+
+#endif /* BONO_HARNESS_ONLY */

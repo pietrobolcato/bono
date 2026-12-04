@@ -1,0 +1,19 @@
+# Bono for the M-VAVE FM-1
+
+Bono is a four-layer dub, ambient techno and breaks instrument derived from Tono 0.92-opt. Its first playable build is a local emulator preview. Press PLAY for Silt Return. From HOME turn PRESETS and confirm with REC to hear Switchyard, Night Relay or Slip Cut. The fifth choice, Blank Session, opens four silent manual grids at 124 BPM.
+
+## Make a piece
+
+1. Pick a layer with SELECT on HOME. Open EDIT to choose its role and sound. Press SEQ to open the layer pattern.
+2. In the pattern page, turn PRESETS to assign a part. Any layer can play any phrase. A useful first combination is Broken kit, Dub sub and Tine reply, with a fourth layer left for your own keys. Pick Conductor to use Tono’s original Rhythm, Phrase and Interplay generators.
+3. For a written part, enter notes or drum hits in Manual. PRESETS one click left from Conductor selects My grid. The drum generator can add ghost hits to empty steps around your beat. Pitched parts can throw notes into echo. SEQ switches back to the editable grid. When using a factory phrase, REC captures its current bar on the 16-step grid for step entry.
+4. With a groove selected, the four knobs on SEQ control Groove, Section, Swing and Motion. Section offers Take, Body or Break. On My grid the second knob sets pitched-note speed. Drum grids use sixteenth-note steps. Swing can be added to the written timing.
+5. The four factory takes open at Motion 45. Each plays its written arrangement once and continues by choosing four-bar phrases from the body. Zero Motion repeats the score. A different positive Motion setting starts varying from the first phrase. HOME’s ALGORITHM knob changes Motion across unlocked groove layers. Use the layer lock to keep one part steady. Use SAVE to store the combination in a user slot.
+
+Silt Return, Switchyard and Night Relay run for 24 bars before the first handoff. Slip Cut runs for 36. Its Cut break groove plays an original stereo Dust Steps recording in slices with short overlaps and pitch changes. Choose another kit and the same rhythm triggers that kit’s drum voices. The long factory event lists retain their substep timing and chord voicings. A captured manual bar has the resolution of the step editor and one written pitch per melodic step.
+
+## Preview and source
+
+Run `bash launch.sh` in the preview folder. The emulator keeps Bono’s saves in its own state file. The preview uses development identity `FM-1_B01`. Tono’s project-specific desktop SysEx editor is outside this preview. USB audio, musical MIDI, panel controls and the on-device user slots use the inherited firmware paths.
+
+The editable study scores and packers live in `tools/bono/`. Run `python3 tools/bono/pack.py` to rebuild the musical event banks. The sample bank uses the original four-bar stereo break, a separate ambience channel and two small vector tables shared with five acoustic recordings. To regenerate the audio header, compile `tools/bono/source_audio.c` against the native harness, run it with a scratch directory, decode `tools/bono/dust-steps.flac` to a WAV, and run `pack_audio.py SCRATCH WAV` with NumPy and SciPy. Both generated headers are committed for ordinary firmware builds.
