@@ -9,7 +9,7 @@ Train Ride is the default. First PLAY seeds the ride. Tempo sets speed. 64 bars 
 [mode]
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
-ALGO picks a sound. PRESETS browses its voicings. Texture families list members first, then voicings of the current member. REC applies. HOME cancels.
+ALGO browses sounds. Drums, Bass and Pad open with Bono kits, subs, chord stabs and beds. REC applies. PRESETS browses voicings or texture members. HOME cancels.
 Shape oscillators before the filter and FX. Lower Choir and Upper Choir are synthesized ensembles in Pad and Sample.
 The live spectrum shows the synth sound from low to high. The curve shows how the filter shapes frequencies around cutoff.
 Set how this layer plays its notes and where it sits in stereo.
@@ -48,7 +48,7 @@ Set how strongly each aspect of the piece drifts. The interval spaces automatic 
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
 Conductor counts layers using Rhythm and Phrase. Follow counts grooves using Interplay. EDIT sets participation. PRESETS browses recipes, REC applies and SAVE stores. Styles change every four bars during play.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
-Turn PRESETS for Evolve. Groove changes patterns, Sounds changes patches and tone, Both does both. HOME ALGORITHM and Auto share this setting. Zero returns to the starting groove.
+Turn PRESETS for Evolve. Groove changes patterns, Sounds changes patches and tone. Stabs travel to stabs, beds to beds. Both moves sound and groove. HOME ALGORITHM and Auto share this setting. Zero returns to the starting groove.
 [masterfx]
 Set the shared room for all reverb sends. Size changes its space and damping softens its tail.
 Set the shared repeats. Time spaces the echoes and feedback determines how long they continue.

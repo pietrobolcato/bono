@@ -268,6 +268,7 @@ static int amb_home_glide(const amb_layer_t *l,unsigned knob)
 {return ambr.view==0 && knob==2 && amb_mono_role(l) && !amb_acid(l);}
 static int amb_acid_phrase(const amb_piece_t *score,const amb_layer_t *l){return score->policy.active[1]>=AMB_ACID_PHRASE && amb_mono_role(l);}
 static const char *const acid_macro[]={"CUTOFF","RES","ENV MOD","DECAY"};
+#include "bono_palette.h"
 static void amb_fill_patch(amb_layer_t *l,unsigned key,unsigned k,unsigned role,unsigned patch)
 {
     unsigned i;patch%=amb_patch_count(role);
@@ -368,6 +369,7 @@ static void amb_fill_patch(amb_layer_t *l,unsigned key,unsigned k,unsigned role,
         l->base[P_LD_FLT]=l->lfo_depth=0;
         l->base[P_FRES]=l->base[P_CHOR]=l->base[P_GLIDE]=0;
     }
+    bono_voice_patch(l);
     for(i=0;i<4;i++)l->macro[i]=64;
 }
 /* Keep existing v1-v4 saved PHASE texture edits literal; only fresh factory
@@ -3033,7 +3035,7 @@ static void amb_browse_proposal(int delta)
         const amb_layer_t *l=&amb.layer[ambr.edit_layer];
         unsigned current=l->role==6?(l->base[P_E0]):l->patch;
         unsigned count=amb_sound_count(l->role);
-        unsigned position=l->role==5?amb_texture_family(current):current;
+        unsigned position=amb_sound_to_browser(l->role,current);
         unsigned next=amb_wrap((ambr.proposal==255?position:ambr.proposal)+delta,count+1);
         if(next==count)amb_auto_sound=amb_pick_auto_sound(ambr.edit_layer,current);
         ambr.proposal=(next==position)?255:(uint8_t)next;
@@ -4190,7 +4192,8 @@ static const char *amb_saved_voicing(const amb_layer_t *l,unsigned choice)
         unsigned sound=l->role==6?l->base[P_E0]:l->patch;
         /* Legacy menus predate the two appended Pad and Sample choir entries. */
         static const uint8_t old_roles[]={0,28,42,63,83,92,124,143};
-        if((l->role==0 && sound>=AMB_PAD_LOWER_CHOIR) || (l->role==6 && sound>=AMB_LOWER_CHOIR_SOURCE))return 0;
+        if((l->role==0 && sound>=AMB_PAD_LOWER_CHOIR) || (l->role==3 && sound>=BONO_WOOD_SUB) ||
+           (l->role==4 && sound>=BONO_CELLAR_KIT) || (l->role==6 && sound>=AMB_LOWER_CHOIR_SOURCE))return 0;
         id=(amb_old_sound_menus[old_roles[l->role]+sound]>>(slot*5))&31;
     }
     return id && id<NELEM(amb_voicing)?amb_voicing[id].name:0;

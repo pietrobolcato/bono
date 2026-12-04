@@ -22,7 +22,9 @@ static unsigned bono_part(unsigned k)
 {
     unsigned source=amb_controls.groove[k];
     if(amb.layer[k].generated && source && source<BONO_GRID)return (source-1)%4;
-    return bono_role_part(amb.layer[k].role);
+    const amb_layer_t *l=&amb.layer[k];
+    if(l->role==0 && bono_bed_patch(l->patch))return 3;
+    return bono_role_part(l->role);
 }
 static int bono_sound_stage(unsigned k,int position)
 {
@@ -43,15 +45,19 @@ static void bono_mix_sound(unsigned k,int stage)
     unsigned family=stage>0?(unsigned)stage/4:0;
     if(family && role!=6 && !amb_acid(origin)){
         /* Keep the playing role, pitch register and written grid intact. */
-        unsigned source=amb_controls.groove[k],bank=0;
-        if(source && source<BONO_GRID)bank=(source-1)/4;
-        else for(unsigned i=0;i<4;i++)if(bono_voices[i][part].role==role &&
-                 bono_voices[i][part].patch==original){bank=i;break;}
-        const struct bono_voice *v=&bono_voices[(bank+family)%4][part];
-        patch=v->role==role?v->patch:original;
-        if(patch==original)patch=amb_stage_sound(k,role,(int)family,original);
-        /* The recorded break and acid articulation are part of the rhythm. */
-        if(role==4 && !patch && original)patch=original==3?1:3;
+        unsigned seat=role==0 && original>=BONO_DUB_CHORD?
+            (original==BONO_LOWPASS_STRINGS?3:2):part;
+        if(role==0 || role==3 || role==4 || role==2){
+            patch=bono_next_patch(role,seat,original,family);
+        }else{
+            unsigned source=amb_controls.groove[k],bank=0;
+            if(source && source<BONO_GRID)bank=(source-1)/4;
+            else for(unsigned i=0;i<4;i++)if(bono_voices[i][part].role==role &&
+                     bono_voices[i][part].patch==original){bank=i;break;}
+            const struct bono_voice *v=&bono_voices[(bank+family)%4][part];
+            patch=v->role==role?v->patch:original;
+            if(patch==original)patch=amb_stage_sound(k,role,(int)family,original);
+        }
         if((role==4 && original==0) || (role==3 && patch==11) ||
            (role==7 && patch==1))patch=original;
     }

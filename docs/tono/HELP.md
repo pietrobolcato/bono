@@ -1,5 +1,11 @@
 # Tono Help screens
 
+## Bono sound bank
+
+On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to apply. Drums opens with Cellar Kit, Ghost Kit and Dust Steps. Dust Steps plays the stereo recording when paired with the Cut break groove. Bass opens with Round Sub, Wood Sub and Slow Reese. Dub Felt follows them. In Pad, Muted Relay, Hollow Organ, Tape Chord and Wire Tine are short chord voices. Linen Pad and Lowpass Strings follow as sustained beds. Older sounds are still available further along the dial.
+
+HOME ALGORITHM and Auto Travel in Sounds or Both keep chord stabs and beds in separate pools. The pool follows the authored part or the chosen sound on a written grid. Saved songs keep their sound IDs.
+
 ## Bono · GLO → Travel
 
 Turn PRESETS on Travel to choose Evolve (Both, Groove, Sounds). On HOME, ALGORITHM moves the selected elements one position per bar. Left opens space, right introduces hats, backbeat, bass and the rest of the arrangement. Zero returns to your starting groove in time with playback. HOME + PLAY locks a selected layer. The same scope applies to Auto Travel and saves with the song. SEQ K4 controls each scored part's Motion. See [the Bono playing guide](../../BONO.md).

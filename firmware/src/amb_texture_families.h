@@ -28,5 +28,14 @@ static unsigned amb_texture_member(unsigned id,unsigned index)
 }
 static unsigned amb_sound_from_browser(unsigned role,unsigned index)
 {
-    return role==5?amb_texture_members[amb_texture_starts[index]]:index;
+    if(role==5)return amb_texture_members[amb_texture_starts[index]];
+    const uint8_t *order=bono_browser_order(role);
+    return order?order[index]:index;
+}
+static unsigned amb_sound_to_browser(unsigned role,unsigned id)
+{
+    if(role==5)return amb_texture_family(id);
+    const uint8_t *order=bono_browser_order(role);
+    if(order)for(unsigned i=0;i<amb_patch_count(role);i++)if(order[i]==id)return i;
+    return id;
 }

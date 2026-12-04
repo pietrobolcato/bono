@@ -45,7 +45,7 @@ static const amb_voicing_menu_t amb_pad_voicings[]={
     {V_LANTERN},{V_CLOSE,V_DUB},{V_CHIME,V_BLOOM},{V_HALO,V_LANTERN},
     {V_CLOSE,V_WASH},{V_DUB,V_WASH},{V_HALO,V_LANTERN},{V_REED,V_WASH},
     {V_HALO,V_LANTERN},{V_VEIL,V_BRASS},{V_CHIME,V_WASH},{V_PLUCK,V_WASH},
-    {V_DUB},{V_BLOOM}
+    {V_DUB},{V_BLOOM},{V_DUB,V_VELVET},{V_CLOSE,V_DUB},{V_VEIL,V_DUB},{V_VELVET,V_CHIME},{V_BLOOM,V_VEIL}
 };
 static const amb_voicing_menu_t amb_drone_voicings[]={
     {V_BRASS},{V_HALO,V_LANTERN},{V_REED},{V_REED},
@@ -66,12 +66,12 @@ static const amb_voicing_menu_t amb_bass_voicings[]={
     {V_PEDAL,V_PLUCK},{V_HALO},{V_HALO},{V_PEDAL,V_BRASS},
     {V_REED,V_PLUCK},{V_HALO,V_LANTERN},{V_PLUCK,V_REED},{V_CLOSE,V_SLIDE,V_PEDAL},
     {V_VELVET,V_BRASS},{V_LANTERN,V_HALO},{V_HALO,V_LANTERN},{V_DUB,V_HALO},
-    {V_PEDAL,V_CHIME},{V_REED,V_PEDAL},{V_HALO,V_LANTERN},{V_HALO,V_LANTERN}
+    {V_PEDAL,V_CHIME},{V_REED,V_PEDAL},{V_HALO,V_LANTERN},{V_HALO,V_LANTERN},{V_PLUCK,V_PEDAL},{V_VELVET,V_REED}
 };
 static const amb_voicing_menu_t amb_drum_voicings[]={
     {V_HALO,V_LANTERN},{V_HALO,V_LANTERN},{V_HALO,V_LANTERN},{V_SPARK,V_DUB},
     {V_FLOOR,V_WASH},{V_FLOOR,V_LANTERN},{V_HALO},{V_SPARK,V_WASH},
-    {V_HALO}
+    {V_HALO},{V_FLOOR,V_DUB},{V_BRUSH,V_SPARK}
 };
 static const amb_voicing_menu_t amb_sample_voicings[]={
     {V_CHIME,V_DUB},{V_HALO},{V_CLOSE,V_HALO},{V_HALO,V_LANTERN},

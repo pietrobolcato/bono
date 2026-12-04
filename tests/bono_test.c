@@ -186,6 +186,24 @@ static void check_travel_phrases(void)
     }
     assert(base && changed && base!=changed && !memcmp(&amb.layer[2],&written,sizeof written));
 }
+/* Sound IDs on disk stay stable when the panel order changes. */
+static void check_palette(void)
+{
+    amb_fixture_scene(0);
+    for(unsigned role=0;role<8;role++)if(role!=5){
+        for(unsigned id=0;id<amb_sound_count(role);id++)
+            assert(amb_sound_from_browser(role,amb_sound_to_browser(role,id))==id);
+    }
+    amb_layer_t bed=amb.layer[3];
+    ambr.view=0;turn(EN_ALGO,4);
+    assert(amb.layer[2].patch==BONO_DUB_CHORD && amb.layer[3].patch==BONO_LOWPASS_STRINGS);
+    turn(EN_ALGO,-4);assert(!memcmp(&amb.layer[3],&bed,sizeof bed));
+    amb_fixture_scene(4);
+    amb_patch(2,0,BONO_HOLLOW_ORGAN);amb_patch(3,0,BONO_LOWPASS_STRINGS);
+    ambr.view=0;turn(EN_ALGO,4);
+    assert(amb.layer[2].patch==BONO_TAPE_CHORD && amb.layer[3].patch==4);
+    amb_fixture_scene(0);
+}
 static void check_algorithm_travel(void)
 {
     amb_fixture_scene(0);
@@ -240,7 +258,7 @@ int main(int argc,char **argv)
     assert(amb_read_slot(0)>0);
     amb_install(&amb_pending);
     assert(amb_controls.groove[2]==1 && amb_controls.groove[0]==0);
-    if(argc<3){check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
+    if(argc<3){check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
     unsigned scene=atoi(argv[1]);
     if(scene==4)custom_session();else amb_fixture_scene(scene);
     for(int i=0;i<32;i++)amb_prepare();

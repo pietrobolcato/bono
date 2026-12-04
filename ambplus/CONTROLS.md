@@ -1,5 +1,11 @@
 # Tono control card
 
+## Bono sound bank
+
+On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to apply. Drums opens with Cellar Kit, Ghost Kit and Dust Steps. Dust Steps plays the stereo recording when paired with the Cut break groove. Bass opens with Round Sub, Wood Sub and Slow Reese. Dub Felt follows them. In Pad, Muted Relay, Hollow Organ, Tape Chord and Wire Tine are short chord voices. Linen Pad and Lowpass Strings follow as sustained beds. Older sounds are still available further along the dial.
+
+HOME ALGORITHM and Auto Travel in Sounds or Both keep chord stabs and beds in separate pools. The pool follows the authored part or the chosen sound on a written grid. Saved songs keep their sound IDs.
+
 ## Bono · GLO → Travel
 
 Turn PRESETS on Travel to choose Evolve (Both, Groove, Sounds). On HOME, ALGORITHM moves the selected elements one position per bar. Left opens space, right introduces hats, backbeat, bass and the rest of the arrangement. Zero returns to your starting groove in time with playback. HOME + PLAY locks a selected layer. The same scope applies to Auto Travel and saves with the song. SEQ K4 controls each scored part's Motion. See [the Bono playing guide](../BONO.md).
@@ -83,7 +89,7 @@ Hold **HOME + ARP** to open Zen. Train Ride is the default. Saved songs recall t
 - Drum ENV exposes hit decay, tone, FM attack and noise. Its SOUND → DETAIL → PLAY knobs mix the four sequenced drum voices. Sample ONE-SHOT ENV exposes start, end, gain and edge fade. Analog FX cutoff edits the synth's own filter. On a generated chord the PLAY group offers chorus amount alongside glide, transpose and pan.
 
 - Departure Hall follows Kite Strings in PRESETS. It opens at 54 BPM in C major using C, D, E, G and A. Two felt pianos play in different registers on five- and eleven-step cycles. Round Ooh and Cedar Triangle enter on their own cycles. GLO → GENERATE starts on ODD LOOPS. HOME's lit keys edit the pitch pool for all four parts.
-- In a Pad layer's SOUND page, ALGORITHM proposes Glass Haze at position 4. Amber Brass, Cedar Triangle and Umber Pulse are positions 14–16. On HOME, WARMTH closes the low-pass filter as you turn it up. On SOUND, DETUNE sets the oscillator separation and CUT opens the filter directly.
+- In a Pad layer's SOUND page, the first four choices are Muted Relay, Hollow Organ, Tape Chord and Wire Tine. On HOME, WARMTH closes the low-pass filter as you turn it up. On SOUND, DETUNE sets the oscillator separation and CUT opens the filter directly.
 - Old user slots containing FM Glass Haze play those saved parameters. To hear the revised sound, select a neighboring Pad patch and turn back. Load the factory Stone Cloister to hear the new chant. A previously saved manual performance still plays its original notes.
 
 Save **v4 is 1420 bytes**, within the existing 3840-byte A/B capacity and unchanged eight-slot sector bounds. v1–v3 1400-byte records migrate with flat layer EQ and a 3000 ms cap. Older pre-v4 firmware cannot read v4; v0.5 may reject new Noise Texture recipes 2/4. New recipe indices above 7 also require v0.7. The new Pad IDs, revised Glass Haze and CHANT mode require this checkpoint to recall reliably. Preserve old pieces/exports and separate emulator state for rollback.

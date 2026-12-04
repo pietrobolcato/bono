@@ -10,6 +10,10 @@ typedef struct {
  * the original voicing comes through. Layer and master FX remain editable. */
 #define A22(n,p) AR(((p)<8?"A22 Electric " n:"A22 Analog " n),ENGI_AMB_A22,p,0,40,89,0,0,102)
 enum { AMB_PAD_LOWER_CHOIR=28, AMB_PAD_UPPER_CHOIR };
+/* IDs are append-only for previously recorded songs. */
+enum { BONO_DUB_CHORD=30, BONO_HOLLOW_ORGAN, BONO_TAPE_CHORD, BONO_WIRE_TINE, BONO_LOWPASS_STRINGS };
+enum { BONO_WOOD_SUB=20, BONO_SLOW_REESE };
+enum { BONO_CELLAR_KIT=9, BONO_GHOST_KIT };
 static const amb_recipe_t amb_pad_patches[] = {
   AR("Cloud Bloom",0,1,86,108,92,83,29,51),AR("Soft Choir",2,8,78,112,88,76,36,64),
   AR("Velvet Saw",0,15,71,100,90,68,26,45),AR("Glass Haze",2,9,84,116,84,75,19,58),
@@ -27,7 +31,10 @@ static const amb_recipe_t amb_pad_patches[] = {
   AR("Tenor Sax",15,4,1,56,83,27,0,102),AR("Concert Flute",15,5,15,63,90,50,14,99),
   A22("Organ",4), A22("Tape",7), A22("Super",10), A22("Brass",14), A22("Chord",15),
   AR("Lower Choir",ENGI_AMB_SAMPLE,0,65,111,94,75,10,103),
-  AR("Upper Choir",ENGI_AMB_SAMPLE,0,60,113,94,79,9,110)
+  AR("Upper Choir",ENGI_AMB_SAMPLE,0,60,113,94,79,9,110),
+  AR("Muted Relay",0,9,2,35,100,16,69,54),AR("Hollow Organ",7,0,1,23,90,20,37,88),
+  AR("Tape Chord",0,24,8,48,92,22,41,70),AR("Wire Tine",ENGI_SINEFM,6,0,63,87,23,39,100),
+  AR("Lowpass Strings",0,11,66,94,78,55,13,60)
 };
 static const amb_recipe_t amb_drone_patches[] = {
   AR("Deep Current",0,22,110,120,90,75,35,28),AR("Hollow Earth",2,8,103,116,86,80,42,43),
@@ -64,7 +71,8 @@ static const amb_recipe_t amb_bass_patches[] = {
   AR("Bowed Current",15,2,16,72,99,21,8,99),AR("Copper Sub",0,7,5,61,100,10,8,68),
   AR("Tarmac Pulse",0,20,4,54,93,28,26,58),AR("Loom Hollow",12,14,1,78,93,26,11,109),
   AR("Silt Throat",5,2,35,83,84,37,20,78),
-  A22("Sub",11), A22("Acid",13)
+  A22("Sub",11), A22("Acid",13),
+  AR("Wood Sub",ENGI_SINEFM,8,1,18,100,0,0,96),AR("Slow Reese",0,19,8,42,87,0,0,57)
 };
 static const amb_recipe_t amb_lead_patches[] = {
   AR("Amber Glide",0,21,14,64,92,40,26,67), AR("Acid Ribbon",0,4,2,50,88,28,38,65),
@@ -79,7 +87,8 @@ static const amb_recipe_t amb_drums_patches[] = {
   AR("Brush Rain",10,5,0,70,82,64,32,60),AR("Broken Clock",10,8,0,62,81,51,46,68),
   AR("Slow Ritual",10,6,0,88,88,58,40,43),AR("Hollow Perc",10,0,0,74,84,70,35,55),
   AR("Hidden Beat",10,1,0,66,82,38,29,49),AR("Sparse Ticks",10,7,0,59,77,65,54,73),
-  AR("Garden Pulse",ENGI_SOFTPULSE,0,0,60,76,28,9,64)
+  AR("Garden Pulse",ENGI_SOFTPULSE,0,0,60,76,28,9,64),
+  AR("Cellar Kit",10,6,0,50,90,10,6,53),AR("Ghost Kit",10,8,0,41,91,13,5,84)
 };
 static const amb_recipe_t amb_texture_patches[] = {
   AR("Ocean Air",11,4,110,117,83,89,38,42),AR("Tape Mist",11,7,98,114,82,81,46,55),
