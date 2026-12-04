@@ -1,12 +1,19 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Each layer chooses its own phrase bank. No dispatch on the current preset. */
 #include "bono_scores.h"
+/* Merge attacks from two neighbouring phrase banks, retaining the timing and
+ * automation of the home part. Indices address immutable flash data. */
+struct bono_bar_reader {
+    uint16_t next[3],end[3];
+    uint8_t bank[3],part,split,printed;
+    int8_t shift;
+};
 static struct bono_cursor {
     uint32_t bar;
-    uint16_t next,end;
-    uint8_t source,source_bar,stagger,keys[8],original[8],count;
+    struct bono_bar_reader score;
+    uint8_t source,source_bar,other_bar,stagger,keys[8],original[8],count;
 } bono_cursor[4];
-static struct {uint32_t phase,bar;} bono_time;
+static struct {uint32_t phase,bar;uint8_t boundary;} bono_time;
 
 static unsigned bono_source(unsigned k)
 {
@@ -31,7 +38,7 @@ static void bono_reset(void)
     for(unsigned k=0;k<4;k++)bono_release(k);
     memset(bono_heads,0,sizeof bono_heads);
     memset(bono_cursor,0,sizeof bono_cursor);memset(&bono_time,0,sizeof bono_time);
-    memset(bono_offset,0,sizeof bono_offset);
+    bono_time.boundary=1;memset(bono_offset,0,sizeof bono_offset);
 }
 /* The opening uses the authored arrangement, including its breakdown. In a
  * continuing session, choose complete interior four-bar phrases together.
@@ -48,33 +55,139 @@ static unsigned bono_phrase_bar(unsigned k,unsigned source,uint32_t bar)
     if((hash>>16)%100<motion)phrase=hash%3;
     return 4+4*phrase+(elapsed&3);
 }
-/* Complement gives a free part priority even when it sits on a later layer.
- * Look ahead within its chosen bar so an early or swung snare still owns its
- * sixteenth. A score bar is immutable, so scanning it once is enough. */
+static unsigned bono_drum_lane(unsigned n)
+{
+    return n==36?0:n==38 || n==37?1:n==42 || n==46?2:3;
+}
+static unsigned bono_cross_at(unsigned part,unsigned n)
+{
+    static const uint8_t threshold[]={4,2,1,4};
+    return !part?threshold[bono_drum_lane(n)]:part==1?3:4;
+}
+/* Negative positions open space around the root and the backbeat. */
+static int bono_sparse(int shift,unsigned part,unsigned n,unsigned step)
+{
+    if(shift>=0)return 1;
+    unsigned slot=step&15;
+    if(!part){
+        switch(bono_drum_lane(n)){
+        case 0:return shift==-1 || (slot&7)==0;
+        case 1:return slot==12 && (shift==-1 || (step&16));
+        case 2:return slot==6 || slot==14;
+        default:return !slot;
+        }
+    }
+    if(part==1)return shift==-1 || slot<2;
+    return part==3 || (!(step&16) && slot<5);
+}
+/* Ignore a detent until it actually changes this part. Held pad/sub notes
+ * must survive a turn that only hands the hats to the neighbouring groove. */
+static int bono_score_shift(unsigned part,int shift)
+{
+    if(shift<0)return part==3 || (part==1 && shift==-1)?0:shift;
+    unsigned base=(unsigned)shift&~3u,split=(unsigned)shift%4;
+    if(!part)return base+(split>2?2:split);
+    return base+(part==1 && split==3?4:0);
+}
+static void bono_reader_open(struct bono_bar_reader *r,unsigned k,unsigned source,unsigned bar)
+{
+    unsigned part=(source-1)%4,home=(source-1)/4;
+    int shift=bono_score_shift(part,amb_controls.groove_shift[k]);
+    unsigned offset=shift>0?(unsigned)shift/4:0;
+    r->bank[0]=(home+offset)%4;r->bank[1]=(r->bank[0]+1)%4;r->bank[2]=home;
+    r->split=shift>0?(unsigned)shift%4:0;r->shift=shift;r->part=part;
+    r->printed=amb.layer[k].role==4 && !amb.layer[k].patch;
+    for(unsigned i=0;i<3;i++){
+        if((i==1 && !r->split) || (i==2 && r->bank[0]==home)){r->next[i]=r->end[i]=0;continue;}
+        unsigned lane=4*r->bank[i]+part;
+        unsigned index=bono_lanes[lane].offset+bono_phrase_bar(k,lane+1,bar);
+        r->next[i]=bono_bar_index[index];r->end[i]=bono_bar_index[index+1];
+    }
+}
+/* Return the next audible or automation event at/before phase, or -1. */
+static int bono_reader_next(struct bono_bar_reader *r,unsigned phase,unsigned bar,unsigned *bank)
+{
+    if(!r->split && r->bank[0]==r->bank[2] && r->shift>=0){
+        while(r->next[0]<r->end[0] && bono_events[r->next[0]].phase<=phase){
+            unsigned idx=r->next[0]++,code=bono_events[idx].code;*bank=r->bank[0];
+            if((code>=125 && code<=127) || ((code==124)==(r->printed && bono_lanes[*bank*4+r->part].sliced)))return idx;
+        }
+        return -1;
+    }
+    for(;;){
+        unsigned stream=3,limit=phase;
+        for(unsigned i=0;i<3;i++)if(r->next[i]<r->end[i]){
+            unsigned at=bono_events[r->next[i]].phase;
+            if(at<=limit && (stream==3 || at<limit)){stream=i;limit=at;}
+        }
+        if(stream==3)return -1;
+        unsigned idx=r->next[stream]++,code=bono_events[idx].code;
+        *bank=r->bank[stream];
+        if(code>=125 && code<=127){
+            if(stream==2 || (!stream && r->bank[0]==r->bank[2]))return idx;
+            continue;
+        }
+        if(stream==2)continue;
+        unsigned lane=4*(*bank)+r->part;
+        int sliced=r->printed && bono_lanes[lane].sliced;
+        if((code==124)!=sliced)continue;
+        unsigned n=code&127;
+        /* Recorded break slices contain kick, snare and hats together. */
+        unsigned at=(!r->part && r->printed &&
+            (bono_lanes[4*r->bank[0]].sliced || bono_lanes[4*r->bank[1]].sliced))?4:bono_cross_at(r->part,n);
+        if((r->split>=at)!=(stream==1))continue;
+        if((code==124 || code>=128) && !bono_sparse(r->shift,r->part,n,bar*16+(limit>>12)))continue;
+        return idx;
+    }
+}
 static unsigned bono_score_hits(unsigned k,unsigned source,unsigned bar)
 {
-    static struct {uint16_t tag,notes,slices;} cache[4];
-    unsigned lane=source-1, index=bono_lanes[lane].offset+bono_phrase_bar(k,source,bar);
-    if(cache[k].tag!=index+1){
-        unsigned notes=0,slices=0;
-        for(unsigned i=bono_bar_index[index];i<bono_bar_index[index+1];i++){
-            unsigned code=bono_events[i].code,bit=1u<<(bono_events[i].phase>>12);
-            if(code>=128)notes|=bit;
-            else if(code==124)slices|=bit;
+    static struct bono_hit_cache {uint32_t bar;uint16_t bits;uint8_t source,printed,section,motion,locked;int8_t shift;uint32_t seed;} cache[4];
+    unsigned printed=amb.layer[k].role==4 && !amb.layer[k].patch,locked=!!(amb_sound_locks()&(1u<<k));
+    if(cache[k].source!=source || cache[k].bar!=bar || cache[k].printed!=printed ||
+       cache[k].shift!=amb_controls.groove_shift[k] || cache[k].seed!=amb.policy.seed ||
+       cache[k].motion!=amb_controls.motion[k] || cache[k].locked!=locked || cache[k].section!=bono_section(k)){
+        struct bono_bar_reader r;bono_reader_open(&r,k,source,bar);
+        unsigned bank,bits=0;int idx;
+        while((idx=bono_reader_next(&r,65535,bar,&bank))>=0){
+            unsigned code=bono_events[idx].code;
+            if(code>=128 || code==124)bits|=1u<<(bono_events[idx].phase>>12);
         }
-        cache[k].notes=notes;cache[k].slices=slices;cache[k].tag=index+1;
+        cache[k]=(struct bono_hit_cache){bar,bits,source,printed,bono_section(k),amb_controls.motion[k],locked,amb_controls.groove_shift[k],amb.policy.seed};
     }
-    return bono_lanes[lane].sliced && amb.layer[k].role==4 && !amb.layer[k].patch
-        ?cache[k].slices:cache[k].notes;
+    return cache[k].bits;
+}
+/* Rotate a written part within its own sixteen steps. Drums move by voice,
+ * so early positions leave the kick exactly where the player placed it. */
+static unsigned bono_grid_slot(int shift,unsigned part,unsigned n,unsigned step)
+{
+    if(shift<=0)return step;
+    unsigned threshold=bono_cross_at(part,n);
+    if((unsigned)shift<threshold)return step;
+    static const uint8_t rotations[]={1,3,6,2};
+    unsigned offset=rotations[(shift/4)%4]+(unsigned)(shift%4>=threshold);
+    return (step&~15u)|((step+offset)&15u);
+}
+static unsigned bono_drum_grid(unsigned k,unsigned step)
+{
+    static const uint8_t notes[]={36,38,42,50};
+    int shift=amb_controls.groove_shift[k];
+    unsigned hits=0;
+    for(unsigned i=0;i<4;i++){
+        unsigned slot=bono_grid_slot(shift,0,notes[i],step)&15;
+        if((amb.layer[k].drums[i]&(1u<<slot)) && bono_sparse(shift,0,notes[i],step))hits|=1u<<i;
+    }
+    return hits;
 }
 static int bono_anchor_hit(unsigned k,unsigned source,unsigned step)
 {
     const amb_layer_t *l=&amb.layer[k];
     if(source && source!=BONO_GRID)return (bono_score_hits(k,source,step/16)>>(step&15))&1u;
     if(!l->generated || source==BONO_GRID){
-        if(l->role==4)return ((l->drums[0]|l->drums[1]|l->drums[2]|l->drums[3])>>(step&15))&1u;
+        if(l->role==4)return bono_drum_grid(k,step)!=0;
         unsigned speed=amb_routed(k,ROUTE_SPEED,l->speed,0,3);
-        return !(step% (1u<<speed)) && l->notes[(step>>speed)&15];
+        return !(step% (1u<<speed)) && bono_sparse(amb_controls.groove_shift[k],bono_part(k),0,step) &&
+               l->notes[bono_grid_slot(amb_controls.groove_shift[k],bono_part(k),0,step>>speed)&15];
     }
     if(!bono_conducted(k))return !(step% (1u<<amb_routed(k,ROUTE_SPEED,l->speed,0,3)));
     amb_participation_t parts[4];amb_participation(parts,step);
@@ -123,6 +236,10 @@ static void bono_tick(unsigned frames)
 {
     const unsigned period=FS*240u;
     unsigned advance=frames*(unsigned)amb.global[G_BPM];
+    if(bono_time.boundary){
+        bono_time.boundary=0;
+        if(!amb_pending_ready && !travel.paused)bono_mix_boundary(0);
+    }
     unsigned time=bono_time.phase;
     unsigned straight=(unsigned)(((uint64_t)time<<16)/period);
     for(unsigned k=0;k<4;k++){
@@ -150,33 +267,36 @@ static void bono_tick(unsigned frames)
             unsigned warped=pair<split?pair*4096/split:4096+(pair-split)*4096/(8192-split);
             phase=(phase&~8191u)+warped;
         }
-        if(c->source!=source || c->bar!=bar || c->stagger!=delay){
+        int shift=bono_score_shift(part,amb_controls.groove_shift[k]);
+        if(c->source!=source || c->bar!=bar || c->stagger!=delay || c->score.shift!=shift){
             unsigned picked=bono_phrase_bar(k,source,bar);
-            int changed=c->source!=source || c->stagger!=delay;
+            int changed=c->source!=source || c->stagger!=delay || c->score.shift!=shift;
             c->stagger=delay;
             if(changed || picked!=c->source_bar+1)bono_release(k);
-            else while(c->next<c->end){ /* very late gates at a changed tempo */
-                unsigned old=bono_events[c->next++].code;
-                if(old<124)bono_note_event(k,old,old,0);
+            else{
+                unsigned prev_bank;int prev;
+                while((prev=bono_reader_next(&c->score,65535,c->bar,&prev_bank))>=0){
+                    unsigned old=bono_events[prev].code;
+                    if(old<124)bono_note_event(k,old,old,0);
+                }
             }
-            if(changed)memset(bono_heads[k],0,sizeof bono_heads[k]);
-            if(changed)memset(bono_offset[k],0,3);
-            unsigned index=bono_lanes[lane].offset+picked;
-            c->next=bono_bar_index[index];c->end=bono_bar_index[index+1];
-            c->source=source;c->bar=bar;c->source_bar=picked;
+            if(c->source!=source){memset(bono_heads[k],0,sizeof bono_heads[k]);memset(bono_offset[k],0,3);}
+            bono_reader_open(&c->score,k,source,bar);
+            unsigned other=bono_phrase_bar(k,c->score.bank[0]*4+part+1,bar);
+            if(c->score.shift && other!=c->other_bar+1)bono_release(k);
+            c->other_bar=other;c->source=source;c->bar=bar;c->source_bar=picked;
             memset(ambr.recent[k],0,16);
-            if(changed && phase>1024)
-                while(c->next<c->end && bono_events[c->next].phase<phase)c->next++;
+            if(changed && phase>1024)while(bono_reader_next(&c->score,phase-1,bar,&bank)>=0){}
         }
         ambr.recent_valid[k]=ambr.playhead_valid[k]=1;ambr.playhead[k]=phase>>12;
-        while(c->next<c->end && bono_events[c->next].phase<=phase){
-            unsigned idx=c->next++,code=bono_events[idx].code,v=bono_events[idx].value;
-            int printed=amb.layer[k].role==4 && amb.layer[k].patch==0;
+        int event;
+        while((event=bono_reader_next(&c->score,phase,bar,&bank))>=0){
+            unsigned idx=(unsigned)event,code=bono_events[idx].code,v=bono_events[idx].value;
             /* Gate attacks only. Note-offs and written send changes always run. */
             if(style>=AMB_BAR_RELAY && (code==124 || code>=128) &&
                !bono_allow_hit(k,bar*16+(bono_events[idx].phase>>12),style))continue;
             if(code==124){
-                if(printed && amb_recall_allows(k,bar*16+(phase>>12)))
+                if(amb_recall_allows(k,bar*16+(phase>>12)))
                     bono_slice_start(k,bono_chops[v].start,bono_chops[v].half_steps,
                                      bono_chops[v].pitch,bono_chops[v].gain);
                 continue;
@@ -201,11 +321,11 @@ static void bono_tick(unsigned frames)
                 }
                 if(!amb_recall_allows(k,bar*16+(phase>>12)))continue;
             }
-            if(!(printed && bono_lanes[lane].sliced))bono_note_event(k,code&127,note,code>=128?v:0);
+            bono_note_event(k,code&127,note,code>=128?v:0);
         }
     }
     bono_time.phase+=advance;
-    if(bono_time.phase>=period){bono_time.phase-=period;bono_time.bar++;}
+    if(bono_time.phase>=period){bono_time.phase-=period;bono_time.bar++;bono_time.boundary=1;}
 }
 
 /* Add only to rests in a written grid. Downbeats, recorded hits and pitches
@@ -218,7 +338,8 @@ static void bono_grid_step(unsigned k,unsigned step)
     if(!(pos&1) || !motion || (amb_sound_locks()&(1u<<k)))return;
     if(l->role==4){
         unsigned occupied=l->drums[0]|l->drums[1]|l->drums[2]|l->drums[3];
-        if(occupied && !(occupied&(1u<<pos)) && h%220<motion)
+        if(amb_controls.groove_shift[k]<0)return;
+        if(occupied && !bono_drum_grid(k,step) && h%220<motion)
             trk_note_on(&trk[k],(pos&3)==3?38:42,29+(h>>8)%25);
     }else if(l->role!=3 && l->notes[pos] && h%140<motion){
         bono_offset[k][0]=12+(h>>8)%42;
@@ -230,20 +351,22 @@ static int bono_capture(unsigned k)
     unsigned source=bono_source(k);
     if(!source)return 0;
     if(source==BONO_GRID)return 1;
-    unsigned lane=source-1;
-    unsigned index=bono_lanes[lane].offset+bono_phrase_bar(k,source,bono_time.bar);
+    struct bono_bar_reader r;bono_reader_open(&r,k,source,bono_time.bar);
+    r.printed=0;unsigned bank;int i;
     amb_layer_t *l=&amb.layer[k];
     memset(l->notes,0,16);memset(l->drums,0,sizeof l->drums);
     memset(l->velocity,76,16);l->speed=0;
-    for(unsigned i=bono_bar_index[index];i<bono_bar_index[index+1];i++){
+    while((i=bono_reader_next(&r,65535,bono_time.bar,&bank))>=0){
         unsigned code=bono_events[i].code;
         if(code<128)continue;
         unsigned at=bono_events[i].phase>>12,n=code&127;
+        unsigned manual_part=bono_role_part(l->role);
+        at=bono_grid_slot(amb_controls.groove_shift[k],manual_part,n,at)&15;
         if(l->role==4){
             unsigned drum=n==36?0:n==38 || n==37?1:n==42 || n==46?2:3;
             l->drums[drum]|=1u<<at;
         }else{
-            int delta=lane%4?(amb.key+18-bono_keys[lane/4])%12-6:0;
+            int delta=r.part?(amb.key+18-bono_keys[bank])%12-6:0;
             l->notes[at]=clamp((int)n+delta,1,127);
         }
         l->velocity[at]=bono_events[i].value;
@@ -262,8 +385,9 @@ static unsigned bono_grid_bits(unsigned k,unsigned drum_lane)
 {
     unsigned source=bono_source(k),bits=0;
     if(!source || source==BONO_GRID)return 0;
-    unsigned lane=source-1,index=bono_lanes[lane].offset+bono_phrase_bar(k,source,bono_time.bar);
-    for(unsigned i=bono_bar_index[index];i<bono_bar_index[index+1];i++){
+    struct bono_bar_reader r;bono_reader_open(&r,k,source,bono_time.bar);
+    r.printed=0;unsigned bank;int i;
+    while((i=bono_reader_next(&r,65535,bono_time.bar,&bank))>=0){
         unsigned code=bono_events[i].code,n=code&127;
         if(code<128)continue;
         unsigned drum=n==36?0:n==38 || n==37?1:n==42 || n==46?2:3;

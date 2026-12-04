@@ -234,6 +234,7 @@ static void amb_landscape_apply(unsigned k,const amb_layer_t *sound)
 static void amb_replace_role(unsigned k,unsigned role,unsigned patch)
 {
     amb_layer_t *l=&amb.layer[k];
+    bono_new_sound(k);
     amb_layer_t next={0};
     next.mode=role==0?3:2;next.speed=1;next.density=35;next.follow=100;
     unsigned donor=0;
@@ -246,7 +247,7 @@ static void amb_replace_role(unsigned k,unsigned role,unsigned patch)
     l->swing=next.swing;l->fill=next.fill;l->mutation=next.mutation;
     amb_base_revision[k]++;
     ambr.recent_valid[k]=0;travel.previous_sound[k]=0;
-    travel.pending_layers&=~(1u<<k);amb_travel_rebase(k);
+    travel.pending_layers&=~(1u<<k);
 }
 /* One role-lane event, targeted at a particular seat in the ensemble. */
 static unsigned amb_role_options(unsigned k)
@@ -347,15 +348,15 @@ static int amb_calm_tick(void)
 static void amb_ensemble_downbeat(void)
 {
     if(!amb_walk_value(0))return;
-    if(!amb_calm_tick() && (amb_lane_due(0) || pattern_pending))amb_pattern_tick();
-    if(amb_lane_due(1) || role_pending){amb_change_role();role_pending=0;}
+    if(!amb_calm_tick() && bono_scope()!=BONO_SOUNDS && (amb_lane_due(0) || pattern_pending))amb_pattern_tick();
+    if(bono_scope()==BONO_BOTH && (amb_lane_due(1) || role_pending)){amb_change_role();role_pending=0;}
 }
 
 /* A style switch establishes a local starting arrangement, even mid-song. */
 static void amb_journey_recentre(void)
 {
     ambr.loading=1;
-    memset(&travel,0,sizeof travel);role_pending=pattern_pending=0;
+    role_pending=pattern_pending=0; /* Journey steers Auto. The knob keeps its anchor. */
     ambr.loading=0;
 }
 
@@ -484,10 +485,10 @@ static void amb_landscape_turn(int delta)
 
 static void amb_follow_travel_tick(void)
 {
-    if(!calm.active && amb_vary_patterns() && amb_lane_value(0,1)==LANE_FOLLOW && !pattern_pending){
+    if(bono_scope()!=BONO_SOUNDS && !calm.active && amb_vary_patterns() && amb_lane_value(0,1)==LANE_FOLLOW && !pattern_pending){
         lane_clock[0].serial++;pattern_pending=1;
     }
-    if(amb_lane_value(1,0) && amb_lane_value(1,1)==LANE_FOLLOW && !role_pending){
+    if(bono_scope()==BONO_BOTH && amb_lane_value(1,0) && amb_lane_value(1,1)==LANE_FOLLOW && !role_pending){
         lane_clock[1].serial++;role_pending=(uint8_t)(0x80u|amb_travel_guard());
     }
 }
@@ -526,7 +527,6 @@ static void amb_commit_evolution(void)
         travel.previous_sound[k]=(role==6?l->base[P_E0]:l->patch)+1;
         amb_patch(k,role,patch);
         if(amb_journey_style())travel.focused_chapter[k]=ambr.evolve_destination;
-        amb_travel_rebase(k);
     }
     ambr.evolve_open=ambr.evolve_queued=0;ambr.dirty=1;
 }

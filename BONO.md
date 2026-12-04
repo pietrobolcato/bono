@@ -8,9 +8,19 @@ Bono is a four-layer dub, ambient techno and breaks instrument derived from Tono
 2. In the pattern page, turn PRESETS to assign a part. Any layer can play any phrase. A useful first combination is Broken kit, Dub sub and Tine reply, with a fourth layer left for your own keys. Pick Conductor to use Bono’s global Rhythm, Phrase and Interplay controls.
 3. For a written part, enter notes or drum hits in Manual. PRESETS one click left from Conductor selects My grid. The drum generator can add ghost hits to empty steps around your beat. Pitched parts can throw notes into echo. SEQ switches back to the editable grid. When using a factory phrase, REC captures its current bar on the 16-step grid for step entry.
 4. With a groove selected, the four knobs on SEQ control Groove, Section, Swing and Motion. Section offers Take, Body or Break. On My grid the second knob sets pitched-note speed. Drum grids use sixteenth-note steps. Swing can be added to the written timing.
-5. The four factory takes open at Motion 45. Each plays its written arrangement once and continues by choosing four-bar phrases from the body. Zero Motion repeats the score. A different positive Motion setting starts varying from the first phrase. HOME’s ALGORITHM knob changes Motion across unlocked groove layers. Use the layer lock to keep one part steady. Use SAVE to store the combination in a user slot.
+5. The four factory takes open at Motion 45. Each plays its written arrangement once and continues by choosing four-bar phrases from the body. Zero Motion repeats the score. A different positive Motion setting starts varying from the first phrase. K4 on SEQ controls Motion for this part. HOME’s ALGORITHM knob travels across unlocked parts. Use the layer lock to keep one part steady. Use SAVE to store the combination in a user slot.
 
 Silt Return, Switchyard and Night Relay run for 24 bars before the first handoff. Slip Cut runs for 36. Its Cut break groove plays an original stereo Dust Steps recording in slices with short overlaps and pitch changes. Choose another kit and the same rhythm triggers that kit’s drum voices. The long factory event lists retain their substep timing and chord voicings. A captured manual bar has the resolution of the step editor and one written pitch per melodic step.
+
+## ALGORITHM and Travel
+
+On **GLO → Travel**, turn **PRESETS** to choose **Both**, **Groove** or **Sounds**. Both is the default for factory and older songs. The choice saves with a song. **HOME → ALGORITHM** and timed Auto Travel use it. SELECT on Travel still picks the Auto journey and EDIT opens its timing controls.
+
+- **Groove** borrows phrases while keeping the layer sounds. On a scored kit, +1 brings in hats and +2 the backbeat. The bass phrase enters at +3 and the remaining parts at +4. The incoming notes follow your key. My grid and hand-written parts rotate their own steps and drum voices instead. Negative positions leave more space.
+- **Sounds** keeps the groove and voicings. Small turns colour the patches. Farther turns introduce compatible patches for the same roles, with the selected handoff and tail time. **Both** moves rhythm and sound together.
+- During playback, large turns pass through one position per bar. At **0** you reach the arrangement you started from at its current bar. **HOME + PLAY** on a selected layer holds its place. **Bounded** spans −2 to +4. **Endless** continues through the other banks clockwise. SEQ Motion still controls phrase variation. The optional Patterns clock runs in Groove and Both. Automatic layer type changes run in Both.
+
+A save made away from zero keeps the audible patches and groove offsets. On recall that combination becomes the new zero.
 
 ## Generate and Interplay
 

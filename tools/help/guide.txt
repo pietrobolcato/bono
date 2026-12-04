@@ -1,7 +1,7 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-Choose Master to shape the whole mix, or a layer to shape one instrument. Hold HOME while moving the level pot to reposition it at the same gain.
-HOME + REC stops or resumes this layer. Hold HOME to reposition the level pot at the same gain or use the second set of four knobs.
+HOME ALGORITHM travels one position per bar. Left thins the groove. Right brings in other parts. Zero returns home. GLO Travel PRESETS selects Groove, Sounds or Both.
+HOME + PLAY locks this layer during Travel. HOME + REC stops or resumes it. HOME held gives four more knobs. ALGORITHM travels across unlocked layers.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
 [zen]
@@ -48,7 +48,7 @@ Set how strongly each aspect of the piece drifts. The interval spaces automatic 
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
 Conductor counts layers using Rhythm and Phrase. Follow counts grooves using Interplay. EDIT sets participation. PRESETS browses recipes, REC applies and SAVE stores. Styles change every four bars during play.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
-Choose how the song changes as you travel. Tail time and handoff shape the switch between sounds.
+Turn PRESETS for Evolve. Groove changes patterns, Sounds changes patches and tone, Both does both. HOME ALGORITHM and Auto share this setting. Zero returns to the starting groove.
 [masterfx]
 Set the shared room for all reverb sends. Size changes its space and damping softens its tail.
 Set the shared repeats. Time spaces the echoes and feedback determines how long they continue.
@@ -493,7 +493,7 @@ Set the shortest wait on this lane's clock.
 [longest_interval]
 Set the longest wait on this lane's clock.
 [bounded_or_endless_travel]
-Bounded retraces the journey around its starting sound. Endless continues into new chapters when it reaches the edge.
+Bounded runs from sparse at -2 to the next full groove at +4. Endless keeps visiting other phrase banks clockwise. Zero brings the starting arrangement back.
 [sound_replacement_time]
 Set the time allowed for the old sound to fade.
 [release_or_crossfade]
@@ -611,7 +611,7 @@ Choose Phrase or Chord. Rests and velocities follow your steps. Off plays the wr
 [manual_hits]
 Choose two to four notes inside each written step, including the original attack.
 [bono_groove]
-PRESETS picks a phrase for this layer. REC captures the current bar into the step editor. SEQ switches between your grid and Auto. HOME ALGORITHM shapes unlocked grooves.
+PRESETS picks a phrase for this layer. REC captures the current bar into the step editor. SEQ switches between your grid and Auto. HOME ALGORITHM follows GLO Travel Evolve. Motion here controls this groove's own variations.
 Groove picks any part independently of its sound or layer. Pick My grid to evolve notes or hits you wrote. Conductor uses the Rhythm, Phrase and Interplay settings.
 Section picks the whole Take, a four-bar Body or a Break. My grid uses Speed for pitched notes.
 Swing delays the middle of each pair of steps. At zero the written timing plays as recorded.

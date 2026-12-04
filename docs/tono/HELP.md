@@ -1,5 +1,10 @@
 # Tono Help screens
 
+## Bono · GLO → Travel
+
+Turn PRESETS on Travel to choose Evolve (Both, Groove, Sounds). On HOME, ALGORITHM moves the selected elements one position per bar. Left opens space, right introduces hats, backbeat, bass and the rest of the arrangement. Zero returns to your starting groove in time with playback. HOME + PLAY locks a selected layer. The same scope applies to Auto Travel and saves with the song. SEQ K4 controls each scored part's Motion. See [the Bono playing guide](../../BONO.md).
+
+
 ## Bono groove controls
 
 HOME PRESETS previews a song. REC recalls it. In a layer’s SEQ page PRESETS chooses an independent phrase, Conductor or My grid. The four groove knobs set source, section, swing and motion. REC captures a scored bar. HOME ALGORITHM adjusts unlocked grooves. Open GLO → Generate. Conductor counts layers using the global generator. Follow counts grooves using Interplay. Press EDIT and turn the corresponding layer knob right for Follow or left for Free. Factory grooves start Free. Manual parts retain their timing. The song stores each switch. [Play and save your own piece](../../BONO.md).

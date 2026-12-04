@@ -144,6 +144,82 @@ static void check_grid_and_slices(void)
     }
     bono_reset();
 }
+/* A score fingerprint uses actual substep timing, velocity and pitch. */
+static uint32_t score_attacks(unsigned k,unsigned source,int shift,unsigned drum)
+{
+    uint32_t hash=17;
+    amb_controls.groove_shift[k]=shift;
+    for(unsigned bar=8;bar<12;bar++){
+        struct bono_bar_reader r;bono_reader_open(&r,k,source,bar);
+        unsigned bank;int i;
+        while((i=bono_reader_next(&r,65535,bar,&bank))>=0){
+            unsigned code=bono_events[i].code;
+            if(code<128 || (drum<4 && bono_drum_lane(code&127)!=drum))continue;
+            hash=hash*31u+bono_events[i].phase;hash=hash*31u+code;hash=hash*31u+bono_events[i].value;
+        }
+    }
+    return hash;
+}
+static void check_travel_phrases(void)
+{
+    amb_fixture_scene(0);
+    for(unsigned drum=0;drum<3;drum++){
+        uint32_t first=score_attacks(0,1,0,drum),next=score_attacks(0,5,0,drum);
+        assert(first!=next);
+        for(int pos=1;pos<=4;pos++)
+            assert(score_attacks(0,1,pos,drum)==(pos>=bono_cross_at(0,(unsigned[]){36,38,42}[drum])?next:first));
+    }
+    uint32_t comparison=score_attacks(1,2,0,4);
+    assert(score_attacks(1,2,2,4)==comparison);
+    comparison=score_attacks(1,6,0,4);
+    assert(score_attacks(1,2,3,4)==comparison);
+    comparison=score_attacks(0,1,0,2);
+    assert(score_attacks(0,1,-2,2)!=comparison);
+    comparison=score_attacks(2,7,0,4);
+    assert(score_attacks(2,3,4,4)==comparison);
+    custom_session();
+    amb_layer_t written=amb.layer[2];unsigned base=0,changed=0;
+    for(unsigned step=0;step<16;step++){
+        amb_controls.groove_shift[2]=0;base|=!!(bono_drum_grid(2,step)&2)<<step;
+        amb_controls.groove_shift[2]=2;changed|=!!(bono_drum_grid(2,step)&2)<<step;
+        assert(!!(bono_drum_grid(2,step)&1)==((written.drums[0]>>step)&1u));
+    }
+    assert(base && changed && base!=changed && !memcmp(&amb.layer[2],&written,sizeof written));
+}
+static void check_algorithm_travel(void)
+{
+    amb_fixture_scene(0);
+    amb_piece_t home=amb;
+    assert(bono_scope()==BONO_BOTH);
+    ambr.view=2;ambr.page=6;turn(EN_PRESET,1);
+    assert(bono_scope()==BONO_GROOVE);
+    ambr.view=0;turn(EN_ALGO,4);
+    assert(travel.wanted==4 && amb_controls.groove_shift[0]==4);
+    for(unsigned k=0;k<4;k++)assert(!memcmp(&amb.layer[k],&home.layer[k],sizeof home.layer[k]));
+    turn(EN_ALGO,-4);
+    for(unsigned k=0;k<4;k++)assert(!amb_controls.groove_shift[k]);
+    ambr.view=2;ambr.page=6;turn(EN_PRESET,1);
+    assert(bono_scope()==BONO_SOUNDS);
+    ambr.view=0;turn(EN_ALGO,4);
+    assert(amb.layer[1].patch!=home.layer[1].patch);
+    for(unsigned k=0;k<4;k++){
+        assert(!amb_controls.groove_shift[k]);
+        assert(amb.layer[k].mode==home.layer[k].mode && amb.layer[k].generated==home.layer[k].generated);
+    }
+    turn(EN_ALGO,-4);
+    assert(!memcmp(amb.layer,home.layer,sizeof home.layer));
+    ambr.view=2;ambr.page=6;turn(EN_PRESET,1);
+    ambr.view=0;song.playing=1;turn(EN_ALGO,4);
+    assert(!amb_controls.groove_shift[0]);bono_mix_boundary(0);
+    assert(amb_controls.groove_shift[0]==1);
+    amb.layer[3].reserved=0xa1;
+    bono_mix_boundary(0);bono_mix_boundary(0);bono_mix_boundary(0);
+    assert(amb_controls.groove_shift[0]==1 && amb_controls.groove_shift[1]==4);
+    song.playing=0;ambr.view=3;ambr.slot=5;amb_save();
+    amb_fixture_scene(1);assert(amb_read_slot(5)>0);amb_install(&amb_pending);
+    assert(!travel.wanted && amb_controls.groove_shift[0]==1 && amb_controls.groove_shift[1]==4);
+    amb_fixture_scene(0);
+}
 int main(int argc,char **argv)
 {
     memset(amb_nor,255,sizeof amb_nor);
@@ -164,7 +240,7 @@ int main(int argc,char **argv)
     assert(amb_read_slot(0)>0);
     amb_install(&amb_pending);
     assert(amb_controls.groove[2]==1 && amb_controls.groove[0]==0);
-    if(argc<3){check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();puts("Groove Interplay, source timing, save/recall, manual hits, locks and 4096-bar continuation PASS");return 0;}
+    if(argc<3){check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
     unsigned scene=atoi(argv[1]);
     if(scene==4)custom_session();else amb_fixture_scene(scene);
     for(int i=0;i<32;i++)amb_prepare();
