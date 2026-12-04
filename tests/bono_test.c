@@ -194,6 +194,10 @@ static void check_palette(void)
         for(unsigned id=0;id<amb_sound_count(role);id++)
             assert(amb_sound_from_browser(role,amb_sound_to_browser(role,id))==id);
     }
+    static const unsigned favourite_leads[]={0,1,7,2};
+    for(unsigned pos=0;pos<NELEM(favourite_leads);pos++)
+        assert(amb_sound_from_browser(7,pos)==favourite_leads[pos]);
+    assert(amb_sound_from_browser(3,4)==19);
     amb_layer_t bed=amb.layer[3];
     ambr.view=0;turn(EN_ALGO,4);
     assert(amb.layer[2].patch==BONO_DUB_CHORD && amb.layer[3].patch==BONO_LOWPASS_STRINGS);

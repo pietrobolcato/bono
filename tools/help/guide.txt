@@ -9,7 +9,7 @@ Train Ride is the default. First PLAY seeds the ride. Tempo sets speed. 64 bars 
 [mode]
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
-ALGO browses sounds. Drums, Bass and Pad open with Bono kits, subs, chord stabs and beds. REC applies. PRESETS browses voicings or texture members. HOME cancels.
+ALGO browses. Bass includes A22 Analog Acid. Lead starts with Amber Glide, Acid Ribbon, Aether Chiff and Muted Cornet. REC applies. PRESETS selects a voicing or texture member. HOME cancels.
 Shape oscillators before the filter and FX. Lower Choir and Upper Choir are synthesized ensembles in Pad and Sample.
 The live spectrum shows the synth sound from low to high. The curve shows how the filter shapes frequencies around cutoff.
 Set how this layer plays its notes and where it sits in stereo.

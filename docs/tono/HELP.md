@@ -2,7 +2,7 @@
 
 ## Bono sound bank
 
-On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to apply. Drums opens with Cellar Kit, Ghost Kit and Dust Steps. Dust Steps plays the stereo recording when paired with the Cut break groove. Bass opens with Round Sub, Wood Sub and Slow Reese. Dub Felt follows them. In Pad, Muted Relay, Hollow Organ, Tape Chord and Wire Tine are short chord voices. Linen Pad and Lowpass Strings follow as sustained beds. Older sounds are still available further along the dial.
+On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to apply. Drums opens with Cellar Kit, Ghost Kit and Dust Steps. Dust Steps plays the stereo recording when paired with the Cut break groove. Bass opens with Round Sub, Wood Sub and Slow Reese. Dub Felt and A22 Analog Acid follow them. Lead opens with Amber Glide, Acid Ribbon, Aether Chiff and Muted Cornet. A22 Analog Acid starts dry. Acid Ribbon has a resonant Analog lead, glide and delay. In Pad, Muted Relay, Hollow Organ, Tape Chord and Wire Tine are short chord voices. Linen Pad and Lowpass Strings follow as sustained beds. Older sounds are still available further along the dial.
 
 HOME ALGORITHM and Auto Travel in Sounds or Both keep chord stabs and beds in separate pools. The pool follows the authored part or the chosen sound on a written grid. Saved songs keep their sound IDs.
 

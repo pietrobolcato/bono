@@ -7,7 +7,9 @@
 #include "amb_native_test.c"
 
 static const unsigned ids[][4]={{9,10,0},{0,20,21},{30,31,32,33},{18,34}};
-static const unsigned counts[]={3,3,4,2};
+enum { TONO_FAVOURITES=4 };
+static const unsigned favourite_ids[]={19,0,1,7,2};
+static const unsigned counts[]={3,3,4,2,NELEM(favourite_ids)};
 
 static void choose(unsigned k,unsigned patch)
 {
@@ -29,6 +31,19 @@ static void setup(unsigned family,unsigned choice)
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();fm6_init();amb_fixture_scene(3);
     amb.global[G_BPM]=124;amb_controls.walk[0]=WALK_OFF;
     for(unsigned k=0;k<4;k++)choose(k,ids[k][k==family?choice:0]);
+    if(family==TONO_FAVOURITES){
+        /* Keep the other three layers and the written pitch, slides and velocity
+         * identical so the two acid engines can be compared directly. */
+        static const uint8_t melody[]={54,0,54,57,0,61,0,52,54,66,0,61,0,57,52,0};
+        unsigned role=choice==0?3:7;
+        amb_patch(2,role,0);choose(2,favourite_ids[choice]);
+        amb_layer_t *l=&amb.layer[2];
+        l->generated=0;l->speed=0;
+        amb_controls.groove[2]=BONO_GRID;
+        memcpy(l->notes,melody,sizeof melody);
+        for(unsigned step=0;step<16;step++)l->velocity[step]=step%4?76:104;
+        memset(l->drums,0,sizeof l->drums);l->drums[3]=(1u<<2)|(1u<<8);
+    }
     ambr.view=0;ambr.page=0;ambr.target=0;
     for(unsigned i=0;i<32;i++)amb_prepare();
     amb_render(FS/2);
@@ -57,22 +72,24 @@ int main(int argc,char **argv)
 {
     if(argc!=5)return 2;
     unsigned family=atoi(argv[1]),choice=atoi(argv[2]);
-    if(family>=4 || choice>=counts[family])return 2;
+    if(family>=NELEM(counts) || choice>=counts[family])return 2;
     int solo=!strcmp(argv[3],"solo"),auto_run=!strcmp(argv[3],"auto");
     if(!solo && !auto_run && strcmp(argv[3],"mix"))return 2;
     setup(family,choice);
-    if(!solo){
+    int solo_keys=solo && family!=TONO_FAVOURITES;
+    if(!solo_keys){
+        if(solo)ensemble_stop_mask=15^(1u<<2);
         if(auto_run){amb_controls.walk[0]=WALK_BARS;amb_controls.walk[1]=amb_controls.walk[2]=2;amb_controls.walk[3]=4;}
         seq_start();
     }
-    unsigned bar=(FS*240u+62)/124, skip=solo || auto_run?0:4*bar;
+    unsigned bar=(FS*240u+62)/124, skip=solo_keys || auto_run?0:4*bar;
     unsigned frames=(auto_run?20:4)*bar, written=0,previous=~0u;
     int pos=0;
     FILE *f=fopen(argv[4],"wb");if(!f)return 1;
     wav_hdr(f,frames);
     for(unsigned at=0;written<frames;at+=CTL){
         unsigned step=(uint64_t)at*124*4/(60u*FS);
-        if(solo && step!=previous)strike(family,step);
+        if(solo_keys && step!=previous)strike(family,step);
         if(auto_run && step!=previous){amb_auto_tick();if(pos!=bono_mix.position){pos=bono_mix.position;fprintf(stderr,"%.2fs %d\n",(double)at/FS,pos);}}
         previous=step;
         int32_t out[2*CTL];mix_block(out,CTL);amb_output(out,CTL);
