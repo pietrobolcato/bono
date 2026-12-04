@@ -94,7 +94,8 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
     }else if(ambr.view==2){
         switch(ambr.page){
         case 0:control=NC_SELECT;verb="Interval";break;
-        case 2:control=NC_PRESETS;verb="Browse";secondary=B_SAVE;action="Store";break;
+        case 2:control=B_EDIT;verb=ambr.bank?"Back":"Layers";
+            if(!ambr.bank){secondary=NC_PRESETS;action="Browse";}break;
         case 3:case 4:control=NC_SELECT;verb="Effect";break;
         case 5:control=NC_SELECT;verb="Theme";break;
         case 6:control=NC_SELECT;verb="Journey";secondary=B_EDIT;action="Timing";break;

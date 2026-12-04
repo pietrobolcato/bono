@@ -82,7 +82,7 @@ typedef struct {
     uint8_t melody[4]; /* Low two bits mode, next two bits loop interval, top nibble strength minus one. */
     amb_arp_t arp[4];
     struct {uint8_t enabled,style,order,amount;} manual_arp[4];
-    uint8_t groove[4], motion[4], section[4];
+    uint8_t groove[4], motion[4], section[4]; /* section also stores the groove Interplay switch */
 } amb_song_controls_t;
 static const amb_song_controls_t amb_factory_controls={
     .tag='T',.schema=1,.flags=1, /* Train Ride */
@@ -529,29 +529,18 @@ static const struct {
     const char *name, *gesture, *mood;
     uint8_t values[4];
 } amb_generate_recipes[]={
-    {"Garden Original","Independent loops; 35% variation.","Patient, chiming factory Garden.",{8,0,0,35}},
-    {"Open Garden","Garden loops; 15% variation.","Steadier, with more repetition.",{8,0,0,15}},
-    {"Acid Hocket","Bass and lead trade short pulses.","Focused, gently driving.",{1,8,3,25}},
-    {"Passing Lights","Uneven loops trade little motifs.","Open, with a wandering pulse.",{2,2,1,55}},
-    {"Slipstream","Staggered lines answer offbeat.","Loose, with a lilting pulse.",{6,5,1,55}},
-    {"Night Circuit","Eight pitches return over a pulse.","Steady, warm and hypnotic.",{1,AMB_LOCKED,0,25}},
-    {"Blue Changes","Lines learn their opening turns.","Smoky, loose and conversational.",{1,AMB_MARKOV,1,38}},
-    {"Kiln Drift","Odd loops slowly trade one hit.","Spacious, earthy and unhurried.",{2,AMB_DRIFT,1,32}},
-    {"Nostalgic New Inn","Drifting pulses breathe together.","Soft-edged, with room to wander.",{0,0,0,40}},
-    {"Last Tram","Offset loops trade two-bar calls.","Restless conversation after dark.",{2,4,1,40}},
-    {"First Ferry","Two-bar replies on uneven loops.","A calmer take on call and answer.",{2,4,1,28}},
-    {"Berlin Mornings","Even pulses thread a roaming line.","Steady motion under long tones.",{1,2,0,30}},
-    {"Acid Konichiwa","Uneven loops enter in succession.","Floating, with little insistence.",{2,2,1,26}},
-    {"Window Light","Cross-rhythms share the accents.","A flowing exchange of phrases.",{3,2,3,30}},
-    {"Iceland Memories","Tidal phrases leave space to reply.","Gentle swells with a clear voice.",{5,2,3,32}},
-    {"Mars Symphonies","Layers ride one slow rhythmic tide.","Wide, suspended and unhurried.",{5,2,0,36}},
-    {"Tales of Sand Dunes","Sparse pulses come up for air.","Long spaces between gestures.",{4,0,0,34}},
-    {"Cold Desert Dunes","Tides trade accents across layers.","More restless than Iceland.",{5,2,3,38}},
-    {"303 Fellows","Short acid cells share a pulse.","Fluid, rounded forward motion.",{1,8,0,28}},
-    {"Analog Days","Even pulses shift their entrances.","Mellow motion with a loose edge.",{1,5,0,24}},
-    {"Slow Pulse","Slow Clock / Locked Loop","A quiet, regular pulse.",{7,AMB_LOCKED,0,24}},
-    {"Sparse Echo","Sparse / Locked Loop","A motif with room to breathe.",{4,AMB_LOCKED,0,32}},
-    {"Broken Talk","Broken / Sparse Talk","Soft accents take turns.",{6,AMB_LOCKED,4,25}},
+    {"Loose Pulse","Offset loops drift around the beat.","Parts breathe independently.",{0,0,0,40}},
+    {"Night Circuit","Even pulses repeat an eight-note cell.","Steady enough to leave running.",{1,AMB_LOCKED,0,25}},
+    {"Acid Hocket","Short acid lines trade the gaps.","Give the sub and stabs a reply.",{1,8,3,25}},
+    {"Slipstream","Broken pulses enter in succession.","Accents slide past one another.",{6,5,1,55}},
+    {"Dub Replies","Chords answer in the empty steps.","Leave the kit and sub free.",{1,4,3,30}},
+    {"Bar Exchange","One layer takes each bar of four.","Keep a free kick underneath.",{2,AMB_DRIFT,2,38}},
+    {"Broken Relay","A syncopated cell changes one hit.","Tighter gaps between replies.",{6,AMB_DRIFT,3,42}},
+    {"Low Tide","Shared swells open into a rest.","Eight bars rise and fall, four rest.",{5,1,5,16}},
+    {"Half Light","Sparse calls meet three steps apart.","A little space between replies.",{4,4,1,18}},
+    {"Slow Pulse","One cue per layer every two bars.","Hold the pulse under a long tail.",{7,AMB_LOCKED,0,24}},
+    {"Sparse Echo","A repeated cell with fewer attacks.","Leave space for the delay.",{4,AMB_LOCKED,0,32}},
+    {"Broken Talk","Broken pulses trade short replies.","One sparse voice at a time.",{6,AMB_LOCKED,4,25}},
 };
 enum { AMB_FACTORY_GENERATE=NELEM(amb_generate_recipes), AMB_USER_GENERATE=4, AMB_ALL_GENERATE=AMB_FACTORY_GENERATE+AMB_USER_GENERATE };
 /* PER4: SAMPLE has fewer than 128 factory stars. Its unused upper 16 bytes
@@ -1321,9 +1310,10 @@ static unsigned amb_generated_notes(unsigned k,unsigned step,unsigned mask,uint8
     if(amb_hash(score->policy.seed+k*37+step/64)%100>=amb_routed(k,ROUTE_FOLLOW,l->follow,0,100))note=(int)amb_pool_nearest(48+k*5);
     notes[0]=(uint8_t)clamp(note,24,96);return 1;
 }
+static unsigned bono_source(unsigned k);
 static void amb_participation(amb_participation_t *part,unsigned step)
 {
-    unsigned k;for(k=0;k<4;k++)part[k]=(amb_participation_t){amb.layer[k].generated && !amb.layer[k].base[P_MUTE] && (ambr.solo<0 || (unsigned)ambr.solo==k),(uint8_t)clamp(amb_routed(k,ROUTE_DENSITY,amb.layer[k].density,0,100)+
+    unsigned k;for(k=0;k<4;k++)part[k]=(amb_participation_t){amb.layer[k].generated && !bono_source(k) && !(ensemble_stop_mask&(1u<<k)) && !amb.layer[k].base[P_MUTE] && (ambr.solo<0 || (unsigned)ambr.solo==k),(uint8_t)clamp(amb_routed(k,ROUTE_DENSITY,amb.layer[k].density,0,100)+
         ((amb.layer[k].role==4)?(ambr.macro_smooth[k][1]/256-64)/2:
          (amb.layer[k].role==0 || amb.layer[k].role==1)?(ambr.macro_smooth[k][2]/256-64)/2:0)+
         ((int)amb_triangle(amb_walk_value(0)?step/16:amb_paused_rhythm_bar,32)-50)*amb.evolve[2]/500,0,100)};
@@ -1451,7 +1441,18 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
         if(!l->generated && (l->role==5 || amb_mono_role(l)))amb_release(k);
         return;
     }
-    if(groove==BONO_GRID)bono_grid_step(k,step);
+    if(groove==BONO_GRID){
+        if(bono_follows(k)){
+            unsigned style=score->policy.active[2],delay=style==AMB_STAGGER?3*k:0;
+            if(step<delay || !bono_allow_hit(k,step,style)){
+                manual_run[k].left=0;
+                if(amb_mono_role(l) || l->role==5)amb_release(k);
+                return;
+            }
+            step-=delay;tick=step%16;
+        }
+        bono_grid_step(k,step);
+    }
     if(l->generated && amb_play_mode(k)==AMB_ARP){
         const amb_arp_t *a=&amb_controls.arp[k];
         unsigned timing=amb_arp_switch(k,ROUTE_ARP_TIMING,a->layer_time);
@@ -2090,7 +2091,7 @@ static int amb_read_slot(unsigned slot)
         for(unsigned k=0;k<4;k++){
             const amb_trem_t *trem=&c->trem[k];
             const amb_arp_t *a=&c->arp[k];
-            if(c->groove[k]>=NELEM(bono_patterns) || c->motion[k]>100 || c->section[k]>2)return -1;
+            if(c->groove[k]>=NELEM(bono_patterns) || c->motion[k]>100 || (c->section[k]&~BONO_FOLLOW)>2)return -1;
             if(a->source>2 || a->order>=ARP_ORDERS || a->spread>2 || a->layer_time>1 || a->gate>10)return -1;
             for(unsigned i=0;i<sizeof a->latched;i++)if(a->latched[i]>127)return -1;
             if(c->manual_arp[k].enabled>1 || c->manual_arp[k].style>1 ||
@@ -2717,7 +2718,7 @@ static void amb_knob(unsigned knob,int delta)
                 if(!knob)bono_pick_source(k,delta);
                 else if(knob==1){
                     if(amb_controls.groove[k]==BONO_GRID)l->speed=clamp((int)l->speed+delta,0,3);
-                    else amb_controls.section[k]=amb_wrap((int)amb_controls.section[k]+delta,3);
+                    else amb_controls.section[k]=(amb_controls.section[k]&BONO_FOLLOW)|amb_wrap((int)bono_section(k)+delta,3);
                 }else if(knob==2)l->swing=clamp((int)l->swing+delta*2,0,100);
                 else amb_controls.motion[k]=clamp((int)amb_controls.motion[k]+delta*5,0,100);
                 ambr.dirty=1;return;
@@ -2859,6 +2860,13 @@ static void amb_knob(unsigned knob,int delta)
             else return;
             if(knob<2 && (amb.key!=old_key || amb_pool()!=old_pool))amb_revoice();
         } else if(ambr.page==2) {
+            if(ambr.bank){
+                if(bono_source(knob)){
+                    if(delta>0)amb_controls.section[knob]|=BONO_FOLLOW;
+                    else amb_controls.section[knob]&=~BONO_FOLLOW;
+                }
+                ambr.dirty=1;return;
+            }
             amb_calm_end(0);ambr.generate_queued=0;
             if(knob<3) {
                 unsigned cur=amb_gen_style(knob);
@@ -3199,7 +3207,8 @@ static void amb_input(void)
         } else if(home && b==B_SAVE && ambr.view==1 && ambr.page==0){
             ambr.home_used=1;ambr.reset_pending=1;ambr.proposal=255;
         } else if(b==B_EDIT) {
-            if(ambr.view==2 && ambr.page>=6){ambr.page=ambr.page==6?7:6;timing_tab=0;}
+            if(ambr.view==2 && ambr.page==2)ambr.bank=!ambr.bank;
+            else if(ambr.view==2 && ambr.page>=6){ambr.page=ambr.page==6?7:6;timing_tab=0;}
             else if(ambr.view==1 && ambr.page==0){ambr.reset_pending=0;ambr.proposal=255;ambr.page=1;ambr.bank=0;ambr.detail=0;}
             else if(ambr.view==1 && ambr.page==1){ambr.proposal=255;ambr.bank=!ambr.bank;ambr.detail=0;}
             else if(ambr.view==1 && ambr.page==3){ambr.local_preset=0;ambr.bank=!ambr.bank;}
@@ -3512,7 +3521,7 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
                 unsigned k=ambr.edit_layer,source=amb_controls.groove[k];
                 str_cpy(label,knob==1 && source==BONO_GRID?"SPEED":labels[knob],16);
                 if(!knob)str_cpy(value,bono_patterns[source],24);
-                else if(knob==1)str_cpy(value,source==BONO_GRID?amb_speeds[l->speed]:sections[amb_controls.section[k]],24);
+                else if(knob==1)str_cpy(value,source==BONO_GRID?amb_speeds[l->speed]:sections[bono_section(k)],24);
                 else fmt_int(value,knob==2?l->swing:amb_controls.motion[k]);
                 return 0;
             }
@@ -3630,6 +3639,12 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
             str_cpy(value+str_len(value),fraction[amb.release_ms%1000/250],12);
             return 0;
         } else if(ambr.page==2) {
+            if(ambr.bank){
+                str_cpy(label,"L1 ",16);label[1]+=(char)knob;str_cpy(label+3,AMB_ROLE[amb.layer[knob].role],13);
+                str_cpy(value,bono_source(knob)?(bono_follows(knob)?"Follow":"Free"):
+                        bono_conducted(knob)?"Cond.":amb.layer[knob].generated?"Arp":"Manual",24);
+                return 0;
+            }
             static const char *const labels[4]={"RHYTHM","PHRASE","INTERPLAY","VARIATION"};str_cpy(label,labels[knob],16);
             v=knob==3?amb.policy.variation:ambr.gen_edit[knob]?ambr.gen_candidate[knob]+1:amb.policy.pending[knob]!=255?amb.policy.pending[knob]+1:amb.policy.active[knob]+1;
         } else if(ambr.page==3) {
@@ -3760,6 +3775,7 @@ static const char *amb_edit_title(const amb_layer_t *l)
 static const char *amb_guide_title(const amb_layer_t *l)
 {
     if(amb_proposing())return "Preview";
+    if(bono_layers_page())return "Interplay layers";
     if(ambr.view==1)return ambr.page==5?amb_layer_fx_names[ambr.fx%8]:amb_edit_title(l);
     if(ambr.view==2)return ambr.page==3?amb_master_fx_names[ambr.fx%5]:
         ambr.page==7?timing_names[timing_tab]:AMB_GLO[ambr.page];
@@ -3776,6 +3792,7 @@ static unsigned amb_screen_card(const amb_layer_t *l)
     if(ambr.proposal!=255)return H_modal+7+(ambr.view==1?(ambr.page==0?1:2):0);
     if(ambr.view==3)return H_modal+1;
     if(ambr.view==4)return H_ensemble;
+    if(bono_layers_page())return H_bono_layers;
     if(!ambr.view)return ambr.zen?H_zen:H_home+!!ambr.target;
     if(ambr.view==2){
         switch(ambr.page){
@@ -4297,7 +4314,14 @@ static void amb_draw(void)
             cv_text(16,30,&AF_M,amb_edit_title(l),SCOPE_INK);
             amb_text(151,35,"L",SCOPE_INK,1);amb_number(158,35,ambr.edit_layer+1,SCOPE_INK);
             amb_text(173,35,AMB_ROLE[l->role],SCOPE_INK,8);
-        }else cv_text(16,30,&AF_M,ambr.view==2?(ambr.page==7 && timing_tab==3?"TRAVEL / CALM BREAKS":AMB_GLO[ambr.page]):"SAVE",SCOPE_INK);
+        }else cv_text(16,30,&AF_M,ambr.view==2?(bono_layers_page()?"LAYERS":ambr.page==7 && timing_tab==3?"TRAVEL / CALM BREAKS":AMB_GLO[ambr.page]):"SAVE",SCOPE_INK);
+        if(ambr.view==2 && ambr.page==2){
+            unsigned conductor=0,follow=0;
+            for(unsigned i=0;i<4;i++){conductor+=bono_conducted(i);follow+=bono_source(i) && bono_follows(i);}
+            char counts[]="Conductor 0/4  Follow 0";
+            counts[10]+=(char)conductor;counts[22]+=(char)follow;
+            amb_text(103,35,counts,SCOPE_INK,24);
+        }
         cv_bg=ABG;
         if(ambr.view==1 && ambr.page==0) {
             cv_rect(12,97,83,1,ALINE);if(ambr.proposal!=255)cv_rect(130,97,83,2,TONO_ORANGE);
@@ -4404,7 +4428,7 @@ static void amb_draw(void)
             amb_text(10,132,"PLAY",ADIM,5);
             if(song.playing && ambr.playhead_valid[ambr.edit_layer])amb_number(40,132,ambr.playhead[ambr.edit_layer]+1,AQUEUE);
             else amb_text(40,132,"-",ADIM,1);
-            if(bono_source(ambr.edit_layer))amb_text(89,132,"PRESETS: Groove",AINK,17);
+            if(source)amb_text(89,132,bono_follows(ambr.edit_layer)?"Interplay: Follow":"Interplay: Free",AINK,18);
             else if(l->role==4)amb_text(98,132,amb_drum_lanes[ambr.lane],AINK,12);
             else {amb_text(98,132,"EDIT",ADIM,5);amb_number(129,132,ambr.cursor+1,AINK);}
         } else if(ambr.view==1 && ambr.page==6) {
@@ -4422,6 +4446,19 @@ static void amb_draw(void)
             if(amb.auto_index){amb_number(111,115,AMB_AUTO[amb.auto_index],AINK);amb_text(132,115,AMB_AUTO[amb.auto_index]==1?"BAR":"BARS",ADIM,5);}
             else amb_text(111,115,"Off",AINK,4);
             amb_text(12,132,N_NOTE[amb.key],AINK,3);amb_text(40,132,amb.scale==0?"MINOR":amb.scale==1?"MAJOR":amb.scale==2?"DORIAN":"LYDIAN",ADIM,10);
+        } else if(bono_layers_page()){
+            amb_display(49,94);
+            for(unsigned k=0;k<4;k++){
+                int y=53+22*k;
+                unsigned source=bono_source(k);
+                char layer[]="L1";layer[1]+=(char)k;
+                amb_text(16,y,layer,SCOPE_INK,2);
+                amb_text(39,y,source?bono_patterns[source]:amb.layer[k].generated?
+                    (bono_conducted(k)?"Conductor":"Steady arp"):"Manual",SCOPE_INK,15);
+                amb_text(139,y,source?(bono_follows(k)?"Follow":"Free"):
+                    bono_conducted(k)?"Conducted":"Own timing",source && bono_follows(k)?DISPLAY_TRACE:SCOPE_INK,12);
+            }
+            cv_bg=ABG;
         } else if(ambr.view==2 && ambr.page==2) {
             amb_display(49,94);
             amb_participation_t parts[4]={{1,40},{1,35},{1,48},{1,25}};
@@ -4476,7 +4513,7 @@ static void amb_draw(void)
             amb_text(17,100,"INTERPLAY",amb_theme()?amb_accent_text(2):DISPLAY_TRACE,10);
             amb_text(88,100,AMB_INTERPLAY[interplay],SCOPE_INK,24);
             if(ambr.gen_edit[2] || amb.policy.pending[2]!=255)amb_text(209,100,"Q",TONO_ORANGE,1);
-            if(interplay==5){
+            if(interplay==AMB_SWELL_REST){
                 /* One full twelve-bar tide. The gate forces the final four bars to rest. */
                 cv_rect(18,128,204,1,DISPLAY_GRID);
                 for(unsigned i=0;i<16;i++){

@@ -58,7 +58,8 @@ static const amb_page_bank_t *amb_page_bank(void)
     default:return 0;
     }
 }
-static int amb_generate_page(void){return ambr.view==2 && ambr.page==2;}
+static int amb_generate_page(void){return ambr.view==2 && ambr.page==2 && !ambr.bank;}
+static int bono_layers_page(void){return ambr.view==2 && ambr.page==2 && ambr.bank;}
 static unsigned amb_local_count(void)
 {
     if(ambr.view==1 && ambr.page==1)return amb_sound_presets(&amb.layer[ambr.edit_layer]);

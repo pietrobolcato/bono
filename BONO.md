@@ -5,12 +5,29 @@ Bono is a four-layer dub, ambient techno and breaks instrument derived from Tono
 ## Make a piece
 
 1. Pick a layer with SELECT on HOME. Open EDIT to choose its role and sound. Press SEQ to open the layer pattern.
-2. In the pattern page, turn PRESETS to assign a part. Any layer can play any phrase. A useful first combination is Broken kit, Dub sub and Tine reply, with a fourth layer left for your own keys. Pick Conductor to use Tono’s original Rhythm, Phrase and Interplay generators.
+2. In the pattern page, turn PRESETS to assign a part. Any layer can play any phrase. A useful first combination is Broken kit, Dub sub and Tine reply, with a fourth layer left for your own keys. Pick Conductor to use Bono’s global Rhythm, Phrase and Interplay controls.
 3. For a written part, enter notes or drum hits in Manual. PRESETS one click left from Conductor selects My grid. The drum generator can add ghost hits to empty steps around your beat. Pitched parts can throw notes into echo. SEQ switches back to the editable grid. When using a factory phrase, REC captures its current bar on the 16-step grid for step entry.
 4. With a groove selected, the four knobs on SEQ control Groove, Section, Swing and Motion. Section offers Take, Body or Break. On My grid the second knob sets pitched-note speed. Drum grids use sixteenth-note steps. Swing can be added to the written timing.
 5. The four factory takes open at Motion 45. Each plays its written arrangement once and continues by choosing four-bar phrases from the body. Zero Motion repeats the score. A different positive Motion setting starts varying from the first phrase. HOME’s ALGORITHM knob changes Motion across unlocked groove layers. Use the layer lock to keep one part steady. Use SAVE to store the combination in a user slot.
 
 Silt Return, Switchyard and Night Relay run for 24 bars before the first handoff. Slip Cut runs for 36. Its Cut break groove plays an original stereo Dust Steps recording in slices with short overlaps and pitch changes. Choose another kit and the same rhythm triggers that kit’s drum voices. The long factory event lists retain their substep timing and chord voicings. A captured manual bar has the resolution of the step editor and one written pitch per melodic step.
+
+## Generate and Interplay
+
+Open **GLO → Generate**. The header counts Conductor layers and grooves set to Follow. Rhythm and Phrase shape Conductor parts. Interplay also reaches the grooves you choose, including My grid. Turn PRESETS to browse the twelve Generate recipes, then press REC. During playback the recipe takes effect at the next four-bar boundary.
+
+Press **EDIT** on Generate. Each knob belongs to one layer. Turn right for **Follow** or left for **Free**, then press EDIT to return. Manual parts and steady arps keep their own timing. Factory grooves and older saves start Free. A song save remembers each layer’s choice.
+
+Try **Silt Return**. On Generate, choose **Dub Replies** with PRESETS and REC. Press EDIT and turn **K3** right. The chord stabs leave space on steps occupied by the free kit, sub or bed. Switch K3 back to Free to hear the original part. Try **Bar Exchange** next. The following stabs get the third bar of each four while the free parts continue.
+
+| Interplay | What a following groove does |
+|---|---|
+| Blend | Plays its own attacks. |
+| Stagger | Starts L1 on time and delays L2, L3 and L4 by 3, 6 and 9 sixteenths. |
+| Bar Relay | Takes the bar matching its layer number in a four-bar cycle. |
+| Complement | Leaves occupied sixteenths to free parts. Earlier following layers get first choice of a gap. |
+| Sparse Talk | Uses Complement and a different three-step spacing on each layer. |
+| Swell & Rest | Thins attacks over an eight-bar swell, then leaves four bars for effect tails and free parts. |
 
 ## Preview and source
 

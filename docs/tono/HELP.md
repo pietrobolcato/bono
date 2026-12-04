@@ -2,7 +2,7 @@
 
 ## Bono groove controls
 
-HOME PRESETS previews a song. REC recalls it. In a layer’s SEQ page PRESETS chooses an independent phrase, Conductor or My grid. The four groove knobs set source, section, swing and motion. REC captures a scored bar. HOME ALGORITHM adjusts unlocked grooves. [Play and save your own piece](../../BONO.md).
+HOME PRESETS previews a song. REC recalls it. In a layer’s SEQ page PRESETS chooses an independent phrase, Conductor or My grid. The four groove knobs set source, section, swing and motion. REC captures a scored bar. HOME ALGORITHM adjusts unlocked grooves. Open GLO → Generate. Conductor counts layers using the global generator. Follow counts grooves using Interplay. Press EDIT and turn the corresponding layer knob right for Follow or left for Free. Factory grooves start Free. Manual parts retain their timing. The song stores each switch. [Play and save your own piece](../../BONO.md).
 
 Hold **HOME** and press **EDIT** from the screen you want to learn. Turn **SELECT** to move through its guide. Press **HOME** to close Help and return to the same screen. The guide uses the same button and knob caps as the footer.
 
@@ -50,7 +50,7 @@ On HOME, the overview explains the selected target. Turn SELECT for the held-HOM
 
 The numbered knob cards follow the active context. Available cards depend on the current role, engine, effect module and edit mode. See the [control card](../../ambplus/CONTROLS.md) for the full control reference.
 
-On Generate, Interplay shows four numbered layer lanes. Each column summarizes a quarter note in an illustrative pattern. Tide Together has its own view of the full twelve-bar cycle. The first eight bars follow the shared density envelope, then all layers rest for four bars.
+On Generate, Interplay shows four numbered layer lanes. Each column summarizes a quarter note in an illustrative pattern. Swell & Rest shows its twelve-bar cycle. Participating layers thin their attacks across eight bars, then rest for four bars. Free grooves keep playing. EDIT shows the actual layer sources and the knob assigned to each.
 
 ## Evolve a manual melody
 

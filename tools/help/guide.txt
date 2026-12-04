@@ -46,7 +46,7 @@ Press FX in GLO, then turn SELECT to EQ. Shape the whole mix here. Each layer ha
 [global]
 Set how strongly each aspect of the piece drifts. The interval spaces automatic chord changes.
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
-Rhythm sets when notes land, phrase sets their path and interplay sets who plays together. Style changes land every four bars during play.
+Conductor counts layers using Rhythm and Phrase. Follow counts grooves using Interplay. EDIT sets participation. PRESETS browses recipes, REC applies and SAVE stores. Styles change every four bars during play.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 Choose how the song changes as you travel. Tail time and handoff shape the switch between sounds.
 [masterfx]
@@ -387,11 +387,11 @@ MINOR has a lowered third. MAJOR brightens it. DORIAN raises the sixth of minor.
 [auto_chord_interval]
 Off holds the chord. The other choices wait 1, 2, 4, 8, 16, 32 or 64 bars before checking Harmony chance.
 [rhythmic_event_grid]
-Choose the grid that places generated notes.
+Choose the rhythm for Conductor layers. Free and following grooves use their own written hits.
 [phrase_contour]
-Choose the path taken by generated pitches.
+Choose the phrase for Conductor layers. Following grooves keep their written pitches.
 [how_layers_take_turns]
-Choose when layers play together or leave gaps.
+Choose how Conductor and following grooves share time. EDIT opens the four layer switches.
 [chance_of_extra_events]
 0 to 100. Adds a chance of extra cues at each layer's offset. Interplay can still suppress a cue. Manual steps keep their own timing.
 [reverb_room_size]
@@ -517,7 +517,7 @@ Glide from the previous pitch into this step.
 [shared_delay_algorithm]
 The delay model affects every send. Try PING PONG for alternating sides, SLAPBACK for a short answer, or DIGITAL for clear repeats.
 [generate_options]
-AMB DRIFT uses odd loops with a three-step gate. Layers rarely strike together.
+LOOSE PULSE uses odd loops with a three-step gate. Layers rarely strike together.
 EUCLIDEAN spaces hits as evenly as possible over 16 steps. Density adds hits; each layer starts at a different offset.
 ODD LOOPS repeats each layer after 5, 7, 11 or 13 steps. Their accents meet in different places each pass.
 POLYRHYTHM crosses three-step and seven-step pulses and skips the last sixteenth of each beat.
@@ -525,8 +525,8 @@ SPARSE leaves most beats empty. Higher density gives each quarter note a better 
 TIDAL swells and recedes on eighth notes. Each layer reaches the crest at a different time.
 BROKEN repeats a syncopated 23-step figure. Density decides whether its last accent sounds.
 SLOW CLOCK gives each layer one cue in two bars, with entrances offset between layers.
-GARDEN gives eligible instruments repeating quarter-note loops. Their scale degrees follow the changing harmony.
-AMB BREATHE gradually opens and closes the chance of a phrase, offset across layers over 24 bars.
+QUARTER LOOP gives eligible instruments repeating quarter-note loops. Their scale degrees follow the changing harmony.
+BREATHE gradually opens and closes the chance of a phrase, offset across layers over 24 bars.
 LONG ARC shares one slow swell across the ensemble. Activity rises and falls over 128 bars.
 WANDER shifts the silent bar in a seven-bar pattern. A new offset arrives every three bars.
 BLOOM brings layers in one by one, then withdraws them. The last bar of each 32-bar cycle rests.
@@ -539,11 +539,11 @@ LOCKED LOOP remembers an eight-note cell and repeats its pitches or drum voices 
 DRIFT LOOP repeats a remembered cell and occasionally replaces one member, so the motif changes gradually.
 MARKOV WALK learns transitions from the opening cell and chooses its next move from those connections.
 BLEND lets each layer answer its own cues. Several parts can enter together.
-STAGGER offsets each layer's rhythm and phrase clock by three more steps, splitting their entrances.
-ALTERNATE reserves one bar for each layer in turn. Each still needs its own rhythm cue.
-COMPLEMENT gives priority to the first sounding layer and can fill empty beats with a single reply.
+STAGGER offsets Conductor cues by three steps per layer. Follow delays groove entrances by 0, 3, 6 or 9 sixteenths.
+BAR RELAY gives L1 bar one, L2 bar two, L3 bar three and L4 bar four. Free grooves play throughout.
+COMPLEMENT gives Conductor parts single replies. Following grooves leave gaps for free parts. Among following grooves, lower layer numbers have priority.
 SPARSE TALK allows one voice at a time and thins each part to a different three-step alignment.
-TIDE TOGETHER swells the layers together and rests them for the last four bars of every twelve.
+SWELL & REST thins attacks over an eight-bar swell, then rests participating layers for four bars. Existing tails ring out.
 [role_jobs]
 Let chord tones overlap for a soft bed. Raise SUSTAIN to carry the harmony between phrases.
 Hold a foundation under the chord changes. Add DRIFT for slow movement in the held tone.
@@ -616,3 +616,7 @@ Groove picks any part independently of its sound or layer. Pick My grid to evolv
 Section picks the whole Take, a four-bar Body or a Break. My grid uses Speed for pitched notes.
 Swing delays the middle of each pair of steps. At zero the written timing plays as recorded.
 Motion at 45 plays the authored take first, then varies four-bar phrases. Zero repeats the take. A locked layer keeps its part. My grid adds quiet ghost hits or echo throws.
+
+[bono_layers]
+Use one knob per layer. Turn right to follow Interplay or left to play free. The list shows each source. Conductor already uses Generate. Manual and steady arps keep their timing. EDIT returns.
+Free plays the written groove. Follow applies only Interplay to its attacks. Both keep the groove, section, swing and motion. This choice saves with the song.

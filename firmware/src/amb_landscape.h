@@ -308,7 +308,8 @@ static void amb_pattern_tick(void)
  * manual Generate choice starts a new gap from the performance as edited. */
 static int amb_calm_tick(void)
 {
-    static const uint8_t pool[]={10,15,20,21,22};
+    static const uint8_t pool[]={7,8,9,10,11}; /* Low Tide through Broken Talk */
+    _Static_assert(NELEM(amb_generate_recipes)==12,"update calm recipe indices");
     if(!amb_controls.breaks[0])return 0;
     int due=calm.remaining!=0;
     if(amb_calm_value(0)==CALM_BARS){

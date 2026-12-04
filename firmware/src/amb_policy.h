@@ -5,12 +5,13 @@
 #define AMB_POLICY_H
 #include <stdint.h>
 static const char *const AMB_RHYTHMS[] = {
-    "AMB DRIFT", "EUCLIDEAN", "ODD LOOPS", "POLYRHYTHM", "SPARSE", "TIDAL", "BROKEN", "SLOW CLOCK","GARDEN"};
+    "LOOSE PULSE", "EUCLIDEAN", "ODD LOOPS", "POLYRHYTHM", "SPARSE", "TIDAL", "BROKEN", "SLOW CLOCK","QUARTER LOOP"};
 enum { AMB_ACID_PHRASE = 8, AMB_LOCKED, AMB_DRIFT, AMB_MARKOV };
 static const char *const AMB_PHRASES[] = {
-    "AMB BREATHE", "LONG ARC", "WANDER", "BLOOM", "CALL ANSWER", "DRIFT SHIFT", "MEMORY", "MINIMAL", "ACID LINE", "LOCKED LOOP", "DRIFT LOOP", "MARKOV WALK"};
-static const char *const AMB_INTERPLAY[6] = {
-    "BLEND", "STAGGER", "ALTERNATE", "COMPLEMENT", "SPARSE TALK", "TIDE TOGETHER"};
+    "BREATHE", "LONG ARC", "WANDER", "BLOOM", "CALL ANSWER", "DRIFT SHIFT", "MEMORY", "MINIMAL", "ACID LINE", "LOCKED LOOP", "DRIFT LOOP", "MARKOV WALK"};
+enum { AMB_BLEND, AMB_STAGGER, AMB_BAR_RELAY, AMB_COMPLEMENT, AMB_SPARSE_TALK, AMB_SWELL_REST };
+static const char *const AMB_INTERPLAY[] = {
+    "BLEND", "STAGGER", "BAR RELAY", "COMPLEMENT", "SPARSE TALK", "SWELL & REST"};
 typedef struct {
     uint32_t seed;
     uint8_t active[3], pending[3], variation;
@@ -97,15 +98,15 @@ static uint8_t amb_policy_events(const amb_policy_t *p, uint32_t step,
         unsigned r = amb_hash(p->seed + step * 131u + i * 3907u) % 100u;
         int on;
         if (!layers[i].enabled) continue;
-        if (p->active[2] == 1) t += i * 3u;
-        if (p->active[2] == 5 && (step / 16u) % 12u >= 8u) continue;
+        if (p->active[2] == AMB_STAGGER) t += i * 3u;
+        if (p->active[2] == AMB_SWELL_REST && (step / 16u) % 12u >= 8u) continue;
         on = amb_rhythm_event(p, t, i, layers[i].density) && amb_phrase_event(p, t, i);
         if (v && r < v / 12u && step % 4u == i) on = 1;
         switch (p->active[2]) {
-        case 2: on &= (step / 16u) % 4u == i; break;
-        case 3: on = on ? !emitted : !emitted && step % 8u == (i * 2u) && r < 35; break;
-        case 4: on &= !emitted && (step + i) % 3u == 0; break;
-        case 5: on &= r < amb_triangle(step / 4u, 48); break;
+        case AMB_BAR_RELAY: on &= (step / 16u) % 4u == i; break;
+        case AMB_COMPLEMENT: on = on ? !emitted : !emitted && step % 8u == (i * 2u) && r < 35; break;
+        case AMB_SPARSE_TALK: on &= !emitted && (step + i) % 3u == 0; break;
+        case AMB_SWELL_REST: on &= r < amb_triangle(step / 4u, 48); break;
         default: break;
         }
         if (on) { mask |= 1u << i; emitted++; }

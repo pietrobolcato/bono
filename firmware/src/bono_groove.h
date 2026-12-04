@@ -4,13 +4,22 @@
 static struct bono_cursor {
     uint32_t bar;
     uint16_t next,end;
-    uint8_t source,source_bar,keys[8],original[8],count;
+    uint8_t source,source_bar,stagger,keys[8],original[8],count;
 } bono_cursor[4];
 static struct {uint32_t phase,bar;} bono_time;
 
 static unsigned bono_source(unsigned k)
 {
     return amb.layer[k].generated && amb.layer[k].mode!=AMB_ARP ? amb_controls.groove[k] : 0;
+}
+/* The low bits keep the original Take/Body/Break values in saved songs. */
+enum { BONO_FOLLOW = 4 };
+static unsigned bono_section(unsigned k){return amb_controls.section[k]&3u;}
+static int bono_follows(unsigned k){return (amb_controls.section[k]&BONO_FOLLOW)!=0;}
+static int bono_conducted(unsigned k)
+{
+    if(!amb.layer[k].generated || bono_source(k))return 0;
+    return amb_play_mode(k)!=AMB_ARP || amb_arp_switch(k,ROUTE_ARP_TIMING,amb_controls.arp[k].layer_time);
 }
 static void bono_release(unsigned k)
 {
@@ -30,14 +39,65 @@ static void bono_reset(void)
 static unsigned bono_phrase_bar(unsigned k,unsigned source,uint32_t bar)
 {
     unsigned bars=bono_lanes[source-1].bars,motion=amb_controls.motion[k];
-    if(amb_controls.section[k]==1)return 4+(bar%4);
-    if(amb_controls.section[k]==2)return 16+(bar%4);
+    if(bono_section(k)==1)return 4+(bar%4);
+    if(bono_section(k)==2)return 16+(bar%4);
     if((bar<bars && motion==45) || !motion || (amb_sound_locks()&(1u<<k)))return bar%bars;
     unsigned elapsed=bar>=bars?bar-bars:bar,group=elapsed/4;
     unsigned hash=amb_hash(amb.policy.seed+group*311u);
     unsigned phrase=group%3;
     if((hash>>16)%100<motion)phrase=hash%3;
     return 4+4*phrase+(elapsed&3);
+}
+/* Complement gives a free part priority even when it sits on a later layer.
+ * Look ahead within its chosen bar so an early or swung snare still owns its
+ * sixteenth. A score bar is immutable, so scanning it once is enough. */
+static unsigned bono_score_hits(unsigned k,unsigned source,unsigned bar)
+{
+    static struct {uint16_t tag,notes,slices;} cache[4];
+    unsigned lane=source-1, index=bono_lanes[lane].offset+bono_phrase_bar(k,source,bar);
+    if(cache[k].tag!=index+1){
+        unsigned notes=0,slices=0;
+        for(unsigned i=bono_bar_index[index];i<bono_bar_index[index+1];i++){
+            unsigned code=bono_events[i].code,bit=1u<<(bono_events[i].phase>>12);
+            if(code>=128)notes|=bit;
+            else if(code==124)slices|=bit;
+        }
+        cache[k].notes=notes;cache[k].slices=slices;cache[k].tag=index+1;
+    }
+    return bono_lanes[lane].sliced && amb.layer[k].role==4 && !amb.layer[k].patch
+        ?cache[k].slices:cache[k].notes;
+}
+static int bono_anchor_hit(unsigned k,unsigned source,unsigned step)
+{
+    const amb_layer_t *l=&amb.layer[k];
+    if(source && source!=BONO_GRID)return (bono_score_hits(k,source,step/16)>>(step&15))&1u;
+    if(!l->generated || source==BONO_GRID){
+        if(l->role==4)return ((l->drums[0]|l->drums[1]|l->drums[2]|l->drums[3])>>(step&15))&1u;
+        unsigned speed=amb_routed(k,ROUTE_SPEED,l->speed,0,3);
+        return !(step% (1u<<speed)) && l->notes[(step>>speed)&15];
+    }
+    if(!bono_conducted(k))return !(step% (1u<<amb_routed(k,ROUTE_SPEED,l->speed,0,3)));
+    amb_participation_t parts[4];amb_participation(parts,step);
+    return (amb_policy_events(&amb_layer_score(k)->policy,step,parts)>>k)&1u;
+}
+static int bono_allow_hit(unsigned k,unsigned step,unsigned style)
+{
+    switch(style){
+    case AMB_BAR_RELAY:return ((step/16)&3)==k;
+    case AMB_SPARSE_TALK:if((step+k)%3u)return 0;
+        /* fall through */
+    case AMB_COMPLEMENT:
+        for(unsigned j=0;j<4;j++){
+            if(j==k || (ensemble_stop_mask&(1u<<j)) || amb.layer[j].base[P_MUTE] ||
+               ambr.handoff[j] || (ambr.solo>=0 && (unsigned)ambr.solo!=j))continue;
+            unsigned source=bono_source(j);
+            if(source && bono_follows(j) && (j>k || (style==AMB_SPARSE_TALK && (step+j)%3u)))continue;
+            if(bono_anchor_hit(j,source,step))return 0;
+        }
+        return 1;
+    case AMB_SWELL_REST:return (step/16)%12u<8 && amb_hash(amb_layer_score(k)->policy.seed+step*131u+k*3907u)%100u<amb_triangle(step/4,48);
+    default:return 1;
+    }
 }
 static void bono_note_event(unsigned k,unsigned original,unsigned note,unsigned velocity)
 {
@@ -63,12 +123,19 @@ static void bono_tick(unsigned frames)
 {
     const unsigned period=FS*240u;
     unsigned advance=frames*(unsigned)amb.global[G_BPM];
-    unsigned time=bono_time.phase,bar=bono_time.bar;
+    unsigned time=bono_time.phase;
     unsigned straight=(unsigned)(((uint64_t)time<<16)/period);
     for(unsigned k=0;k<4;k++){
         struct bono_cursor *c=&bono_cursor[k];
         unsigned source=bono_source(k);
         if(source==BONO_GRID)source=0;
+        unsigned style=source && bono_follows(k)?amb_layer_score(k)->policy.active[2]:0;
+        unsigned delay=style==AMB_STAGGER?k*3u:0;
+        unsigned bar=bono_time.bar;
+        if(straight<(delay<<12)){
+            if(!bar)source=0;
+            else bar--;
+        }
         if(source && ((ensemble_stop_mask&(1u<<k)) || ambr.handoff[k] ||
            trk[k].engine!=amb.layer[k].engine || amb.layer[k].base[P_MUTE] ||
            (ambr.solo>=0 && (unsigned)ambr.solo!=k)))source=0;
@@ -77,15 +144,16 @@ static void bono_tick(unsigned frames)
             continue;
         }
         unsigned lane=source-1,bank=lane/4,part=lane%4;
-        unsigned phase=straight,swing=amb.layer[k].swing;
+        unsigned phase=(straight-(delay<<12))&65535u,swing=amb.layer[k].swing;
         if(swing){
-            unsigned pair=straight&8191,split=4096+swing*20;
+            unsigned pair=phase&8191,split=4096+swing*20;
             unsigned warped=pair<split?pair*4096/split:4096+(pair-split)*4096/(8192-split);
-            phase=(straight&~8191u)+warped;
+            phase=(phase&~8191u)+warped;
         }
-        if(c->source!=source || c->bar!=bar){
+        if(c->source!=source || c->bar!=bar || c->stagger!=delay){
             unsigned picked=bono_phrase_bar(k,source,bar);
-            int changed=c->source!=source;
+            int changed=c->source!=source || c->stagger!=delay;
+            c->stagger=delay;
             if(changed || picked!=c->source_bar+1)bono_release(k);
             else while(c->next<c->end){ /* very late gates at a changed tempo */
                 unsigned old=bono_events[c->next++].code;
@@ -104,6 +172,9 @@ static void bono_tick(unsigned frames)
         while(c->next<c->end && bono_events[c->next].phase<=phase){
             unsigned idx=c->next++,code=bono_events[idx].code,v=bono_events[idx].value;
             int printed=amb.layer[k].role==4 && amb.layer[k].patch==0;
+            /* Gate attacks only. Note-offs and written send changes always run. */
+            if(style>=AMB_BAR_RELAY && (code==124 || code>=128) &&
+               !bono_allow_hit(k,bar*16+(bono_events[idx].phase>>12),style))continue;
             if(code==124){
                 if(printed && amb_recall_allows(k,bar*16+(phase>>12)))
                     bono_slice_start(k,bono_chops[v].start,bono_chops[v].half_steps,

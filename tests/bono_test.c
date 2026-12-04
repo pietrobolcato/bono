@@ -9,7 +9,8 @@ static void custom_session(void)
 {
     amb_fixture_scene(4);
     unsigned k=2;ambr.target=k+1;ambr.edit_layer=k;
-    amb_patch(k,4,3);ambr.view=1;ambr.page=4;
+    amb_patch(k,4,3);ambr.view=1;ambr.page=4;ambr.bank=0;
+    ambr.cursor=ambr.lane=0;
     amb_manual_knob(&amb.layer[k],2,1); /* kick on step 1 */
     ambr.cursor=8;amb_manual_knob(&amb.layer[k],2,1);
     ambr.lane=1;ambr.cursor=4;amb_manual_knob(&amb.layer[k],2,1);
@@ -57,6 +58,92 @@ static void check_continuation(void)
     for(unsigned step=0;step<128;step++)bono_grid_step(2,step);
     for(unsigned j=0;j<NVOICE;j++)assert(!trk[2].v[j].active);
 }
+static void check_interplay(void)
+{
+    amb_fixture_scene(0);
+    ambr.view=2;ambr.page=2;ambr.bank=0;
+    assert(!bono_follows(2) && bono_source(2)==3);
+    press(B_EDIT);assert(ambr.bank);
+    assert(amb_screen_card(&amb.layer[0])==H_bono_layers && amb_help_pages(0)==5);
+    for(unsigned k=0;k<4;k++)assert(amb_knob_card(&amb.layer[0],k)==H_bono_layers+1);
+    amb_knob(2,1);assert(bono_follows(2));
+    amb_knob(2,1);assert(bono_follows(2) && !bono_follows(0));
+    press(B_EDIT);assert(!ambr.bank);
+    ambr.view=1;ambr.page=4;ambr.edit_layer=2;amb_knob(1,1);
+    assert(bono_section(2)==1 && bono_follows(2));
+    ambr.view=3;ambr.slot=2;amb_save();amb_fixture_scene(0);
+    assert(!bono_follows(2) && amb_read_slot(2)>0);amb_install(&amb_pending);
+    assert(bono_follows(2) && bono_section(2)==1);
+    for(unsigned step=0;step<64;step++)
+        assert(!!bono_allow_hit(2,step,2)==(step/16==2));
+    for(unsigned step=128;step<192;step++)assert(!bono_allow_hit(2,step,5));
+    unsigned sparse=0,swell=0;
+    for(unsigned step=0;step<128;step++)swell+=bono_allow_hit(2,step,AMB_SWELL_REST);
+    assert(swell>0 && swell<128);
+    for(unsigned step=0;step<256;step++)assert(bono_allow_hit(2,step,AMB_BLEND));
+    custom_session(); /* Let L3 finish handing off to its drum kit. */
+    for(unsigned i=0;i<32;i++)amb_prepare();
+    amb_render(2*FS);
+    amb.layer[0].base[P_MUTE]=1;amb.layer[1].base[P_MUTE]=1;
+    assert(!bono_allow_hit(3,0,3) && bono_allow_hit(3,1,3));
+    ensemble_stop_mask|=4;assert(bono_allow_hit(3,0,3));ensemble_stop_mask=0;
+    for(unsigned step=0;step<128;step++)if(bono_allow_hit(3,step,AMB_SPARSE_TALK)){
+        assert(!((step+3)%3) && !bono_anchor_hit(2,BONO_GRID,step));sparse++;
+    }
+    assert(sparse);
+    amb_fixture_scene(4);ambr.view=2;ambr.page=2;ambr.bank=1;
+    amb_knob(0,1);assert(!bono_follows(0) && !amb.layer[0].generated);
+}
+static void check_scored_attacks(void)
+{
+    amb_fixture_scene(0); /* Compare the scored kit and stabs over four bars. */
+    for(unsigned k=0;k<4;k++)trk[k].engine=amb.layer[k].engine;
+    memset(ambr.handoff,0,sizeof ambr.handoff);
+    amb_controls.section[2]=BONO_FOLLOW;
+    amb.policy.active[2]=AMB_BAR_RELAY;
+    bono_reset();
+    unsigned stabs=0,kit=0;
+    while(bono_time.bar<4){
+        bono_tick(CTL);
+        unsigned bar=bono_cursor[2].bar;
+        if(bono_cursor[2].count){assert(bar==2);stabs++;}
+        if(bono_cursor[0].count && bar!=2)kit++;
+    }
+    assert(stabs && kit);
+    bono_reset();amb.policy.active[2]=AMB_STAGGER;
+    while(bono_time.phase<(FS*240u)*6ull/16) {
+        bono_tick(CTL);assert(!bono_cursor[2].source);
+    }
+    bono_tick(CTL);assert(bono_cursor[2].source && bono_cursor[2].stagger==6);
+    amb_controls.section[2]=0;bono_tick(CTL);assert(!bono_cursor[2].stagger);
+    bono_reset();
+}
+static void check_grid_and_slices(void)
+{
+    custom_session();
+    for(unsigned i=0;i<32;i++)amb_prepare();
+    amb_render(2*FS);
+    amb_controls.section[2]|=BONO_FOLLOW;
+    amb.policy.active[2]=AMB_BAR_RELAY;
+    memset(trk[2].v,0,sizeof trk[2].v);
+    amb_layer_step(2,0,15);
+    for(unsigned v=0;v<NVOICE;v++)assert(!trk[2].v[v].active);
+    amb_layer_step(2,32,15);
+    unsigned sounding=0;
+    for(unsigned v=0;v<NVOICE;v++)sounding+=!!trk[2].v[v].active;
+    assert(sounding && amb.layer[2].drums[0]==0x0101);
+    amb_fixture_scene(3);
+    for(unsigned i=0;i<32;i++)amb_prepare();
+    amb_render(2*FS);
+    for(unsigned follow=0;follow<2;follow++){
+        bono_reset();bono_time.bar=8;
+        amb.policy.active[2]=AMB_SWELL_REST;
+        amb_controls.section[0]=follow?BONO_FOLLOW:0;
+        while(bono_time.bar==8)bono_tick(CTL);
+        assert(!!bono_heads[0][0].left==!follow);
+    }
+    bono_reset();
+}
 int main(int argc,char **argv)
 {
     memset(amb_nor,255,sizeof amb_nor);
@@ -77,7 +164,7 @@ int main(int argc,char **argv)
     assert(amb_read_slot(0)>0);
     amb_install(&amb_pending);
     assert(amb_controls.groove[2]==1 && amb_controls.groove[0]==0);
-    if(argc<3){check_continuation();puts("Factory bank, user groove, manual hits, locks, save/recall and 4096-bar phrase selection PASS");return 0;}
+    if(argc<3){check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();puts("Groove Interplay, source timing, save/recall, manual hits, locks and 4096-bar continuation PASS");return 0;}
     unsigned scene=atoi(argv[1]);
     if(scene==4)custom_session();else amb_fixture_scene(scene);
     for(int i=0;i<32;i++)amb_prepare();
