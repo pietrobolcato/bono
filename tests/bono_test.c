@@ -243,6 +243,67 @@ static void check_algorithm_travel(void)
     assert(!travel.wanted && amb_controls.groove_shift[0]==1 && amb_controls.groove_shift[1]==4);
     amb_fixture_scene(0);
 }
+static void check_live_swaps(void)
+{
+    const unsigned bass=1;
+    amb_fixture_scene(1);ambr.view=0;
+    turn(EN_ALGO,4);amb_prepare();
+    assert(amb.layer[bass].patch==0 && amb.layer[bass].level==110);
+    assert(trk[bass].p[P_LEVEL]==92);
+    turn(EN_ALGO,-4);amb_prepare();
+    assert(amb.layer[bass].patch==12 && trk[bass].p[P_LEVEL]==110);
+    amb_patch(bass,3,0);amb_prepare();
+    assert(trk[bass].p[P_LEVEL]==92 && amb.layer[bass].level==110);
+    ambr.view=3;ambr.slot=6;amb_save();
+    amb_fixture_scene(0);amb_prepare();assert(trk[bass].p[P_LEVEL]==76);
+    assert(amb_read_slot(6)>0);amb_install(&amb_pending);amb_prepare();
+    assert(trk[bass].p[P_LEVEL]==92 && amb.layer[bass].level==110);
+    ambr.view=0;turn(EN_ALGO,4);turn(EN_ALGO,-4);amb_prepare();
+    assert(trk[bass].p[P_LEVEL]==92);
+    amb.layer[bass].level=0;amb_prepare();assert(!trk[bass].p[P_LEVEL]);
+    amb.layer[bass].level=110;
+    amb_patch(bass,3,BONO_DUB_FELT);amb_prepare();
+    assert(trk[bass].p[P_LEVEL]==110 && !amb_controls.swap[bass]);
+
+    /* A song saved by the previous build has no swap settings. */
+    amb_controls.groove_shift[bass]=4;
+    ambr.view=3;ambr.slot=3;amb_save();
+    assert(amb_save_bytes==sizeof(amb_piece_t)+180 && amb_saved_song.compact.schema==14);
+    amb_patch(bass,3,0);
+    assert(amb_controls.swap[bass]==BONO_SUB_TRIM && amb_read_slot(3)>0);
+    amb_install(&amb_pending);amb_prepare();
+    assert(!amb_controls.swap[bass] && trk[bass].p[P_LEVEL]==110);
+    assert(amb_controls.groove_shift[bass]==4);
+
+    amb_fixture_scene(3);ambr.view=1;ambr.page=1;ambr.edit_layer=0;ambr.bank=0;
+    turn(EN_ALGO,1);turn(EN_SELECT,1);
+    assert(amb.layer[0].patch==0 && !amb_controls.swap[0]);
+    press(B_HOME);assert(amb.layer[0].patch==0 && !amb_controls.swap[0]);
+    ambr.view=1;ambr.page=1;ambr.edit_layer=0;
+    turn(EN_ALGO,1);turn(EN_SELECT,1);press(B_REC);
+    assert(amb.layer[0].patch==BONO_SPARSE_TICKS && amb_controls.swap[0]==BONO_KIT_FILL);
+    struct bono_bar_reader reader;
+    for(unsigned bar=0;bar<64;bar++){
+        bono_reader_open(&reader,0,13,bar);
+        unsigned bank,printed=0,hits=0;int event;
+        while((event=bono_reader_next(&reader,65535,bar,&bank))>=0){
+            unsigned code=bono_events[event].code;
+            printed+=code==124;hits+=code>=128;
+        }
+        assert(reader.printed==(bar%4!=3));
+        if(bar<12)assert(bar%4==3?(hits && !printed):(printed && !hits));
+    }
+    ambr.view=3;ambr.slot=7;amb_save();amb_fixture_scene(0);
+    assert(!amb_controls.swap[0] && amb_read_slot(7)>0);
+    amb_install(&amb_pending);assert(amb_controls.swap[0]==BONO_KIT_FILL);
+    ambr.view=1;ambr.page=1;ambr.edit_layer=0;ambr.bank=0;
+    turn(EN_SELECT,-1);bono_reader_open(&reader,0,13,0);assert(!reader.printed);
+    turn(EN_SELECT,1);bono_reader_open(&reader,0,13,0);assert(reader.printed);
+    amb_controls.groove[0]=1;bono_reader_open(&reader,0,1,0);
+    assert(!bono_lanes[4*reader.bank[0]].sliced);
+    puts("Bass handoff, fourth-bar fill, kit replacement and old-song recall PASS");
+}
+
 int main(int argc,char **argv)
 {
     memset(amb_nor,255,sizeof amb_nor);
@@ -263,7 +324,7 @@ int main(int argc,char **argv)
     assert(amb_read_slot(0)>0);
     amb_install(&amb_pending);
     assert(amb_controls.groove[2]==1 && amb_controls.groove[0]==0);
-    if(argc<3){check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
+    if(argc<3){check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
     unsigned scene=atoi(argv[1]);
     if(scene==4)custom_session();else amb_fixture_scene(scene);
     for(int i=0;i<32;i++)amb_prepare();

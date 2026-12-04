@@ -223,6 +223,7 @@ static void amb_landscape_apply(unsigned k,const amb_layer_t *sound)
     amb_layer_t *l=&amb.layer[k];
     amb_fresh_sound(k);
     int mute=l->base[P_MUTE];
+    bono_swap_voice(k,sound->role,sound->patch);
     if(l->role!=sound->role){l->role=sound->role;l->mode=sound->mode;l->density=sound->density;}
     memcpy(l->base,sound->base,sizeof l->base);l->patch=sound->patch;l->engine=sound->engine;
     l->base[P_MUTE]=mute;

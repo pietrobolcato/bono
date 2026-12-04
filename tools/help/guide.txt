@@ -9,7 +9,7 @@ Train Ride is the default. First PLAY seeds the ride. Tempo sets speed. 64 bars 
 [mode]
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
-ALGO browses. Bass includes A22 Analog Acid. Lead starts with Amber Glide, Acid Ribbon, Aether Chiff and Muted Cornet. REC applies. PRESETS selects a voicing or texture member. HOME cancels.
+ALGO browses. Bass includes A22 Analog Acid. Lead starts with Amber Glide, Acid Ribbon, Aether Chiff and Muted Cornet. REC applies. PRESETS selects a voicing or texture member. On a Cut break kit, SELECT picks Replace or a fourth-bar Fill. HOME cancels.
 Shape oscillators before the filter and FX. Lower Choir and Upper Choir are synthesized ensembles in Pad and Sample.
 The live spectrum shows the synth sound from low to high. The curve shows how the filter shapes frequencies around cutoff.
 Set how this layer plays its notes and where it sits in stereo.
@@ -48,7 +48,7 @@ Set how strongly each aspect of the piece drifts. The interval spaces automatic 
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
 Conductor counts layers using Rhythm and Phrase. Follow counts grooves using Interplay. EDIT sets participation. PRESETS browses recipes, REC applies and SAVE stores. Styles change every four bars during play.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
-Turn PRESETS for Evolve. Groove changes patterns, Sounds changes patches and tone. Stabs travel to stabs, beds to beds. Both moves sound and groove. HOME ALGORITHM and Auto share this setting. Zero returns to the starting groove.
+Turn PRESETS for Evolve. Groove changes patterns, Sounds changes patches and tone. Stabs travel to stabs, beds to beds. Both moves sound and groove. Dub Felt to Round Sub trims the incoming bass at the same fader level. HOME ALGORITHM and Auto share this setting. Zero returns to the starting groove.
 [masterfx]
 Set the shared room for all reverb sends. Size changes its space and damping softens its tail.
 Set the shared repeats. Time spaces the echoes and feedback determines how long they continue.
@@ -75,7 +75,7 @@ Browse settings for this page. Applying a choice changes this group of controls 
 Save the four generator settings together for recall in another song.
 Preview a new chord before changing the harmony of the generated layers.
 Preview a new role before replacing this layer's instrument and automatic pattern.
-Auto uses the song's travel palette and favours a different engine from the other audible layers. REC applies the displayed sound.
+Auto suggests a sound from the travel palette. On a sliced break, turn SELECT right for a kit fill every fourth bar, left to replace the break. REC applies the choice. HOME cancels.
 [acid]
 Open the resonant low-pass filter.
 Emphasize the tone around the cutoff.

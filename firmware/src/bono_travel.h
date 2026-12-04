@@ -5,7 +5,7 @@ static const char *const bono_scopes[]={"Both","Groove","Sounds"};
 static struct {
     int position;
     int8_t home_groove[4],colour[4];
-    uint8_t retry,edited;
+    uint8_t retry,edited,home_trim[4];
 } bono_mix __attribute__((section(".pool")));
 
 static void bono_new_sound(unsigned k)
@@ -38,7 +38,10 @@ static int bono_sound_stage(unsigned k,int position)
 static void bono_mix_sound(unsigned k,int stage)
 {
     amb_layer_t *l=&amb.layer[k],*origin=&travel.origin[k];
-    if(!bono_mix.colour[k])*origin=*l;
+    if(!bono_mix.colour[k]){
+        *origin=*l;
+        bono_mix.home_trim[k]=amb_controls.swap[k]&BONO_SUB_TRIM;
+    }
     unsigned part=bono_part(k),role=origin->role;
     unsigned original=role==6?origin->base[P_E0]:origin->patch;
     unsigned patch=original;
@@ -64,7 +67,12 @@ static void bono_mix_sound(unsigned k,int stage)
     unsigned current=role==6?l->base[P_E0]:l->patch;
     int change=current!=patch;
     if(change && (ambr.handoff[k] || ambr.fade_slot[k])){bono_mix.retry=1;return;}
-    if(change)amb_sound_change(k);
+    if(change){
+        amb_sound_change(k);
+        bono_swap_voice(k,role,patch);
+        if(patch==original)
+            amb_controls.swap[k]=(amb_controls.swap[k]&~BONO_SUB_TRIM)|bono_mix.home_trim[k];
+    }
     /* Copy only the patch parameters. Keep manual arp, inserts, notes, lock,
      * performance macros and level under the player's control throughout. */
     int mute=l->base[P_MUTE];

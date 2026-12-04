@@ -18,6 +18,10 @@ On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to ap
 
 HOME ALGORITHM and Auto Travel in Sounds or Both keep chord stabs and beds in separate pools. The pool follows the authored part or the chosen sound on a written grid. Saved songs keep their sound IDs.
 
+On a scored drum layer playing or borrowing a Cut break, browse to a kit other than Dust Steps in **EDIT → SOUND**. Turn **SELECT** right for **Fill every 4th bar** or left for **Replace break**, then press **REC**. Fill plays the recorded slices for three bars and the selected kit on the fourth. Replace uses the kit throughout. Turn SELECT on the installed kit to switch during playback. The choice saves with that layer.
+
+When Dub Felt hands off to Round Sub in the sound picker or through Travel, Bono trims the incoming bass internally. The layer fader stays where you set it. A song save remembers the balance.
+
 ## ALGORITHM and Travel
 
 On **GLO → Travel**, turn **PRESETS** to choose **Both**, **Groove** or **Sounds**. Both is the default for factory and older songs. The choice saves with a song. **HOME → ALGORITHM** and timed Auto Travel use it. SELECT on Travel still picks the Auto journey and EDIT opens its timing controls.

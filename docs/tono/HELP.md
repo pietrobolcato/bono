@@ -6,6 +6,10 @@ On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to ap
 
 HOME ALGORITHM and Auto Travel in Sounds or Both keep chord stabs and beds in separate pools. The pool follows the authored part or the chosen sound on a written grid. Saved songs keep their sound IDs.
 
+On a scored drum layer playing or borrowing a Cut break, browse to a kit other than Dust Steps in **EDIT → SOUND**. Turn **SELECT** right for **Fill every 4th bar** or left for **Replace break**, then press **REC**. Fill plays the recorded slices for three bars and the selected kit on the fourth. Replace uses the kit throughout. Turn SELECT on the installed kit to switch during playback. The choice saves with that layer.
+
+When Dub Felt hands off to Round Sub in the sound picker or through Travel, Bono trims the incoming bass internally. The layer fader stays where you set it. A song save remembers the balance.
+
 ## Bono · GLO → Travel
 
 Turn PRESETS on Travel to choose Evolve (Both, Groove, Sounds). On HOME, ALGORITHM moves the selected elements one position per bar. Left opens space, right introduces hats, backbeat, bass and the rest of the arrangement. Zero returns to your starting groove in time with playback. HOME + PLAY locks a selected layer. The same scope applies to Auto Travel and saves with the song. SEQ K4 controls each scored part's Motion. See [the Bono playing guide](../../BONO.md).
