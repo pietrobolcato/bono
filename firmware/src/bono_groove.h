@@ -4,6 +4,7 @@
 /* Merge attacks from two neighbouring phrase banks, retaining the timing and
  * automation of the home part. Indices address immutable flash data. */
 struct bono_bar_reader {
+    unsigned next_phase;
     uint16_t next[3],end[3];
     uint8_t bank[3],part,split,printed;
     int8_t shift;
@@ -96,6 +97,7 @@ static void bono_reader_open(struct bono_bar_reader *r,unsigned k,unsigned sourc
     unsigned offset=shift>0?(unsigned)shift/4:0;
     r->bank[0]=(home+offset)%4;r->bank[1]=(r->bank[0]+1)%4;r->bank[2]=home;
     r->split=shift>0?(unsigned)shift%4:0;r->shift=shift;r->part=part;
+    r->next_phase=0;
     r->printed=amb.layer[k].role==4 && !amb.layer[k].patch;
     for(unsigned i=0;i<3;i++){
         if((i==1 && !r->split) || (i==2 && r->bank[0]==home)){r->next[i]=r->end[i]=0;continue;}
@@ -114,13 +116,17 @@ static int bono_reader_next(struct bono_bar_reader *r,unsigned phase,unsigned ba
         }
         return -1;
     }
+    /* Most control ticks fall between attacks. Keep the earliest pending
+     * phase so three flash streams need only be scanned when one is due. */
+    if(phase<r->next_phase)return -1;
     for(;;){
-        unsigned stream=3,limit=phase;
+        unsigned stream=0,limit=65536;
         for(unsigned i=0;i<3;i++)if(r->next[i]<r->end[i]){
             unsigned at=bono_events[r->next[i]].phase;
-            if(at<=limit && (stream==3 || at<limit)){stream=i;limit=at;}
+            if(at<limit){stream=i;limit=at;}
         }
-        if(stream==3)return -1;
+        r->next_phase=limit;
+        if(limit>phase)return -1;
         unsigned idx=r->next[stream]++,code=bono_events[idx].code;
         *bank=r->bank[stream];
         if(code>=125 && code<=127){
