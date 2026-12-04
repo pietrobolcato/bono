@@ -5,7 +5,7 @@ static const uint8_t *bono_browser_order(unsigned role)
     static const uint8_t pad[]={30,31,32,33,18,34,13,0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,19,20,21,22,23,24,25,26,27,28,29};
     static const uint8_t bass[]={0,20,21,12,19,14,11,1,2,3,4,5,6,7,8,9,10,13,15,16,17,18};
     static const uint8_t lead[]={0,1,7,2,3,4,5,6,8,9,10,11};
-    static const uint8_t kit[]={9,10,0,1,3,6,2,4,5,7,8};
+    static const uint8_t kit[]={BONO_CELLAR_KIT,BONO_GHOST_KIT,0,BONO_SPARSE_TICKS,1,3,6,2,4,5,8};
     _Static_assert(NELEM(pad)==NELEM(amb_pad_patches) && NELEM(bass)==NELEM(amb_bass_patches) &&
                    NELEM(kit)==NELEM(amb_drums_patches) && NELEM(lead)==NELEM(amb_lead_patches),"Every patch has a browser position");
     return role==0?pad:role==3?bass:role==4?kit:role==7?lead:0;

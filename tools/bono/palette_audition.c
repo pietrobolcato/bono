@@ -6,10 +6,10 @@
 #define AMB_TEST_PRODUCTION_LIBRARY 1
 #include "amb_native_test.c"
 
-static const unsigned ids[][4]={{9,10,0},{0,20,21},{30,31,32,33},{18,34}};
+static const unsigned ids[][4]={{BONO_CELLAR_KIT,BONO_GHOST_KIT,0,BONO_SPARSE_TICKS},{0,20,21},{30,31,32,33},{18,34}};
 enum { TONO_FAVOURITES=4 };
 static const unsigned favourite_ids[]={19,0,1,7,2};
-static const unsigned counts[]={3,3,4,2,NELEM(favourite_ids)};
+static const unsigned counts[]={4,3,4,2,NELEM(favourite_ids)};
 
 static void choose(unsigned k,unsigned patch)
 {

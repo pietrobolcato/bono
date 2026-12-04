@@ -13,7 +13,7 @@ enum { AMB_PAD_LOWER_CHOIR=28, AMB_PAD_UPPER_CHOIR };
 /* IDs are append-only for previously recorded songs. */
 enum { BONO_DUB_CHORD=30, BONO_HOLLOW_ORGAN, BONO_TAPE_CHORD, BONO_WIRE_TINE, BONO_LOWPASS_STRINGS };
 enum { BONO_WOOD_SUB=20, BONO_SLOW_REESE };
-enum { BONO_CELLAR_KIT=9, BONO_GHOST_KIT };
+enum { BONO_SPARSE_TICKS=7, BONO_CELLAR_KIT=9, BONO_GHOST_KIT };
 static const amb_recipe_t amb_pad_patches[] = {
   AR("Cloud Bloom",0,1,86,108,92,83,29,51),AR("Soft Choir",2,8,78,112,88,76,36,64),
   AR("Velvet Saw",0,15,71,100,90,68,26,45),AR("Glass Haze",2,9,84,116,84,75,19,58),

@@ -198,6 +198,7 @@ static void check_palette(void)
     for(unsigned pos=0;pos<NELEM(favourite_leads);pos++)
         assert(amb_sound_from_browser(7,pos)==favourite_leads[pos]);
     assert(amb_sound_from_browser(3,4)==19);
+    assert(amb_sound_from_browser(4,3)==BONO_SPARSE_TICKS);
     amb_layer_t bed=amb.layer[3];
     ambr.view=0;turn(EN_ALGO,4);
     assert(amb.layer[2].patch==BONO_DUB_CHORD && amb.layer[3].patch==BONO_LOWPASS_STRINGS);

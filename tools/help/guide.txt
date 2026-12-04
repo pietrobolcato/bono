@@ -13,7 +13,7 @@ ALGO browses. Bass includes A22 Analog Acid. Lead starts with Amber Glide, Acid 
 Shape oscillators before the filter and FX. Lower Choir and Upper Choir are synthesized ensembles in Pad and Sample.
 The live spectrum shows the synth sound from low to high. The curve shows how the filter shapes frequencies around cutoff.
 Set how this layer plays its notes and where it sits in stereo.
-Balance the drum voices inside this kit before changing the whole layer level.
+Balance the drum voices inside this kit before changing the whole layer level. Sparse Ticks is the fourth kit in SOUND.
 [sample]
 Browse recordings or choose Auto for a factory pick. REC loads the source with full HOME density and grain off. Trim its start and end.
 Set the playback mode, tuning and loop. Smooth the join if repeats click.
