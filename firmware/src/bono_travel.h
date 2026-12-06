@@ -88,7 +88,7 @@ static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned rol
                  __builtin_abs(r->color+25-origin->base[P_FCUT])+
                  __builtin_abs(r->release-origin->base[P_REL])/2;
         if(r->engine!=home_engine)cost+=18;
-        if(role==4 && same_role){
+        if(role==4 && same_role && home_engine==ENGI_DRUM && r->engine==ENGI_DRUM){
             /* Tone and drive carry more weight than decay and noise. */
             cost=2*__builtin_abs(bono_kit_macro(patch,2)-origin->base[P_E2])
                 +__builtin_abs(bono_kit_macro(patch,3)-origin->base[P_E3])
