@@ -12,7 +12,7 @@ When Dub Felt hands off to Round Sub in the sound picker or through Travel, Bono
 
 ## Bono · GLO → Travel
 
-Turn PRESETS on Travel to choose Evolve (Both, Groove, Sounds). On HOME, ALGORITHM moves the selected elements one position per bar. Left opens space, right introduces hats, backbeat, bass and the rest of the arrangement. Zero returns to your starting groove in time with playback. HOME + PLAY locks a selected layer. The same scope applies to Auto Travel and saves with the song. SEQ K4 controls each scored part's Motion. See [the Bono playing guide](../../BONO.md).
+Turn PRESETS on Travel to choose Evolve (Both, Groove, Sounds). On HOME, ALGORITHM moves the selected elements one position per bar. Left opens space, right introduces hats, backbeat, bass and the rest of the arrangement. In Both, +4 keeps the original sounds. At +8 in Endless, one unlocked chord, keys or lead part takes a new sound over the drum, sub and bed. Each further eight positions advances that voice again. Turning below +8 restores its starting sound. Zero returns to your starting groove in time with playback. HOME + PLAY locks a selected layer. The same scope applies to Auto Travel and saves with the song. SEQ K4 controls each scored part's Motion. See [the Bono playing guide](../../BONO.md).
 
 
 ## Bono groove controls

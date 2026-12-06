@@ -5,7 +5,7 @@ static const char *const bono_scopes[]={"Both","Groove","Sounds"};
 static struct {
     int position;
     int8_t home_groove[4],colour[4];
-    uint8_t retry,edited,home_trim[4];
+    uint8_t retry,edited,home_trim[4],foreground; /* layer 1..4, zero when unassigned */
 } bono_mix __attribute__((section(".pool")));
 
 static void bono_new_sound(unsigned k)
@@ -34,6 +34,11 @@ static int bono_sound_stage(unsigned k,int position)
     if(part==0 && within && !bank)return within==1?1:4;
     unsigned threshold=part==0?2:part==1?3:4;
     return (int)((bank+(within>=threshold))%4)*4;
+}
+static int bono_foreground_voice(unsigned k)
+{
+    const amb_layer_t *l=&amb.layer[k];
+    return (l->role==0 || l->role==2 || l->role==7) && !amb_acid(l) && bono_part(k)==2;
 }
 static void bono_mix_sound(unsigned k,int stage)
 {
@@ -113,11 +118,25 @@ static void bono_mix_boundary(int immediate)
     bono_mix.position+=immediate?distance:clamp(distance,-1,1);
     travel.colour=clamp(bono_mix.position*4,-72,72);
     unsigned locks=amb_travel_guard(),scope=bono_scope();
+    int pos=bono_mix.position;
+    if(scope!=BONO_BOTH || pos<8)bono_mix.foreground=0;
+    else{
+        if(bono_mix.foreground && !bono_foreground_voice(bono_mix.foreground-1))
+            bono_mix.foreground=0;
+        /* Keep the same foreground across bars, including locks and handoff retries. */
+        for(unsigned k=0;!bono_mix.foreground && k<4;k++){
+            if(((locks|ensemble_stop_mask|bono_mix.edited)&(1u<<k)) ||
+               amb.layer[k].base[P_MUTE] || !amb.layer[k].level)continue;
+            if(bono_foreground_voice(k))bono_mix.foreground=k+1;
+        }
+    }
     for(unsigned k=0;k<4;k++){
         if(locks&(1u<<k))continue;
-        int pos=bono_mix.position;
         amb_controls.groove_shift[k]=bono_shift(bono_mix.home_groove[k]+(scope==BONO_SOUNDS?0:pos));
-        int stage=scope==BONO_GROOVE?0:bono_sound_stage(k,pos);
+        int stage=0;
+        if(scope==BONO_SOUNDS || (scope==BONO_BOTH && pos<0))stage=bono_sound_stage(k,pos);
+        else if(scope==BONO_BOTH && k+1==bono_mix.foreground)
+            stage=4*(1+(pos/8)%4);
         if(stage!=bono_mix.colour[k] && !(bono_mix.edited&(1u<<k)))bono_mix_sound(k,stage);
     }
     if(!travel.wanted && !bono_mix.position){
