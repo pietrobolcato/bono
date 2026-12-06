@@ -353,14 +353,6 @@ static void amb_ensemble_downbeat(void)
     if(bono_scope()==BONO_BOTH && (amb_lane_due(1) || role_pending)){amb_change_role();role_pending=0;}
 }
 
-/* A style switch establishes a local starting arrangement, even mid-song. */
-static void amb_journey_recentre(void)
-{
-    ambr.loading=1;
-    role_pending=pattern_pending=0; /* Journey steers Auto. The knob keeps its anchor. */
-    ambr.loading=0;
-}
-
 static unsigned amb_chapter_interval(unsigned style){return style==1?4:3;}
 static unsigned amb_chapter_layers(unsigned style,unsigned chapter,uint8_t *anchor)
 {
@@ -444,7 +436,7 @@ static int amb_landscape_instrument(unsigned k,int position)
 static int amb_landscape_bar(void)
 {
     int position=travel.wanted;
-    unsigned style=amb_journey_style();
+    unsigned style=amb_chapter_style();
     travel.guarded_layers|=amb_travel_guard();
     travel.pending_layers&=~travel.guarded_layers;
     if(style)amb_journey_orchestrate(song.playing);
@@ -476,8 +468,8 @@ static void amb_landscape_turn(int delta)
         travel.guarded_layers=(uint8_t)amb_travel_guard();
         for(unsigned k=0;k<4;k++)if(travel.guarded_layers&(1u<<k))amb_travel_rebase(k);
     }
-    if(amb_journey_style() && delta && travel.wanted!=previous)
-        amb_journey_phrase(amb_journey_style(),amb_endless()?delta:travel.wanted-previous);
+    if(amb_chapter_style() && delta && travel.wanted!=previous)
+        amb_journey_phrase(amb_chapter_style(),amb_endless()?delta:travel.wanted-previous);
     travel.pending_layers&=~travel.guarded_layers;
     if(!song.playing){amb_landscape_colour(1);amb_landscape_bar();}
     ambr.dirty=1;
@@ -500,7 +492,7 @@ static void amb_evolution_preview(void)
     unsigned k=ambr.evolve_layer;
     amb_layer_t *l=&amb.layer[k];
     unsigned current=l->role==6?l->base[P_E0]:l->patch;
-    unsigned style=amb_journey_style();
+    unsigned style=amb_chapter_style();
     ambr.evolve_role=l->role;
     if(!style){
         ambr.evolve_patch=amb_stage_sound(k,l->role,ambr.evolve_direction,current);
@@ -527,7 +519,7 @@ static void amb_commit_evolution(void)
         travel.focused_moves[k]++;
         travel.previous_sound[k]=(role==6?l->base[P_E0]:l->patch)+1;
         amb_patch(k,role,patch);
-        if(amb_journey_style())travel.focused_chapter[k]=ambr.evolve_destination;
+        if(amb_chapter_style())travel.focused_chapter[k]=ambr.evolve_destination;
     }
     ambr.evolve_open=ambr.evolve_queued=0;ambr.dirty=1;
 }

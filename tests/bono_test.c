@@ -296,6 +296,42 @@ static void check_groove_first(void)
     assert(amb.layer[2].patch==home.layer[2].patch && amb_controls.groove_shift[2]==8);
     puts("Both: groove first, one foreground voice, Auto clock, locks, reverse and recall PASS");
 }
+static void check_forward_only(void)
+{
+    amb_fixture_scene(0);ambr.view=2;ambr.page=6;turn(EN_SELECT,-1);
+    assert(!strcmp(amb_walk_styles[amb_journey_style()],"Forward Only"));
+    ambr.view=3;ambr.slot=0;amb_save();assert(ambr.overwrite);amb_save();
+    amb_fixture_scene(1);assert(!amb_journey_style());
+    assert(amb_read_slot(0)>0);amb_install(&amb_pending);
+    assert(!strcmp(amb_walk_styles[amb_journey_style()],"Forward Only"));
+    ambr.view=0;turn(EN_ALGO,-2);song.playing=1;amb_auto_reset();amb_auto_tick();
+    for(unsigned i=0;i<96;i++){
+        int from=travel.wanted;
+        ambr.step=auto_walk.due;amb_auto_tick();
+        assert(travel.wanted>from && travel.wanted<=from+2);
+        assert(auto_walk.goal>=travel.wanted && auto_walk.goal-from<=(int)amb_walk_value(3));
+        for(int pos=from;pos<travel.wanted;pos++)bono_mix_boundary(0);
+    }
+    assert(travel.wanted>16);
+    int before=travel.wanted;turn(EN_ALGO,-4);assert(travel.wanted==before-4);
+    assert(!auto_walk.armed);
+    song.playing=0;ambr.view=2;ambr.page=6;turn(EN_K1,-1);
+    assert(!amb_endless() && travel.wanted==4);
+    for(unsigned i=0;i<16;i++)assert(!amb_auto_move(i*32771u));
+    ambr.view=0;turn(EN_ALGO,-2);assert(travel.wanted==2);
+    assert(amb_auto_move(41)>0);
+    ambr.view=2;ambr.page=6;turn(EN_SELECT,1);assert(!amb_journey_style());
+    amb_fixture_scene(0);ambr.view=0;turn(EN_ALGO,3);song.playing=1;
+    auto_walk.goal=0;auto_walk.heading=auto_walk.armed=1;auto_walk.due=ambr.step;
+    amb_auto_tick();assert(travel.wanted<3 && bono_mix.position==3);
+    ambr.view=2;ambr.page=6;turn(EN_SELECT,-1);bono_mix_boundary(0);
+    assert(travel.wanted==3 && bono_mix.position==3);
+    turn(EN_SELECT,1);ambr.view=0;turn(EN_ALGO,-2);
+    ambr.view=2;ambr.page=6;turn(EN_SELECT,-1);bono_mix_boundary(0);
+    assert(travel.wanted==1 && bono_mix.position==2);
+    song.playing=0;
+    puts("Forward Only: panel, save/recall, Auto deadlines, bounded hold and live direction changes PASS");
+}
 static void check_live_swaps(void)
 {
     const unsigned bass=1;
@@ -377,7 +413,7 @@ int main(int argc,char **argv)
     assert(amb_read_slot(0)>0);
     amb_install(&amb_pending);
     assert(amb_controls.groove[2]==1 && amb_controls.groove[0]==0);
-    if(argc<3){check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
+    if(argc<3){check_forward_only();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
     unsigned scene=atoi(argv[1]);
     if(scene==4)custom_session();else amb_fixture_scene(scene);
     for(int i=0;i<32;i++)amb_prepare();

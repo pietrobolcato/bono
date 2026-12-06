@@ -619,20 +619,22 @@ static int amb_plan_move(unsigned dice,int *goal,uint8_t *heading)
 {
     unsigned style=amb_journey_style();
     int reach=(int)amb_walk_value(3),pos=travel.wanted;
-    int target=*goal;
-    if(style==0 && *heading && target==pos){*heading=0;return 0;}
-    if(!*heading || target==pos || (style==2 && (dice&7)==0)){
+    int target=*goal,limit=amb_endless()?999999:4;
+    if(style==WALK_FORWARD_ONLY && (target<pos || target>limit))*heading=0;
+    if(style==WALK_LONG_JOURNEYS && *heading && target==pos){*heading=0;return 0;}
+    if(!*heading || target==pos || (style==WALK_BRANCHING_PATHS && (dice&7)==0)){
         int distance=1+(int)((dice>>7)%(unsigned)reach);
-        if(!style && (dice&8))distance=(distance+reach+1)/2;
+        if(style==WALK_LONG_JOURNEYS && (dice&8))distance=(distance+reach+1)/2;
         int sign=dice&1?1:-1;
-        if(style==0 && pos && (dice&6))sign=pos>0?-1:1;
-        if(pos<=-2 || (!amb_endless() && pos>=4))sign=pos>0?-1:1;
+        if(style==WALK_LONG_JOURNEYS && pos && (dice&6))sign=pos>0?-1:1;
+        if(style==WALK_FORWARD_ONLY || pos<=-2)sign=1;
+        else if(!amb_endless() && pos>=4)sign=-1;
         target=pos+distance*sign;
-        target=clamp(target,-2,amb_endless()?999999:4);
+        target=clamp(target,-2,limit);
         *goal=target;*heading=1;
     }
     int remaining=target-pos;
-    int stride=style==2?1+(int)((dice>>17)%3):1+(int)((dice>>17)&1);
+    int stride=style==WALK_BRANCHING_PATHS?1+(int)((dice>>17)%3):1+(int)((dice>>17)&1);
     return clamp(remaining,-stride,stride);
 }
 static void bono_mix_turn(int delta);
@@ -2155,7 +2157,7 @@ static int amb_read_slot(unsigned slot)
         for(unsigned i=0;i<4;i++)if(c->layer_thinning[i]>100)return -1;
         if(c->tag!='T' || c->thinning>100 || c->flags>3 ||
            c->walk[0]>7 || c->walk[1]>((c->walk[0]<=1)?218:120) || c->walk[2]>((c->walk[0]<=1)?218:120) || c->walk[3]>80 ||
-           c->walk[4]>2 || (c->walk[5]>>5)>BONO_SOUNDS)return -1;
+           c->walk[4]>=NELEM(amb_walk_styles) || (c->walk[5]>>5)>BONO_SOUNDS)return -1;
         for(unsigned i=0;i<4;i++)if(c->octave[i]<-3 || c->octave[i]>3)return -1;
         for(unsigned i=0;i<6;i++)if(c->lanes[i]>(i%3?120:6))return -1;
         amb_load_controls=1;
@@ -4657,8 +4659,10 @@ static void amb_draw(void)
             static const char *const hints[][2]={
                 {"Auto often turns toward home.", "Turn left for space, right for motion."},
                 {"Auto heads toward a destination.", "Turns arrive one position per bar."},
-                {"Auto can change direction sooner.", "Turns arrive one position per bar."}
+                {"Auto can change direction sooner.", "Turns arrive one position per bar."},
+                {"Auto only moves forward.", "Bounded holds at +4. Endless goes on."}
             };
+            _Static_assert(NELEM(hints)==NELEM(amb_walk_styles),"Each journey needs a display hint");
             int timing=ambr.page==7;
             amb_text(12,58,timing?"TIMING":"JOURNEY",ADIM,20);
             cv_text(12,77,&AF_M,timing?timing_names[timing_tab]:amb_walk_styles[amb_journey_style()],AINK);

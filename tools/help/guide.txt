@@ -48,7 +48,7 @@ Set how strongly each aspect of the piece drifts. The interval spaces automatic 
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
 Conductor counts layers using Rhythm and Phrase. Follow counts grooves using Interplay. EDIT sets participation. PRESETS browses recipes, REC applies and SAVE stores. Styles change every four bars during play.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
-PRESETS picks Evolve for HOME ALGORITHM and Auto. Both changes the groove first. At Endless +8 one unlocked chord, keys or lead voice changes sound. Its drum and bass backing stays. Groove changes phrases. Sounds changes patches and tone. Zero returns home.
+SELECT picks the Auto journey. Forward Only advances with each timed move. PRESETS picks Evolve for HOME ALGORITHM and Auto. Both changes the groove first. At Endless +8 one unlocked chord, keys or lead voice changes sound. Its drum and bass backing stays. Groove changes phrases. Sounds changes patches and tone. Zero returns home.
 [masterfx]
 Set the shared room for all reverb sends. Size changes its space and damping softens its tail.
 Set the shared repeats. Time spaces the echoes and feedback determines how long they continue.
@@ -493,7 +493,7 @@ Set the shortest wait on this lane's clock.
 [longest_interval]
 Set the longest wait on this lane's clock.
 [bounded_or_endless_travel]
-Bounded runs from sparse at -2 to the next full groove at +4. Endless keeps visiting phrase banks. In Both, +8 changes one foreground voice, then each eight positions changes it again. Below +8 its starting sound returns.
+Bounded runs from sparse at -2 to the next full groove at +4. Endless keeps visiting phrase banks. In Both, +8 changes one foreground voice, then each eight positions changes it again. Below +8 its starting sound returns. Forward Only holds at +4 in Bounded.
 [sound_replacement_time]
 Set the time allowed for the old sound to fade.
 [release_or_crossfade]

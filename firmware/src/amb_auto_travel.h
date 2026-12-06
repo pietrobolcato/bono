@@ -1,11 +1,18 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Travel control encodings are shared by both generations of song saves. */
 enum { WALK_OFF, WALK_BARS, WALK_SECONDS, WALK_SECONDS_OFF, WALK_MINUTES, WALK_HOURS };
-static const char *const amb_walk_styles[]={"Long Journeys","New Chapters","Branching Paths"};
+enum { WALK_LONG_JOURNEYS, WALK_NEW_CHAPTERS, WALK_BRANCHING_PATHS, WALK_FORWARD_ONLY };
+static const char *const amb_walk_styles[]={"Long Journeys","New Chapters","Branching Paths","Forward Only"};
 static const char *const amb_walk_clocks[]={"Off","Bars","Seconds","Seconds","Minutes","Hours"};
 static const char *const amb_walk_labels[]={"UNIT","MIN","MAX","REACH"};
 static uint8_t *amb_walk_config(void){return amb_controls.walk;}
-static unsigned amb_journey_style(void){unsigned v=amb_walk_config()[4];return v<3?v:0;}
+static unsigned amb_journey_style(void){unsigned v=amb_walk_config()[4];return v<NELEM(amb_walk_styles)?v:WALK_LONG_JOURNEYS;}
+/* Forward Only controls the route. Chapter orchestration belongs to the two chapter styles. */
+static unsigned amb_chapter_style(void)
+{
+    unsigned style=amb_journey_style();
+    return style==WALK_FORWARD_ONLY?WALK_LONG_JOURNEYS:style;
+}
 /* Keep legacy encodings for active Bars/Seconds and inactive Bars/Seconds. */
 static unsigned amb_walk_unit(void)
 {
@@ -59,7 +66,7 @@ static void amb_walk_adjust(unsigned k,int delta)
     }
     uint8_t *cfg=amb_walk_config();
     if(k==4){
-        unsigned old=amb_journey_style();cfg[k]=(uint8_t)amb_wrap((int)old+delta,3);
+        unsigned old=amb_journey_style();cfg[k]=(uint8_t)amb_wrap((int)old+delta,NELEM(amb_walk_styles));
         if(cfg[k]!=old)amb_journey_recentre();
     }
     else{

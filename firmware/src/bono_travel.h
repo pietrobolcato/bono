@@ -8,6 +8,16 @@ static struct {
     uint8_t retry,edited,home_trim[4],foreground; /* layer 1..4, zero when unassigned */
 } bono_mix __attribute__((section(".pool")));
 
+static void amb_journey_recentre(void)
+{
+    ambr.loading=1;
+    role_pending=pattern_pending=0;
+    /* Cancel any remaining automatic return steps, including mid-phrase. */
+    if(amb_journey_style()==WALK_FORWARD_ONLY && amb_notices.travel && travel.wanted<bono_mix.position)
+        travel.wanted=amb_endless()?bono_mix.position:clamp(bono_mix.position,-2,4);
+    ambr.loading=0;
+}
+
 static void bono_new_sound(unsigned k)
 {bono_mix.colour[k]=0;if(travel.ready)bono_mix.edited|=1u<<k;}
 
