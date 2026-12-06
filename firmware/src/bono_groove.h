@@ -41,6 +41,7 @@ static void bono_reset(void)
     memset(bono_heads,0,sizeof bono_heads);
     memset(bono_cursor,0,sizeof bono_cursor);memset(&bono_time,0,sizeof bono_time);
     bono_time.boundary=1;memset(bono_offset,0,sizeof bono_offset);
+    memset(bono_mix.arrival_end,0,sizeof bono_mix.arrival_end);
 }
 /* The opening uses the authored arrangement, including its breakdown. In a
  * continuing session, choose complete interior four-bar phrases together.

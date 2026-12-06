@@ -6,6 +6,7 @@ static struct {
     int position;
     int8_t home_groove[4];
     int colour[4];
+    uint32_t arrival_end[4];
     uint8_t retry,edited,home_trim[4],foreground; /* layer 1..4, zero when unassigned */
 } bono_mix __attribute__((section(".pool")));
 
@@ -84,6 +85,19 @@ static int bono_foreground_voice(unsigned k)
     const amb_layer_t *l=&amb.layer[k];
     return (l->role==0 || l->role==2 || l->role==7) && !amb_acid(l) && bono_part(k)==2;
 }
+/* Relative body of a single kick (35–140 Hz) and a single snare
+ * (160–2200 Hz), measured at the same velocity and fader position.
+ * Dust Steps can play recorded slices, so give it a neutral comparison. */
+static int bono_drum_body_delta(unsigned lane,unsigned original,unsigned next)
+{
+    static const int8_t body[][11]={
+        {-26,-24,-33,-30,-23,-26,-23,-25,-31,-20,-27}, /* kick */
+        {-42,-46,-45,-52,-37,-39,-38,-40,-83,-33,-70}, /* snare */
+        {-31,-34,-41,-35,-29,-33,-29,-21,-37,-28,-31}  /* kick attack, 160–2200 Hz */
+    };
+    if(original>=NELEM(body[0]) || next>=NELEM(body[0]))return 0;
+    return body[lane][original]-body[lane][next];
+}
 /* Rank when a sound is due, using the original voices so a return trip
  * retraces the same choices. All arithmetic is outside the sample loop. */
 static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned role,unsigned visit)
@@ -126,6 +140,13 @@ static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned rol
                 +__builtin_abs(bono_kit_macro(patch,3)-origin->base[P_E3])
                 +__builtin_abs(bono_kit_macro(patch,4)-origin->base[P_E4])
                 +2*__builtin_abs(bono_kit_macro(patch,7)-origin->base[P_E7]);
+            if(bono_scope()==BONO_BOTH){
+                int backbeat=origin->drums[1] || (origin->generated && amb_controls.groove[k]!=BONO_GRID);
+                int low=bono_drum_body_delta(0,original,patch);
+                int attack=bono_drum_body_delta(2,original,patch);
+                cost+=4*__builtin_abs(low)+14*__builtin_abs(attack-low);
+                if(backbeat)cost+=3*__builtin_abs(bono_drum_body_delta(1,original,patch));
+            }
         }
         /* This bass handoff has a measured level trim in bono_swap_voice. */
         if(same_role && role==3 && original==BONO_DUB_FELT && patch==BONO_ROUND_SUB)cost-=96;
@@ -171,7 +192,11 @@ static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned rol
         }
         unsigned part=bono_part(k);
         route=amb_hash(route+part);
-        if(part==3){
+        if(part==0 && role==4){
+            /* Give a new beat two related kits first, then open the rest
+             * of the ranked bank. Every eligible sound is still visited. */
+            rank=slot;
+        }else if(part==3){
             unsigned near=count<4?count:4;
             if(rank<near)rank=(rank+route%near)%near;
         }else if(part==2 && count>=5){
@@ -267,12 +292,36 @@ static void bono_mix_sound(unsigned k,int stage)
             int saved=origin->base[P_LEVEL]-amb_recipe(role,original)->level;
             l->base[P_LEVEL]=clamp(voice.base[P_LEVEL]+clamp(relative+saved,-12,12),0,127);
         }
+        if(bono_scope()==BONO_BOTH && role==4 && voice.engine==ENGI_DRUM && origin->engine==ENGI_DRUM){
+            /* The fader balances the whole kit. Match part of the remaining
+             * kick/snare difference using the drum engine's square-law lanes. */
+            static const uint8_t gain[]={91,96,102,108,114,121,128,136,144,152,161,171,181};
+            int fader=(l->base[P_LEVEL]-voice.base[P_LEVEL])/2;
+            for(unsigned lane=0;lane<2;lane++){
+                int delta=bono_drum_body_delta(lane,original,patch);
+                if(!lane){
+                    int attack=bono_drum_body_delta(2,original,patch);
+                    if(attack<delta)delta=attack;
+                }
+                int db=clamp((delta-fader)/2,-6,6);
+                unsigned param=P_LN0+(lane?DV_SNARE:DV_KICK);
+                l->base[param]=clamp((origin->base[param]*gain[6+db]+64)/128,0,127);
+            }
+        }
         if(bono_scope()==BONO_BOTH && bono_rhythm_in_mix(k)){
-            if(bono_part(k)==3 && role==0)
-                l->base[P_LEVEL]=clamp(l->base[P_LEVEL]-7,0,127);
+            if(bono_part(k)==3 && role==0){
+                /* Lengthen the gaps under the kit when swapping in a slow
+                 * pad. Its attack and the player's front-panel gain survive. */
+                int overlap=clamp((voice.base[P_SUS]-64)/6,0,9);
+                l->base[P_LEVEL]=clamp(voice.base[P_LEVEL]-7-overlap,0,127);
+            }
             if(bono_foreground_voice(k) && voice.engine==ENGI_SINEFM){
                 l->base[P_LEVEL]=clamp(l->base[P_LEVEL]-6,0,127);
                 l->base[P_FRES]=clamp(voice.base[P_FRES]-6,0,127);
+                /* A positive FM contour puts the brightest partials on the
+                 * initial strike. Ease that strike into the existing beat. */
+                int strike=voice.base[P_E2];
+                if(strike>24)l->base[P_E2]=24+(strike-24)/3;
             }
         }
         if(role==4 || role==3){
@@ -288,6 +337,8 @@ static void bono_mix_sound(unsigned k,int stage)
         if(role!=4){
             l->base[P_ATK]=clamp(voice.base[P_ATK],origin->base[P_ATK]-8,origin->base[P_ATK]+8);
             l->base[P_REL]=clamp(voice.base[P_REL],origin->base[P_REL]-20,origin->base[P_REL]+20);
+            if(role==0 && bono_scope()==BONO_BOTH && bono_part(k)==3 && bono_rhythm_in_mix(k))
+                l->base[P_REL]-=clamp((l->base[P_REL]-56)/2,0,20);
         }
     }
     l->base[P_MUTE]=mute;
@@ -297,6 +348,9 @@ static void bono_mix_sound(unsigned k,int stage)
         if(role!=3)l->base[P_DLY]=clamp(origin->base[P_DLY]+(stage<0?-off:5),0,100);
         if(role==4)l->base[P_LN2]=clamp(origin->base[P_LN2]+off,0,127);
     }
+    if(change && song.playing && stage && bono_scope()==BONO_BOTH &&
+       (role==4 || bono_foreground_voice(k)))
+        bono_mix.arrival_end[k]=ambr.step+8;
     ++amb_base_revision[k];
     if(change && !ambr.handoff[k])amb_apply_patch(k);
     bono_mix.colour[k]=stage;

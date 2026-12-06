@@ -1057,6 +1057,11 @@ static __attribute__((noinline)) int bono_play_level(unsigned k,const amb_layer_
     }
     if(l->role==3 && (amb_controls.swap[k]&BONO_SUB_TRIM))
         level=bono_bass_body(l->patch)<=-10?clamp(level+(level*24+64)/128,0,127):(level*107+64)>>7;
+    /* Ease in the first two beats of a different kit or struck voice.
+     * With a tail already crossfading, the ordinary handoff sets its level. */
+    unsigned left=bono_mix.arrival_end[k]-ambr.step;
+    if(song.playing && bono_mix.arrival_end[k] && left<=8 && !ambr.fade_slot[k])
+        level=clamp(level-(int)left,0,127);
     return level;
 }
 static __attribute__((noinline)) int bono_throw_send(unsigned k)
