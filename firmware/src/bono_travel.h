@@ -41,6 +41,35 @@ static unsigned bono_part(unsigned k)
     if(l->role==0 && (bono_bed_patch(l->patch) || l->base[P_ATK]>=48))return 3;
     return bono_role_part(l->role);
 }
+/* Move a written note by degrees within the player's note pool. A sparse
+ * pool uses octave answers. Releasing a note always uses its sounding key. */
+static unsigned bono_phrase_note(unsigned k,unsigned note,unsigned bar)
+{
+    int shift=amb_controls.groove_shift[k];
+    if(shift<16 || !amb_pitched(&amb.layer[k]) || amb.layer[k].role==6)return note;
+    static const int8_t changes[][8]={
+        {0,0,0,2,0,0,-1,0},
+        {0,0,-2,-2,3,3,1,-1},
+        {2,2,0,0,-3,-3,-1,0}
+    };
+    unsigned section=(unsigned)shift/16;
+    int degrees=changes[(section-1)%3][bar&7];
+    if(!degrees)return note;
+    unsigned pool=amb_pool();
+    int n=(int)note;
+    if(__builtin_popcount(pool)<4){
+        if(bono_part(k)!=2 || degrees<0)return note;
+        return n<=115?n+12:note;
+    }
+    int dir=degrees<0?-1:1;
+    while(degrees){
+        n+=dir;
+        if(n<1 || n>127)return note;
+        if(pool&(1u<<((n+12-amb.key)%12)))degrees-=dir;
+    }
+    return n;
+}
+
 static int bono_sound_stage(unsigned k,int position)
 {
     unsigned part=bono_part(k);
@@ -82,6 +111,9 @@ static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned rol
         if(same_role && patch==original)continue;
         const amb_recipe_t *r=amb_recipe(role,patch);
         /* Introduce drawbars only when the player already chose that character. */
+        if(role==3 && patch==18 && home_engine!=ENGI_AMB_A22)continue;
+        if(role==3 && __builtin_abs(bono_bass_body(patch)-bono_bass_body(original))>20)continue;
+        if(role==2 && r->engine==ENGI_AMB_A22 && patch==18 && home_engine!=ENGI_AMB_A22)continue;
         if(r->engine==ENGI_WHEEL && home_engine!=ENGI_WHEEL)continue;
         if(role==0 && r->engine==ENGI_AMB_A22 && home_engine!=ENGI_AMB_A22)continue;
         int cost=__builtin_abs(r->attack-origin->base[P_ATK])+
@@ -128,7 +160,59 @@ static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned rol
         else if(slot==contrast)slot=1;
     }
     unsigned rank=slot/2+(slot%2)*((count+1)/2);
+    if(bono_scope()==BONO_BOTH){
+        /* Draw a repeatable route from the opening ensemble. Nearby foreground
+         * handoffs keep their two familiar voices; later visits explore the
+         * others without returning to either or repeating within a round. */
+        unsigned route=amb.policy.seed;
+        for(unsigned j=0;j<4;j++){
+            const amb_layer_t *start=bono_starting_voice(j);
+            route=route*31u+start->patch+37u*start->role+amb_controls.groove[j];
+        }
+        unsigned part=bono_part(k);
+        route=amb_hash(route+part);
+        if(part==3){
+            unsigned near=count<4?count:4;
+            if(rank<near)rank=(rank+route%near)%near;
+        }else if(part==2 && count>=5){
+            /* Ranks 0 and 1 belong to the first two chord visits. */
+            if(rank>=2)rank=2+(rank-2+route%(count-2))%(count-2);
+        }else if(part==1 && rank>=1 && count>2){
+            rank=1+(rank-1+route%(count-1))%(count-1);
+        }
+    }
     return order[rank];
+}
+/* Integrated levels (LUFS, rounded) from the same dyads or kit strikes
+ * at equal fader settings. Leave unmeasured patches at a neutral offset. */
+static int bono_audition_level(unsigned role,unsigned patch)
+{
+    static const int8_t kits[]={-29,-30,-39,-32,-29,-33,-30,-24,-34,-26,-29};
+    static const int8_t stabs[]={-25,-21,-27,-24,-22};
+    if(role==4 && patch<NELEM(kits))return kits[patch];
+    if(role==0){
+        if(patch>=13 && patch<=17)return stabs[patch-13];
+        if(patch==30 || patch==33)return -30;
+        if(patch==26 || patch==27)return -39;
+    }
+    if(role==2){
+        if(patch>=15 && patch<=20)return -36;
+        if(patch==12)return -28;
+        return -20;
+    }
+    return -25;
+}
+/* When a rhythm layer is present, leave its attacks audible through an
+ * incoming sustained bed or a struck FM voice with a strong upper partial. */
+static unsigned bono_rhythm_in_mix(unsigned k)
+{
+    for(unsigned j=0;j<4;j++){
+        const amb_layer_t *l=&amb.layer[j];
+        if(j!=k && l->role==4 && l->level && !l->base[P_MUTE] &&
+           !(ensemble_stop_mask&(1u<<j)) && (ambr.solo<0 || ambr.solo==(int)j))
+            return 1;
+    }
+    return 0;
 }
 static void bono_mix_sound(unsigned k,int stage)
 {
@@ -148,6 +232,14 @@ static void bono_mix_sound(unsigned k,int stage)
     if(change){
         amb_sound_change(k);
         bono_swap_voice(k,role,patch);
+        if(role==3 && patch!=original && bono_scope()==BONO_BOTH){
+            int home=bono_bass_body(original);
+            if(bono_mix.home_trim[k])home+=home<=-10?8:-8;
+            int body=bono_bass_body(patch);
+            amb_controls.swap[k]&=~BONO_SUB_TRIM;
+            if((body<=-10 && home-body>=7) || (body>-10 && body-home>=7))
+                amb_controls.swap[k]|=BONO_SUB_TRIM;
+        }
         if(patch==original)
             amb_controls.swap[k]=(amb_controls.swap[k]&~BONO_SUB_TRIM)|bono_mix.home_trim[k];
     }
@@ -170,9 +262,28 @@ static void bono_mix_sound(unsigned k,int stage)
         l->base[P_TRANS]=origin->base[P_TRANS];l->base[P_PAN]=origin->base[P_PAN];
         l->base[P_VOICE]=origin->base[P_VOICE];
         l->base[P_DLY]=origin->base[P_DLY];l->base[P_REV]=origin->base[P_REV];
+        if(bono_scope()==BONO_BOTH && (role==4 || bono_foreground_voice(k))){
+            int relative=bono_audition_level(role,original)-bono_audition_level(role,patch);
+            int saved=origin->base[P_LEVEL]-amb_recipe(role,original)->level;
+            l->base[P_LEVEL]=clamp(voice.base[P_LEVEL]+clamp(relative+saved,-12,12),0,127);
+        }
+        if(bono_scope()==BONO_BOTH && bono_rhythm_in_mix(k)){
+            if(bono_part(k)==3 && role==0)
+                l->base[P_LEVEL]=clamp(l->base[P_LEVEL]-7,0,127);
+            if(bono_foreground_voice(k) && voice.engine==ENGI_SINEFM){
+                l->base[P_LEVEL]=clamp(l->base[P_LEVEL]-6,0,127);
+                l->base[P_FRES]=clamp(voice.base[P_FRES]-6,0,127);
+            }
+        }
         if(role==4 || role==3){
             int cutoff=origin->base[P_FCUT];
             l->base[P_FCUT]=clamp(voice.base[P_FCUT],cutoff-8,cutoff+8);
+        }
+        if(bono_scope()==BONO_BOTH && bono_foreground_voice(k)){
+            /* Let a bright incoming tine sit behind the snare; its softer
+             * repeat fills the rest between the bass and the next stab. */
+            int ceiling=clamp(origin->base[P_FCUT]-8,60,92);
+            l->base[P_FCUT]=clamp(voice.base[P_FCUT],12,ceiling);
         }
         if(role!=4){
             l->base[P_ATK]=clamp(voice.base[P_ATK],origin->base[P_ATK]-8,origin->base[P_ATK]+8);

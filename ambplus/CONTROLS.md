@@ -33,6 +33,8 @@ On every screen with a footer, lay out shortcuts from left to right in reading o
 - **SELECT navigates** the current screen, such as a layer, module, detail group or LFO category. **HOME ALGORITHM travels live through the song**. On the relevant editing pages **ALGORITHM proposes a replacement** chord, role, patch or sample source. Continue turning ALGORITHM to browse. Describe proposed sounds by what someone would hear, using auditioned descriptions for factory sounds.
 - **PRESETS belongs to the current page.** HOME offers songs. SOUND offers three variations of the selected patch. ADSR envelope, LFO, each layer and master FX module, and both EQ pages have local settings. Pages without a bank ignore PRESETS. A local preset changes only its page's settings. LFO presets keep the destination.
 
+With GLO Travel set to Groove or Both, turn HOME ALGORITHM outward to hear a borrowed rhythm develop into a new phrase. Farther out, the scored kit moves the kick and snare, the sub and stabs trade answers, and pitched parts follow an eight-bar contour in your note pool. HOME + PLAY protects a layer.
+
 On HOME, PRESETS browses Silt Return, Switchyard, Night Relay, Slip Cut and Blank Session, followed by occupied user slots. REC recalls the selected arrangement.
 - **REC commits, HOME cancels.** Browsing a proposed change is silent. Numbered knobs are direct performance or parameter edits. Retain dedicated actions such as REC for pattern entry and SAVE for storage. Add contextual help, a pending REC light, and tests for browsing, cancellation and commit with each new proposal.
 

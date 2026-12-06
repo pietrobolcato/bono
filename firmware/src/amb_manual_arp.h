@@ -49,7 +49,7 @@ static unsigned amb_manual_style(unsigned k)
 static unsigned amb_manual_amount(unsigned k,unsigned chord)
 {return amb_routed(k,chord?ROUTE_ARP_HITS:ROUTE_ARP_RANGE,amb_controls.manual_arp[k].amount,0,2);}
 
-static void amb_manual_arp_onset(unsigned k,unsigned pulse,unsigned speed)
+static void amb_manual_arp_onset(unsigned k,unsigned pulse,unsigned speed,unsigned bar)
 {
     amb_layer_t *l=&amb.layer[k];
     struct amb_manual_run *run=&manual_run[k];
@@ -68,6 +68,7 @@ static void amb_manual_arp_onset(unsigned k,unsigned pulse,unsigned speed)
     unsigned hits=chord?amount+2:1;
     run->countdown=run->interval=duration/hits;
     run->left=hits-1;run->hits=hits;run->anchor=note;run->velocity=velocity;run->slot=slot;
+    note=bono_phrase_note(k,note,bar);
     if(amb_acid(l) || (amb_mono_role(l) && l->drums[3])){
         amb_acid_step(k,note,velocity,speed,(l->drums[3]>>slot)&1);
         if(chord)ambr.off[k]=run->interval;
@@ -83,6 +84,6 @@ static void amb_manual_arp_tick(unsigned k,unsigned n)
     }
     if(run->countdown>n){run->countdown-=n;return;}
     unsigned note=amb_chord_pitch(k,run->anchor,run->hits-run->left,run->hits,amb_manual_order(k),run->slot);
-    amb_release(k);amb_note(k,note,run->velocity,run->interval);
+    amb_release(k);amb_note(k,bono_phrase_note(k,note,(ambr.step?ambr.step-1:0)/16),run->velocity,run->interval);
     run->left--;run->countdown+=run->interval-n;
 }

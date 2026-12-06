@@ -76,3 +76,7 @@ Select a pitched layer, open SEQ, switch to Manual and enter your phrase in the 
 Turn an Arp knob and press **HOME + LFO** to assign it. In Auto this works for Mode, Speed (Steady timing), Order, Range, Source, Timing and Gate. In Manual it works for Mode, Style, Order, Range and Hits. Assignments alternate between the layer’s two LFOs. Raise DEPTH above Off and adjust RATE to hear the movement. The knob shows the saved centre value. Press LFO on its page to switch slots, or set a slot’s DEPTH to Off to bypass it.
 
 Lower Choir and Upper Choir are original synthesized ensembles. Choose them from Pad for sustained notes or Sample to change the loop and trim.
+
+### Bono Travel phrasing
+
+In Groove and Both, the scored kit and bass can carry a pulse across borrowed breaks. At greater distances the kick and snare change their pocket, and the bass and chord parts trade answers. The harmony uses your note pool. Both also changes sounds and balances incoming voices against the starting parts. A locked layer holds its place. Your written notes stay in the step editor.

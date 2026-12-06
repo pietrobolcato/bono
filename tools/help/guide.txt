@@ -1,6 +1,6 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-HOME ALGORITHM travels one position per bar. Left thins the groove. In Both, +4 changes the groove. Endless +8 picks a fitting voice for the part. From +16 a new beat leads into a four-bar call and reply. Zero returns home. GLO Travel PRESETS selects the scope.
+HOME ALGORITHM travels one position per bar. Left thins the groove. In Both, +4 changes the groove. Endless +8 picks a fitting voice for the part. Farther out the kick, sub and stabs trade new phrases. Zero returns home. GLO Travel PRESETS selects the scope.
 HOME + PLAY locks this layer during Travel. HOME + REC stops or resumes it. HOME held gives four more knobs. ALGORITHM travels across unlocked layers.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
@@ -493,7 +493,7 @@ Set the shortest wait on this lane's clock.
 [longest_interval]
 Set the longest wait on this lane's clock.
 [bounded_or_endless_travel]
-Bounded runs from -2 to +4. In Endless, Both changes the first foreground sound at +8. From +16 the drums lead into a four-bar call and reply. The bass, stabs and later the bed follow. My grid reshapes your own beats. Turn back to retrace the journey.
+Bounded runs from -2 to +4. In Endless, Both changes the first foreground sound at +8. From +16 pitched parts move through your note pool. Farther out the kit changes its kick and snare. The sub and stabs trade replies. My grid reshapes your own beats. Turn back to retrace the journey.
 [sound_replacement_time]
 Set the time allowed for the old sound to fade.
 [release_or_crossfade]

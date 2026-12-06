@@ -153,9 +153,9 @@ static uint32_t score_attacks(unsigned k,unsigned source,int shift,unsigned drum
         struct bono_bar_reader r;bono_reader_open(&r,k,source,bar);
         unsigned bank;int i;
         while((i=bono_reader_next(&r,65535,bar,&bank))>=0){
-            unsigned code=bono_events[i].code;
+            unsigned code=bono_gesture(i).code;
             if(code<128 || (drum<4 && bono_drum_lane(code&127)!=drum))continue;
-            hash=hash*31u+bono_events[i].phase;hash=hash*31u+code;hash=hash*31u+bono_events[i].value;
+            hash=hash*31u+bono_phase[i];hash=hash*31u+code;hash=hash*31u+bono_gesture(i).value;
         }
     }
     return hash;
@@ -382,6 +382,46 @@ static void check_deep_travel(void)
     puts("Long Travel: four arrangements, authored attacks, personal drum grid, lock, save and return PASS");
 }
 
+/* A kit borrowed during Travel should carry the pulse through the donor's
+ * written breakdown. An explicitly selected Break still plays its rests. */
+static void check_travel_handoff(void)
+{
+    amb_fixture_scene(0);ambr.view=0;
+    for(unsigned bar=17;bar<=18;bar++){
+        amb_controls.groove_shift[0]=(int)bar-4;
+        assert(bono_score_hits(0,1,bar));
+    }
+    amb_controls.section[0]=2;
+    assert(bono_donor_bar(0,13,17,13)==17);
+    uint64_t beds=0;
+    for(unsigned scene=0;scene<4;scene++){
+        amb_fixture_scene(scene);ambr.view=0;turn(EN_ALGO,40);
+        beds|=1ull<<amb.layer[3].patch;
+    }
+    assert((beds&(beds-1)) && __builtin_popcountll(beds)>=3);
+    amb_fixture_scene(0);ambr.view=0;turn(EN_ALGO,40);
+    bono_time.bar=46;
+    unsigned chords=bono_source(2),reply=bono_reply_mask(2,chords,bono_time.bar);
+    assert(reply && bono_reply_pitch(2,chords,bono_time.bar,0));
+    assert(bono_grid_bits(2,0)==reply && bono_capture(2));
+    for(unsigned step=0;step<16;step++){
+        unsigned at=bono_time.bar*16+step;
+        unsigned slot=bono_grid_slot(40,2,0,at)&15;
+        unsigned note=amb.layer[2].notes[slot];
+        assert(!!note==!!(reply&(1u<<step)));
+        if(note)assert(note==bono_reply_pitch(2,chords,bono_time.bar,step));
+    }
+    unsigned expected[4];
+    for(unsigned lane=0;lane<4;lane++)expected[lane]=bono_grid_bits(0,lane);
+    assert(expected[0] && expected[1] && bono_capture(0));
+    for(unsigned step=0;step<16;step++){
+        unsigned hits=bono_drum_grid(0,bono_time.bar*16+step);
+        for(unsigned lane=0;lane<4;lane++)
+            assert(((hits>>lane)&1)==((expected[lane]>>step)&1));
+    }
+    puts("Travel replies and captured kit match the step display PASS");
+}
+
 static void check_forward_only(void)
 {
     amb_fixture_scene(0);ambr.view=2;ambr.page=6;turn(EN_SELECT,-1);
@@ -462,7 +502,7 @@ static void check_live_swaps(void)
         bono_reader_open(&reader,0,13,bar);
         unsigned bank,printed=0,hits=0;int event;
         while((event=bono_reader_next(&reader,65535,bar,&bank))>=0){
-            unsigned code=bono_events[event].code;
+            unsigned code=bono_gesture(event).code;
             printed+=code==124;hits+=code>=128;
         }
         assert(reader.printed==(bar%4!=3));
@@ -499,7 +539,7 @@ int main(int argc,char **argv)
     assert(amb_read_slot(0)>0);
     amb_install(&amb_pending);
     assert(amb_controls.groove[2]==1 && amb_controls.groove[0]==0);
-    if(argc<3){check_sound_fit();check_forward_only();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();check_deep_travel();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
+    if(argc<3){check_travel_handoff();check_sound_fit();check_forward_only();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();check_deep_travel();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
     unsigned scene=atoi(argv[1]);
     if(scene==4)custom_session();else amb_fixture_scene(scene);
     for(int i=0;i<32;i++)amb_prepare();

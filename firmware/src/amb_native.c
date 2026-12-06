@@ -273,6 +273,19 @@ static const char *const acid_macro[]={"CUTOFF","RES","ENV MOD","DECAY"};
 enum { BONO_KIT_FILL=1, BONO_SUB_TRIM=2 };
 /* Set calibration on the arriving voice. The saved fader stays playable and
  * an unedited factory Round Sub keeps its original gain. */
+/* Relative 28–140 Hz level for the basses in the Travel palette, measured
+ * on the same four notes. Positive values mean more low-end energy. */
+static int bono_bass_body(unsigned patch)
+{
+    switch(patch){
+    case BONO_WOOD_SUB:return -14;
+    case BONO_DUB_FELT:case 15:return -17;
+    case 18:return -26;
+    case 14:return 3;
+    case 1:case BONO_SLOW_REESE:return -4;
+    default:return 0;
+    }
+}
 static void bono_swap_voice(unsigned k,unsigned role,unsigned patch)
 {
     const amb_layer_t *old=&amb.layer[k];
@@ -1034,6 +1047,27 @@ static __attribute__((noinline)) void amb_restore_macro_bases(track_t *t,const a
     t->p[P_E1]=l->base[P_E1];t->p[P_E2]=l->base[P_E2];t->p[P_E3]=l->base[P_E3];
     t->p[P_E4]=l->base[P_E4];t->p[P_E6]=l->base[P_E6];t->p[P_APDEP]=l->base[P_APDEP];
 }
+/* Run once per control update. Keep patch lookups outside the SRAM mixer. */
+static __attribute__((noinline)) int bono_play_level(unsigned k,const amb_layer_t *l)
+{
+    int level=l->level;
+    if(level && (l->role==0 || l->role==2 || l->role==4)){
+        int offset=l->base[P_LEVEL]-amb_recipe(l->role,l->patch)->level;
+        level=clamp(level+clamp(offset,-12,12)*clamp(level,0,64)/64,0,127);
+    }
+    if(l->role==3 && (amb_controls.swap[k]&BONO_SUB_TRIM))
+        level=bono_bass_body(l->patch)<=-10?clamp(level+(level*24+64)/128,0,127):(level*107+64)>>7;
+    return level;
+}
+static __attribute__((noinline)) int bono_throw_send(unsigned k)
+{
+    if(!song.playing || amb_controls.groove_shift[k]<12 || bono_part(k)!=2)return 0;
+    unsigned step=ambr.step?ambr.step-1:0;
+    if(amb_controls.groove_shift[k]>=24 && ((step>>4)&7)==7)
+        return (step&15)>=7?26:0;
+    unsigned phase=ambr.step&31;
+    return phase>=24?(phase-23)*3:0;
+}
 static __attribute__((noinline)) void amb_prepare(void)
 {
     unsigned k,i; int32_t desired;
@@ -1105,8 +1139,7 @@ static __attribute__((noinline)) void amb_prepare(void)
         t->p[P_LD_FLT]=t->p[P_LD_PIT]=t->p[P_LD_AMP]=0;
         if(l->lfo_dest==0)t->p[P_LD_FLT]=l->lfo_depth/2;
         else if(l->lfo_dest==1)t->p[P_LD_PIT]=l->lfo_depth/12;
-        /* 110 -> 92 in the auditioned handoff, with a continuous fader to zero. */
-        t->p[P_LEVEL]=(amb_controls.swap[k]&BONO_SUB_TRIM)?(l->level*107+64)>>7:l->level;
+        t->p[P_LEVEL]=bono_play_level(k,l);
         t->p[P_MUTE]=l->base[P_MUTE] || (ambr.solo>=0 && (unsigned)ambr.solo!=k);
         t->p[P_FCUT]=(int16_t)clamp(l->base[P_FCUT]+bono_offset[k][1]-tone,8,127);
         if(l->engine==0) t->p[P_E4]=(int16_t)clamp(l->base[P_E4]-tone,8,120);
@@ -1117,7 +1150,7 @@ static __attribute__((noinline)) void amb_prepare(void)
         t->p[P_REV]=(int16_t)amb_macro_span(clamp(l->base[P_REV]+bono_offset[k][2],0,120),space,127);
         if(l->engine==ENGI_VOICE)t->p[P_E0]=(int16_t)clamp(l->base[P_E0]+warm,0,127);
         if(l->role==5 && !amb_legacy_texture(l))t->p[P_E6]=(int16_t)clamp(l->base[P_E6]+bloom,0,l->engine==ENGI_AMB_SAMPLE?100:127);
-        t->p[P_DLY]=(int16_t)amb_macro_span(clamp(l->base[P_DLY]+bono_offset[k][0],0,104),space,104);
+        t->p[P_DLY]=(int16_t)amb_macro_span(clamp(l->base[P_DLY]+bono_offset[k][0]+bono_throw_send(k),0,104),space,104);
         t->p[P_CHOR]=(int16_t)clamp(l->base[P_CHOR]+motion/2,0,100);
         amb_engine_macros(l,t,tone,movement,warm,bloom,motion);
         t->p[P_VOICE]=(l->generated && l->mode==3 && l->role!=4 && l->role!=5)?V_POLY:l->base[P_VOICE];
@@ -1508,7 +1541,7 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
                 melody_pass[k].arp.position=(uint8_t)((pos+1)%period);
                 unsigned interval=(FS*60u/(4u*amb.global[G_BPM]))*stride;
                 unsigned percent=amb_routed(k,ROUTE_ARP_GATE,amb_arp_gate(a),10,100);
-                amb_release(k);amb_note(k,note,76,interval*percent/100);
+                amb_release(k);amb_note(k,bono_phrase_note(k,note,bar),76,interval*percent/100);
             }
         }
         ambr.recent[k][slot]=note;ambr.recent_vel[k][slot]=76;
@@ -1530,7 +1563,17 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
         if(!amb_keep_onset(k,step))return;
         if(!l->generated || groove==BONO_GRID){
             unsigned hits=bono_drum_grid(k,step);
-            for(i=0;i<4;i++)if(hits&(1u<<i))trk_note_on(&trk[k],drum[i],64+i*4);
+            for(i=0;i<4;i++)if(hits&(1u<<i)){
+                unsigned velocity=64+i*4;
+                if(shift>=12 && i<2){
+                    /* A travelling written kit keeps its strokes. Lean on
+                     * its downbeat and backbeat as a new kit takes over. */
+                    unsigned strong=i?(tick==4 || tick==12):!(tick&7);
+                    unsigned accent=strong?18:6;
+                    velocity+=clamp(shift-12,0,8)*accent/8;
+                }
+                trk_note_on(&trk[k],drum[i],velocity);
+            }
         }
         else if((mask>>k)&1){unsigned lane=amb_hash(score->policy.seed+step+k*53+bar*mutation)%4;trk_note_on(&trk[k],amb_remember(k,drum[lane],1),score->policy.active[1]>=AMB_LOCKED?37+amb_hash(score->policy.seed+step+k)%47:52+amb_hash(step)%24);
             if(fill && tick==15 && bar%4==3)trk_note_on(&trk[k],42,45+fill/4);}
@@ -1546,14 +1589,14 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
         if(!bono_sparse(shift,bono_part(k),0,step)){if(amb_mono_role(l))amb_release(k);return;}
         if(mode==4 && note){
             if(!amb_keep_onset(k,step))return;
-            amb_manual_arp_onset(k,pulse,speed);
+            amb_manual_arp_onset(k,pulse,speed,bar);
             return;
         }
         if(mode && mode<4){
             if(!slot)amb_melody_advance(k);
             note=amb_melody_note(k,slot);
         }
-        if(note)note=amb_routed(k,ROUTE_NOTE,note,1,127);
+        if(note)note=bono_phrase_note(k,amb_routed(k,ROUTE_NOTE,note,1,127),bar);
         int articulated=amb_acid(l) || (amb_mono_role(l) && l->drums[3]);
         if(!note || !amb_keep_onset(k,step)){if(l->role==5 || articulated)amb_release(k);return;}
         if(l->role<2 || l->role==5){
@@ -1595,7 +1638,7 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
         }
         ambr.recent_slide[k]=(ambr.recent_slide[k]&~bit)|(slide?bit:0);
         ambr.recent[k][slot]=note;ambr.recent_vel[k][slot]=velocity;ambr.recent_valid[k]=1;
-        if(play)amb_acid_step(k,note,velocity,speed,slide);
+        if(play)amb_acid_step(k,bono_phrase_note(k,note,bar),velocity,speed,slide);
         else amb_release(k);
         return;
     }
@@ -1603,6 +1646,7 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
     if(score->policy.active[1]>=AMB_LOCKED && n==1 && l->role==2 && amb_keep_onset(k,step))notes[0]=amb_remember(k,notes[0],0);
     if(!(step% (1u<<speed))){i=(step>>speed)%16;ambr.recent[k][i]=n?notes[0]:0;ambr.recent_vel[k][i]=65;ambr.recent_valid[k]=1;}
     if(!n || !amb_keep_onset(k,step))return;
+    for(i=0;i<n;i++)notes[i]=bono_phrase_note(k,notes[i],bar);
     if(n==1 && (l->role==0 || l->role==1 || l->role==5) && amb_carry_note(k,notes[0],gate))return;
     if(l->role==0 && amb_keep_pad(k,notes,n,gate))return;
     unsigned velocity=score->policy.active[1]>=AMB_LOCKED?53+amb_hash(score->policy.seed+step*13+k)%27:65;
