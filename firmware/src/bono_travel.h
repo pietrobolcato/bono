@@ -4,7 +4,8 @@
 static const char *const bono_scopes[]={"Both","Groove","Sounds"};
 static struct {
     int position;
-    int8_t home_groove[4],colour[4];
+    int8_t home_groove[4];
+    int colour[4];
     uint8_t retry,edited,home_trim[4],foreground; /* layer 1..4, zero when unassigned */
 } bono_mix __attribute__((section(".pool")));
 
@@ -28,12 +29,16 @@ static int bono_shift(int value)
 }
 static unsigned bono_role_part(unsigned role)
 {return role==4?0:role==3?1:role==1 || role==5?3:2;}
+static const amb_layer_t *bono_starting_voice(unsigned k)
+{
+    return bono_mix.colour[k]?&travel.origin[k]:&amb.layer[k];
+}
 static unsigned bono_part(unsigned k)
 {
     unsigned source=amb_controls.groove[k];
     if(amb.layer[k].generated && source && source<BONO_GRID)return (source-1)%4;
-    const amb_layer_t *l=&amb.layer[k];
-    if(l->role==0 && bono_bed_patch(l->patch))return 3;
+    const amb_layer_t *l=bono_starting_voice(k);
+    if(l->role==0 && (bono_bed_patch(l->patch) || l->base[P_ATK]>=48))return 3;
     return bono_role_part(l->role);
 }
 static int bono_sound_stage(unsigned k,int position)
@@ -43,12 +48,74 @@ static int bono_sound_stage(unsigned k,int position)
     unsigned bank=(unsigned)position/4,within=position%4;
     if(part==0 && within && !bank)return within==1?1:4;
     unsigned threshold=part==0?2:part==1?3:4;
-    return (int)((bank+(within>=threshold))%4)*4;
+    return (int)(bank+(within>=threshold))*4;
 }
 static int bono_foreground_voice(unsigned k)
 {
     const amb_layer_t *l=&amb.layer[k];
     return (l->role==0 || l->role==2 || l->role==7) && !amb_acid(l) && bono_part(k)==2;
+}
+/* Rank when a sound is due, using the original voices so a return trip
+ * retraces the same choices. All arithmetic is outside the sample loop. */
+static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned role,unsigned visit)
+{
+    unsigned original=origin->patch;
+    int same_role=role==origin->role;
+    if(role==6){
+        static const uint8_t melodic[]={0,2,3,4,6};
+        unsigned source=same_role?(unsigned)origin->base[P_E0]:255;
+        if(source==AMB_MIC_SOURCE)return source;
+        unsigned step=visit-1;
+        if((source>=7 && source<=12) || (!same_role && bono_part(k)==0))
+            return 7+(same_role?(source-7+1+step%5):step)%6;
+        for(unsigned i=0;same_role && i<NELEM(melodic);i++)
+            if(source==melodic[i])return melodic[(i+1+step%(NELEM(melodic)-1))%NELEM(melodic)];
+        return melodic[step%NELEM(melodic)];
+    }
+    const unsigned home_engine=origin->engine;
+    const uint8_t *pool=bono_travel_pool[role==0 && bono_part(k)==3?8:role];
+    uint8_t order[sizeof bono_travel_pool[0]];
+    int score[sizeof bono_travel_pool[0]];
+    unsigned count=0;
+    for(unsigned i=0;pool[i]!=255;i++){
+        unsigned patch=pool[i];
+        if(same_role && patch==original)continue;
+        const amb_recipe_t *r=amb_recipe(role,patch);
+        /* Introduce drawbars only when the player already chose that character. */
+        if(r->engine==ENGI_WHEEL && home_engine!=ENGI_WHEEL)continue;
+        int cost=__builtin_abs(r->attack-origin->base[P_ATK])+
+                 __builtin_abs(r->color+25-origin->base[P_FCUT])+
+                 __builtin_abs(r->release-origin->base[P_REL])/2;
+        if(r->engine!=home_engine)cost+=18;
+        /* This bass handoff has a measured level trim in bono_swap_voice. */
+        if(same_role && role==3 && original==BONO_DUB_FELT && patch==BONO_ROUND_SUB)cost-=96;
+        for(unsigned j=0;j<4;j++){
+            const amb_layer_t *playing=&amb.layer[j];
+            if(j==k || !playing->level || playing->base[P_MUTE] || (ensemble_stop_mask&(1u<<j)) ||
+               (ambr.solo>=0 && ambr.solo!=(int)j))continue;
+            const amb_layer_t *other=bono_starting_voice(j);
+            if(other->role==role && other->patch==patch){cost=1000;break;}
+            if(other->role!=6 && r->engine==other->engine && other->role!=4 &&
+               __builtin_abs(r->color-amb_recipe(other->role,other->patch)->color)<20)
+                cost+=18;
+        }
+        if(cost>=1000)continue;
+        unsigned j=count++;
+        while(j && score[j-1]>cost){score[j]=score[j-1];order[j]=order[j-1];j--;}
+        score[j]=cost;order[j]=(uint8_t)patch;
+    }
+    if(!count)return same_role?original:pool[0];
+    /* Use every candidate before repeating. Later rounds reorder the
+     * interior, leaving the ends distinct across the round boundary. */
+    unsigned slot=(visit-1)%count,round=(visit-1)/count;
+    if(round && slot && slot+1<count){
+        unsigned offset=amb_hash(amb.policy.seed+k+round*37)%(count-2);
+        slot=1+(slot-1+offset)%(count-2);
+    }
+    /* Sustained chord changes need more room than separate struck notes. */
+    if(role==0 && count>=4 && (slot==1 || slot==2))slot=3-slot;
+    unsigned rank=slot/2+(slot%2)*((count+1)/2);
+    return order[rank];
 }
 static void bono_mix_sound(unsigned k,int stage)
 {
@@ -57,28 +124,11 @@ static void bono_mix_sound(unsigned k,int stage)
         *origin=*l;
         bono_mix.home_trim[k]=amb_controls.swap[k]&BONO_SUB_TRIM;
     }
-    unsigned part=bono_part(k),role=origin->role;
+    unsigned role=origin->role;
     unsigned original=role==6?origin->base[P_E0]:origin->patch;
     unsigned patch=original;
-    unsigned family=stage>0?(unsigned)stage/4:0;
-    if(family && role!=6 && !amb_acid(origin)){
-        /* Keep the playing role, pitch register and written grid intact. */
-        unsigned seat=role==0 && original>=BONO_DUB_CHORD?
-            (original==BONO_LOWPASS_STRINGS?3:2):part;
-        if(role==0 || role==3 || role==4 || role==2){
-            patch=bono_next_patch(role,seat,original,family);
-        }else{
-            unsigned source=amb_controls.groove[k],bank=0;
-            if(source && source<BONO_GRID)bank=(source-1)/4;
-            else for(unsigned i=0;i<4;i++)if(bono_voices[i][part].role==role &&
-                     bono_voices[i][part].patch==original){bank=i;break;}
-            const struct bono_voice *v=&bono_voices[(bank+family)%4][part];
-            patch=v->role==role?v->patch:original;
-            if(patch==original)patch=amb_stage_sound(k,role,(int)family,original);
-        }
-        if((role==4 && original==0) || (role==3 && patch==11) ||
-           (role==7 && patch==1))patch=original;
-    }
+    if(stage>=4 && role!=6 && !amb_acid(origin) && !(role==4 && original==0))
+        patch=bono_fit_patch(k,origin,role,(unsigned)stage/4);
     unsigned current=role==6?l->base[P_E0]:l->patch;
     int change=current!=patch;
     if(change && (ambr.handoff[k] || ambr.fade_slot[k])){bono_mix.retry=1;return;}
@@ -106,10 +156,15 @@ static void bono_mix_sound(unsigned k,int stage)
         memcpy(l->base,voice.base,sizeof l->base);
         l->base[P_TRANS]=origin->base[P_TRANS];l->base[P_PAN]=origin->base[P_PAN];
         l->base[P_VOICE]=origin->base[P_VOICE];
+        l->base[P_DLY]=origin->base[P_DLY];l->base[P_REV]=origin->base[P_REV];
+        if(role!=4){
+            l->base[P_ATK]=clamp(voice.base[P_ATK],origin->base[P_ATK]-8,origin->base[P_ATK]+8);
+            l->base[P_REL]=clamp(voice.base[P_REL],origin->base[P_REL]-20,origin->base[P_REL]+20);
+        }
     }
     l->base[P_MUTE]=mute;
     if(stage<0 || stage==1 || (stage>0 && patch==original)){
-        int off=stage<0?stage*13:stage==1?10:-8-stage;
+        int off=stage<0?stage*13:stage==1?10:-8-clamp(stage,0,16);
         l->base[P_FCUT]=clamp(origin->base[P_FCUT]+off,8,127);
         if(role!=3)l->base[P_DLY]=clamp(origin->base[P_DLY]+(stage<0?-off:5),0,100);
         if(role==4)l->base[P_LN2]=clamp(origin->base[P_LN2]+off,0,127);
@@ -146,7 +201,7 @@ static void bono_mix_boundary(int immediate)
         int stage=0;
         if(scope==BONO_SOUNDS || (scope==BONO_BOTH && pos<0))stage=bono_sound_stage(k,pos);
         else if(scope==BONO_BOTH && k+1==bono_mix.foreground)
-            stage=4*(1+(pos/8)%4);
+            stage=4*(pos/8);
         if(stage!=bono_mix.colour[k] && !(bono_mix.edited&(1u<<k)))bono_mix_sound(k,stage);
     }
     if(!travel.wanted && !bono_mix.position){

@@ -1,12 +1,18 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#define BONO_HARNESS_ONLY 1
+#define AMB_TEST_PRODUCTION_LIBRARY 1
 #define AMB_MAIN unused_test_main
 #include "amb_native_test.c"
+static void start_pad(void)
+{
+    amb_fixture_scene(0);
+    amb_replace_role(0,0,0);
+}
 static void compare_focused_with_auto(unsigned style,int direction)
 {
-    amb_fixture_scene(AMB_SCENE_GARDEN);ambr.view=0;amb_walk_config()[4]=style;
-    ambr.evolve_layer=0;ambr.evolve_direction=direction;ambr.evolve_mode=0;
+    start_pad();ambr.view=0;amb_walk_config()[4]=style;
+    ambr.evolve_layer=0;ambr.evolve_mode=0;
     ambr.evolve_anchor=travel.anchor;ambr.evolve_chapter=travel.chapter;
-    ambr.evolve_previous=travel.previous_sound[0];
     unsigned start=amb.layer[0].patch;
     amb_evolution_preview();
     unsigned proposed=ambr.evolve_patch;
@@ -16,7 +22,7 @@ static void compare_focused_with_auto(unsigned style,int direction)
 }
 static void auto_sound_browser(void)
 {
-    amb_fixture_scene(AMB_SCENE_GARDEN);
+    start_pad();
     amb_target(1);press(B_EDIT);press(B_EDIT);
     assert(amb_sound_picker());
     for(unsigned role=0;role<8;role++){
@@ -30,21 +36,20 @@ static void auto_sound_browser(void)
         amb_controls.filter[0]=18;
         amb_controls.second[0].depth=70;
         amb_piece_t before=amb;
-        /* The last named entry, then Auto, then the first named entry. */
-        amb_browse_proposal(count-1);
-        assert(ambr.proposal==count-1);
-        amb_browse_proposal(1);
+        /* From the current patch, open Auto at the end of browser order. */
+        unsigned browser=amb_sound_to_browser(role,0);
+        amb_browse_proposal(count-browser);
         unsigned choice=amb_auto_sound;
         assert(ambr.proposal==count && choice>0 && choice<(role==5?amb_patch_count(role):count));
         assert(amb_controls.layer_thinning[0]==90 && amb_controls.second[0].depth==70);
         assert(role!=6 || choice!=AMB_MIC_SOURCE);
         assert(!memcmp(&amb,&before,sizeof before));
-        amb_browse_proposal(1);
+        amb_browse_proposal(1+browser);
         assert(ambr.proposal==255);
-        amb_browse_proposal(-1);
+        amb_browse_proposal(count-browser);
         press(B_HOME);
         assert(ambr.proposal==255 && !memcmp(&amb,&before,sizeof before));
-        amb_browse_proposal(-1);
+        amb_browse_proposal(count-browser);
         assert(amb_auto_sound==choice);
         ambr.step+=48;
         press(B_REC);
@@ -55,26 +60,21 @@ static void auto_sound_browser(void)
         assert(!memcmp(&before.layer[1],&amb.layer[1],3*sizeof(amb_layer_t)));
         assert((role==6?amb.layer[0].base[P_E0]:amb.layer[0].patch)==choice);
     }
-    amb_fixture_scene(AMB_SCENE_GARDEN);
-    /* With the bright candidate already present, a different engine wins. */
-    unsigned chapter=0,bright,dark;
-    for(;chapter<64;chapter++){
-        bright=amb_chapter_sound(0,0,1,chapter,0,0);
-        dark=amb_chapter_sound(0,0,-1,chapter,0,0);
-        if(amb_recipe(0,bright)->engine!=amb_recipe(0,dark)->engine)break;
-    }
-    assert(chapter<64);
-    ambr.step=chapter*16;
-    for(unsigned j=1;j<4;j++){amb.layer[j].engine=amb_recipe(0,bright)->engine;amb.layer[j].base[P_MUTE]=0;amb.layer[j].level=80;}
-    assert(amb_pick_auto_sound(0,0)==dark);
+    start_pad();
+    /* With a recommended patch already audible, choose another. */
+    amb_patch(0,0,13);
     for(unsigned j=1;j<4;j++)amb.layer[j].base[P_MUTE]=1;
-    assert(amb_pick_auto_sound(0,0)==bright);
+    unsigned first=amb_pick_auto_sound(0);
+    amb_patch(1,0,first);amb.layer[1].base[P_MUTE]=0;amb.layer[1].level=90;
+    assert(amb_pick_auto_sound(0)!=first);
+    amb.layer[1].base[P_MUTE]=1;
+    assert(amb_pick_auto_sound(0)==first);
     puts("Auto sound follows the mix, browses silently, wraps, cancels and commits the displayed recommendation for all roles PASS");
 }
 static void texture_family_browser(void)
 {
     unsigned char seen[NELEM(amb_texture_patches)]={0};
-    amb_fixture_scene(AMB_SCENE_GARDEN);
+    start_pad();
     amb_target(1);press(B_EDIT);press(B_EDIT);
     unsigned families=amb_sound_count(5);
     assert(families==11 && amb_patch_count(5)==32);
@@ -104,7 +104,7 @@ static void texture_family_browser(void)
 }
 int main(void)
 {
-    memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();amb_target(1);
+    memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();start_pad();amb_target(1);
     amb.layer[0].generated=0;amb.layer[0].notes[4]=71;
     amb_piece_t original=amb;
     fm1_in.buttons|=1u<<panel.btn[B_HOME];frame();turn(EN_ALGO,-1);
@@ -130,7 +130,7 @@ int main(void)
     amb_commit_evolution();assert(amb.layer[0].role==next && amb.layer[0].generated && amb_valid(&amb));
     for(unsigned i=1;i<4;i++)assert(!memcmp(&amb.layer[i],&original.layer[i],sizeof(amb_layer_t)));
     song.playing=0;
-    amb_factory(AMB_SCENE_GARDEN);
+    start_pad();
     amb_target(1);press(B_EDIT);
     assert(ambr.view==1 && ambr.page==0 && ambr.edit_layer==0);
     turn(EN_ALGO,5);press(B_REC); /* Pad to Texture. */
@@ -150,7 +150,7 @@ int main(void)
     assert(!memcmp(&amb.layer[1],&original.layer[1],3*sizeof(amb_layer_t)));
     for(unsigned style=0;style<3;style++)for(int sign=-1;sign<=1;sign+=2)
         compare_focused_with_auto(style,sign);
-    amb_factory(AMB_SCENE_GARDEN);
+    start_pad();
     uint8_t proposed_role,proposed_patch;
     assert(amb_role_proposal(0,amb_hash(amb.policy.seed+4),&proposed_role,&proposed_patch));
     lane_clock[1].serial=4;amb_change_role();

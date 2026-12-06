@@ -159,8 +159,7 @@ static struct {
     uint8_t acid_window[4],recent[4][16], recent_vel[4][16], recent_valid[4], reset_pending, detail, foundation_pending[4];
     uint8_t zen,zen_train;
     uint8_t evolve_open,evolve_queued,evolve_role,evolve_patch,evolve_layer,evolve_mode;
-    int8_t evolve_direction;
-    uint8_t evolve_previous,evolve_anchor;
+    uint8_t evolve_anchor;
     uint32_t evolve_serial,evolve_chapter,evolve_destination;
     uint8_t evolve_sounds[2],evolve_roles[2];
     uint8_t help, local_preset, preset_position;
@@ -611,6 +610,7 @@ static unsigned amb_sound_index(unsigned k)
 {return amb.layer[k].role==6?(unsigned)amb.layer[k].base[P_E0]:amb.layer[k].patch;}
 enum { BONO_BOTH, BONO_GROOVE, BONO_SOUNDS };
 static unsigned bono_scope(void){return amb_controls.walk[5]>>5;}
+static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned role,unsigned visit);
 #include "amb_landscape.h"
 /* UI scheduler. BARS publishes during the final sixteenth before the due
  * downbeat; the existing music engine applies both colour and harmony there.
@@ -2940,25 +2940,10 @@ static uint8_t amb_auto_sound;
 static unsigned amb_sound_count(unsigned role)
 {return role==5?NELEM(amb_texture_starts)-1:role==6?NELEM(N_AS_SOURCE):amb_patch_count(role);}
 
-static unsigned amb_pick_auto_sound(unsigned k,unsigned current)
+static unsigned amb_pick_auto_sound(unsigned k)
 {
-    unsigned role=amb.layer[k].role;
-    unsigned chapter=travel.chapter+ambr.step/16;
-    int direction=travel.wanted<0?-1:1;
-    unsigned best=0,best_cost=5;
-    for(unsigned side=0;side<2;side++,direction=-direction){
-        unsigned patch=amb_chapter_sound(k,role,direction,chapter,current,travel.previous_sound[k]);
-        unsigned engine=role==6?ENGI_AMB_SAMPLE:amb_recipe(role,patch)->engine;
-        unsigned cost=0;
-        for(unsigned j=0;j<4;j++){
-            const amb_layer_t *other=&amb.layer[j];
-            if(j!=k && (ambr.solo<0 || ambr.solo==(int)j) && !other->base[P_MUTE] && other->level && other->engine==engine &&
-               (role!=6 || other->base[P_E0]==(int)patch))cost++;
-        }
-        if(cost<best_cost){best=patch;best_cost=cost;}
-        if(!cost)break;
-    }
-    return best;
+    const amb_layer_t *l=&amb.layer[k];
+    return bono_fit_patch(k,l,l->role,1+travel.focused_moves[k]+ambr.step/16);
 }
 static int amb_sound_picker(void)
 {
@@ -3069,7 +3054,7 @@ static void amb_browse_proposal(int delta)
         if(ambr.proposal==255)ambr.kit_fill_proposal=amb_controls.swap[ambr.edit_layer]&BONO_KIT_FILL;
         unsigned position=amb_sound_to_browser(l->role,current);
         unsigned next=amb_wrap((ambr.proposal==255?position:ambr.proposal)+delta,count+1);
-        if(next==count)amb_auto_sound=amb_pick_auto_sound(ambr.edit_layer,current);
+        if(next==count)amb_auto_sound=amb_pick_auto_sound(ambr.edit_layer);
         ambr.proposal=(next==position)?255:(uint8_t)next;
     }else if(ambr.view==1 && ambr.page==0) {
         unsigned cur=ambr.proposal==255?amb.layer[ambr.edit_layer].role:ambr.proposal;
@@ -3168,13 +3153,7 @@ static void amb_input(void)
         unsigned seat=ambr.evolve_layer;
         ambr.evolve_serial=lane_clock[1].serial+travel.focused_role[seat];
         ambr.evolve_chapter=travel.chapter>travel.focused_chapter[seat]?travel.chapter:travel.focused_chapter[seat];
-        ambr.evolve_previous=travel.previous_sound[seat];ambr.evolve_anchor=travel.anchor;
-        int goal=auto_walk.goal;
-        uint8_t heading=auto_walk.heading;
-        unsigned serial=auto_walk.serial+travel.focused_moves[seat]+1;
-        int move=amb_plan_move(amb_hash(amb.policy.seed+serial*65537u),&goal,&heading);
-        if(!move)move=amb_plan_move(amb_hash(amb.policy.seed+(serial+1)*65537u),&goal,&heading);
-        ambr.evolve_direction=move<0?-1:1;
+        ambr.evolve_anchor=travel.anchor;
         amb_evolution_preview();
         ambr.evolve_roles[0]=ambr.evolve_role;ambr.evolve_sounds[0]=ambr.evolve_patch;
         if(!amb_role_proposal(seat,amb_hash(amb.policy.seed+ambr.evolve_serial+1),

@@ -14,17 +14,19 @@ static int bono_bed_patch(unsigned patch)
 {
     return patch==18 || patch==BONO_LOWPASS_STRINGS || patch==4 || patch==2;
 }
-static unsigned bono_next_patch(unsigned role,unsigned part,unsigned original,unsigned distance)
-{
-    static const uint8_t kits[]={BONO_CELLAR_KIT,BONO_GHOST_KIT,3,6};
-    static const uint8_t subs[]={0,BONO_WOOD_SUB,BONO_SLOW_REESE,12};
-    static const uint8_t stabs[]={BONO_DUB_CHORD,BONO_HOLLOW_ORGAN,BONO_TAPE_CHORD,BONO_WIRE_TINE};
-    static const uint8_t beds[]={18,BONO_LOWPASS_STRINGS,4,2};
-    static const uint8_t keys[]={16,12,15,17};
-    const uint8_t *pool=role==4?kits:role==3?subs:role==2?keys:part==3?beds:stabs;
-    for(unsigned i=0;i<4;i++)if(pool[i]==original)return pool[(i+distance)%4];
-    return pool[(distance-1)%4];
-}
+/* Auditioned roles. A pad playing stabs and one holding a bed draw from
+ * different lists. Entries are stable patch IDs, independent of browser order. */
+static const uint8_t bono_travel_pool[][12]={
+    {BONO_DUB_CHORD,BONO_TAPE_CHORD,BONO_WIRE_TINE,13,14,17,26,27,BONO_HOLLOW_ORGAN,255},
+    {0,1,3,4,5,7,10,12,2,255},                    /* drones */
+    {15,16,17,18,19,20,12,0,4,8,255},             /* pitched keys and bells */
+    {0,BONO_WOOD_SUB,BONO_DUB_FELT,14,BONO_SLOW_REESE,15,1,18,255},
+    {BONO_CELLAR_KIT,BONO_GHOST_KIT,1,3,6,2,5,BONO_SPARSE_TICKS,255},
+    {0,1,3,4,6,7,8,10,11,255},                    /* environmental textures */
+    {255},                                          /* keep recorded samples */
+    {0,2,5,4,7,8,9,11,3,255},                     /* leads */
+    {18,BONO_LOWPASS_STRINGS,4,2,0,5,6,14,16,255} /* sustained pad part */
+};
 /* The kit's own lane synthesis, the organ drawbars and each oscillator table
  * use different units. Store these as the engine actually reads them. */
 static void bono_voice_patch(amb_layer_t *l)

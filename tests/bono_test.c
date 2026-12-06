@@ -202,13 +202,13 @@ static void check_palette(void)
     bono_mix_scope(BONO_SOUNDS);
     amb_layer_t bed=amb.layer[3];
     ambr.view=0;turn(EN_ALGO,4);
-    assert(amb.layer[2].patch==BONO_DUB_CHORD && amb.layer[3].patch==BONO_LOWPASS_STRINGS);
+    assert(amb.layer[2].patch==BONO_TAPE_CHORD && amb.layer[3].patch==6);
     turn(EN_ALGO,-4);assert(!memcmp(&amb.layer[3],&bed,sizeof bed));
     amb_fixture_scene(4);
     bono_mix_scope(BONO_SOUNDS);
     amb_patch(2,0,BONO_HOLLOW_ORGAN);amb_patch(3,0,BONO_LOWPASS_STRINGS);
     ambr.view=0;turn(EN_ALGO,4);
-    assert(amb.layer[2].patch==BONO_TAPE_CHORD && amb.layer[3].patch==4);
+    assert(amb.layer[2].patch!=BONO_HOLLOW_ORGAN && amb.layer[3].patch==4);
     amb_fixture_scene(0);
 }
 static void check_algorithm_travel(void)
@@ -256,14 +256,14 @@ static void check_groove_first(void)
         assert(bono_mix.position==pos);
         for(unsigned k=0;k<4;k++){
             assert(amb_controls.groove_shift[k]==pos);
-            if(k==2 && pos==8)assert(amb.layer[k].patch==BONO_HOLLOW_ORGAN);
+            if(k==2 && pos==8)assert(amb.layer[k].patch==BONO_TAPE_CHORD);
             else assert(!memcmp(&amb.layer[k],&home.layer[k],sizeof home.layer[k]));
         }
     }
     song.playing=0;ambr.view=3;ambr.slot=4;amb_save();
     amb_fixture_scene(1);assert(amb_read_slot(4)>0);amb_install(&amb_pending);
     assert(!bono_mix.position && amb_controls.groove_shift[2]==8);
-    assert(amb.layer[2].patch==BONO_HOLLOW_ORGAN && amb.layer[1].patch==home.layer[1].patch);
+    assert(amb.layer[2].patch==BONO_TAPE_CHORD && amb.layer[1].patch==home.layer[1].patch);
 
     /* Two foreground voices on a personal grid. A locked first choice
      * leaves the other voice free. Unlocking it doesn't move the handoff. */
@@ -274,7 +274,7 @@ static void check_groove_first(void)
     turn(EN_ALGO,8);
     assert(amb.layer[0].patch==BONO_DUB_CHORD && amb.layer[1].patch==BONO_TAPE_CHORD);
     amb.layer[3].reserved=0xa0;turn(EN_ALGO,8);
-    assert(amb.layer[0].patch==BONO_DUB_CHORD && amb.layer[1].patch==BONO_WIRE_TINE);
+    assert(amb.layer[0].patch==BONO_DUB_CHORD && amb.layer[1].patch!=BONO_DUB_CHORD && amb.layer[1].patch!=BONO_TAPE_CHORD);
     assert(amb.layer[2].patch==BONO_LOWPASS_STRINGS && amb.layer[3].patch==BONO_DUB_FELT);
     turn(EN_ALGO,-12);
     assert(amb.layer[1].patch==BONO_DUB_CHORD && amb_controls.groove_shift[1]==4);
@@ -290,11 +290,46 @@ static void check_groove_first(void)
     amb_auto_tick();
     assert(travel.wanted==8 && bono_mix.position==7);
     bono_mix_boundary(0);
-    assert(amb.layer[2].patch==BONO_HOLLOW_ORGAN);
+    assert(amb.layer[2].patch==BONO_TAPE_CHORD);
     for(unsigned k=0;k<4;k++)if(k!=2)assert(amb.layer[k].patch==home.layer[k].patch);
     song.playing=0;bono_mix_scope(1);assert(bono_scope()==BONO_GROOVE);
     assert(amb.layer[2].patch==home.layer[2].patch && amb_controls.groove_shift[2]==8);
     puts("Both: groove first, one foreground voice, Auto clock, locks, reverse and recall PASS");
+}
+static void check_sound_fit(void)
+{
+    amb_fixture_scene(0);ambr.view=0;
+    amb_layer_t chord=amb.layer[2];
+    uint64_t seen=0;
+    unsigned outward[7];
+    for(unsigned i=0;i<NELEM(outward);i++){
+        turn(EN_ALGO,8);
+        unsigned patch=outward[i]=amb.layer[2].patch;
+        assert(patch!=BONO_HOLLOW_ORGAN && patch!=chord.patch);
+        assert(!(seen&(1ull<<patch)));seen|=1ull<<patch;
+        assert(amb.layer[2].base[P_DLY]==chord.base[P_DLY]);
+        assert(amb.layer[2].base[P_REV]==chord.base[P_REV]);
+        assert(amb.layer[2].base[P_ATK]<=chord.base[P_ATK]+8);
+        assert(amb.layer[1].patch==BONO_ROUND_SUB && amb.layer[3].patch==18);
+    }
+    for(unsigned round=0;round<4;round++){
+        uint64_t next=0;
+        for(unsigned i=0;i<NELEM(outward);i++){
+            turn(EN_ALGO,8);next|=1ull<<amb.layer[2].patch;
+        }
+        assert(next==seen);
+    }
+    turn(EN_ALGO,-(int)(8*4*NELEM(outward)));
+    assert(amb.layer[2].patch==outward[NELEM(outward)-1]);
+    for(int n=(int)NELEM(outward)-2;n>=0;n--){turn(EN_ALGO,-8);assert(amb.layer[2].patch==outward[n]);}
+    turn(EN_ALGO,-8);assert(!memcmp(&amb.layer[2],&chord,sizeof chord));
+
+    /* A different player can put that first choice on a second layer. */
+    amb_patch(3,0,outward[0]);amb.layer[3].level=75;
+    turn(EN_ALGO,8);assert(amb.layer[2].patch!=outward[0]);
+    turn(EN_ALGO,-8);amb.layer[3].base[P_MUTE]=1;
+    turn(EN_ALGO,8);assert(amb.layer[2].patch==outward[0]);
+    puts("Seven distinct voices across five rounds, ensemble-aware ranking, room sends and return path PASS");
 }
 static void check_forward_only(void)
 {
@@ -413,7 +448,7 @@ int main(int argc,char **argv)
     assert(amb_read_slot(0)>0);
     amb_install(&amb_pending);
     assert(amb_controls.groove[2]==1 && amb_controls.groove[0]==0);
-    if(argc<3){check_forward_only();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
+    if(argc<3){check_sound_fit();check_forward_only();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
     unsigned scene=atoi(argv[1]);
     if(scene==4)custom_session();else amb_fixture_scene(scene);
     for(int i=0;i<32;i++)amb_prepare();

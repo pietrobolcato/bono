@@ -4,7 +4,7 @@
 
 On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to apply. Drums opens with Cellar Kit, Ghost Kit, Dust Steps and Sparse Ticks. Dust Steps plays the stereo recording when paired with the Cut break groove. Bass opens with Round Sub, Wood Sub and Slow Reese. Dub Felt and A22 Analog Acid follow them. Lead opens with Amber Glide, Acid Ribbon, Aether Chiff and Muted Cornet. A22 Analog Acid starts dry. Acid Ribbon has a resonant Analog lead, glide and delay. In Pad, Muted Relay, Hollow Organ, Tape Chord and Wire Tine are short chord voices. Linen Pad and Lowpass Strings follow as sustained beds. Older sounds are still available further along the dial.
 
-HOME ALGORITHM and Auto Travel in Sounds or Both keep chord stabs and beds in separate pools. The pool follows the authored part or the chosen sound on a written grid. Saved songs keep their sound IDs.
+HOME ALGORITHM and Auto Travel choose sounds for the part you are playing. A short chord stab has different options from a held bed. The first change considers the original attack, release, filter colour and the other audible layers. Later turns explore contrasting voices and visit the eligible choices before repeating. Travel keeps your delay and reverb sends. On EDIT → SOUND, Auto offers a recommendation you can accept with REC.
 
 On a scored drum layer playing or borrowing a Cut break, browse to a kit other than Dust Steps in **EDIT → SOUND**. Turn **SELECT** right for **Fill every 4th bar** or left for **Replace break**, then press **REC**. Fill plays the recorded slices for three bars and the selected kit on the fourth. Replace uses the kit throughout. Turn SELECT on the installed kit to switch during playback. The choice saves with that layer.
 

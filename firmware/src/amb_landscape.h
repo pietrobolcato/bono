@@ -267,7 +267,7 @@ static int amb_role_proposal(unsigned k,unsigned dice,uint8_t *role,uint8_t *pat
     for(unsigned n=0;n<8;n++){
         unsigned r=(dice+n)&7;
         if(!(options&(1u<<r)))continue;
-        *role=r;*patch=r==6?(dice>>16)%13:(dice>>8)%amb_patch_count(r);
+        *role=r;*patch=(uint8_t)bono_fit_patch(k,&amb.layer[k],r,1+(dice>>8));
         return 1;
     }
     return 0;
@@ -371,18 +371,6 @@ static void amb_journey_phrase(unsigned style,int movement)
     travel.chapter+=total/interval;
     travel.pending_layers=amb_chapter_layers(style,travel.chapter,&travel.anchor);
 }
-static unsigned amb_chapter_sound(unsigned k,unsigned role,int direction,unsigned chapter,unsigned current,unsigned previous)
-{
-    static const uint8_t voices[8][2][4]={
-        {{5,15,20,9},{18,22,17,8}},{{3,13,6,8},{9,12,5,2}},
-        {{8,5,2,7},{13,14,11,10}},{{7,6,0,3},{1,10,8,9}},
-        {{5,4,6,0},{2,8,7,1}},{{10,7,5,3},{12,15,2,1}},{{3,1,5,11},{4,6,0,8}},{{0,2,3,5},{1,4,2,0}}
-    };
-    const uint8_t *choices=voices[role][direction>0];
-    unsigned index=amb_hash(amb.policy.seed+chapter*37+k)&3;
-    while(choices[index]==current || choices[index]+1==previous)index=(index+1)&3;
-    return choices[index];
-}
 static void amb_journey_orchestrate(int playing)
 {
     for(unsigned j=0;j<4;j++){
@@ -390,26 +378,13 @@ static void amb_journey_orchestrate(int playing)
         if(!(travel.pending_layers&(1u<<k)) || ambr.handoff[k] || ambr.fade_slot[k])continue;
         const amb_layer_t *layer=&amb.layer[k];
         unsigned current=layer->role==6?layer->base[P_E0]:layer->patch;
-        unsigned choice=amb_chapter_sound(k,layer->role,travel.direction,travel.chapter,current,travel.previous_sound[k]);
+        unsigned choice=bono_fit_patch(k,layer,layer->role,travel.chapter);
         travel.previous_sound[k]=current+1;
         amb_patch(k,layer->role,choice);
         if(amb_notices.travel)amb_auto_event(AUTO_SOUND,k,current,amb_sound_index(k));
         travel.pending_layers&=~(1u<<k);
         if(playing)break;
     }
-}
-static unsigned amb_stage_sound(unsigned k,unsigned role,int stage,unsigned original)
-{
-    /* Orchestration changes only the sound. The sequence stays with its layer. */
-    static const uint8_t palette[8][2][2]={
-        {{5,20},{18,22}}, {{3,13},{9,12}}, {{8,12},{13,14}},
-        {{7,6},{1,10}}, {{5,6},{2,8}}, {{10,21},{12,15}}, {{3,1},{4,6}},{{0,3},{1,4}}
-    };
-    int magnitude=stage<0?-stage:stage;
-    const uint8_t *choices=palette[role][stage>0];
-    unsigned choice=(amb_hash(amb.policy.seed+19*k)+magnitude-1)&1;
-    if(magnitude==1 && choices[choice]==original)choice^=1;
-    return choices[choice];
 }
 static int amb_landscape_instrument(unsigned k,int position)
 {
@@ -423,8 +398,7 @@ static int amb_landscape_instrument(unsigned k,int position)
     unsigned before=amb_sound_index(k);
     const amb_layer_t *saved=&travel.origin[k];
     if(stage){
-        unsigned original=l->role==6?saved->base[P_E0]:saved->patch;
-        amb_patch(k,l->role,amb_stage_sound(k,l->role,stage,original));
+        amb_patch(k,l->role,bono_fit_patch(k,saved,l->role,(unsigned)__builtin_abs(stage)));
     }else{
         amb_landscape_apply(k,saved);
         for(unsigned j=0;j<4;j++)l->macro[j]=clamp(saved->macro[j]+amb_colour_offset(l->role,j,travel.colour),0,127);
@@ -491,17 +465,16 @@ static void amb_evolution_preview(void)
 {
     unsigned k=ambr.evolve_layer;
     amb_layer_t *l=&amb.layer[k];
-    unsigned current=l->role==6?l->base[P_E0]:l->patch;
     unsigned style=amb_chapter_style();
     ambr.evolve_role=l->role;
     if(!style){
-        ambr.evolve_patch=amb_stage_sound(k,l->role,ambr.evolve_direction,current);
+        ambr.evolve_patch=bono_fit_patch(k,l,l->role,1+travel.focused_moves[k]);
         return;
     }
     unsigned chapter=ambr.evolve_chapter;
     uint8_t anchor=ambr.evolve_anchor;
     do{chapter++;}while(!(amb_chapter_layers(style,chapter,&anchor)&(1u<<k)));
-    ambr.evolve_patch=amb_chapter_sound(k,l->role,ambr.evolve_direction,chapter,current,ambr.evolve_previous);
+    ambr.evolve_patch=bono_fit_patch(k,l,l->role,chapter);
     ambr.evolve_destination=chapter;
 }
 static void amb_commit_evolution(void)
