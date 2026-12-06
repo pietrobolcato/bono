@@ -1,12 +1,11 @@
 {
-  "what": "Turn the FM-1 into a four-layer ambient instrument. Tap in a drum pattern, let the pad and drone evolve in Auto, or catch a bass phrase and edit its notes while the other layers play.",
+  "what": "Four layers of generative dub, ambient techno and breaks. Write a beat, lock the sub and travel into a new groove.",
   "author": "Pietro Bolcato",
-  "kinds": ["synth"],
-  "video": "https://www.youtube.com/watch?v=IzsMZwEzl6E",
-  "play": "https://pietrobolcato.github.io/tono/",
-  "cheat": "https://github.com/pietrobolcato/tono/blob/main/ambplus/CONTROLS.md",
-  "image": "docs/tono/media/screens/layers.png",
-  "color": "#FF7838",
-  "sounds": "licensed: Tono and Felucca/JIANT patches and arrangements, GPL-3.0-only; Versilian VSCO 2 CE, VCSL and credited field recordings, CC0; NASA historical audio and JFK Rice address, see LICENSING.md for sources and usage.",
-  "verify": "hub-d71da6ee"
+  "kinds": [
+    "synth"
+  ],
+  "cheat": "https://github.com/pietrobolcato/bono/blob/main/BONO.md",
+  "image": "docs/bono/home.png",
+  "color": "#62B3A1",
+  "sounds": "Original Bono arrangements, synthesised break and ambient bed; inherited instrument samples and patch credits are documented in LICENSING.md."
 }

@@ -487,10 +487,14 @@ def main():
         VERSION = "v" + a.release.lower()      # e.g. v1.0, v1.1-rc1
         name = f"felucca-{a.release}.fwsc"
     if os.environ.get("AMBPLUS") == "1":
-        # Private emulator development identity. Use an allocated numeric ID
-        # before distributing a hardware release.
-        PRODUCT = "FM-1_B01"
-        VERSION = "v0.1-preview"
+        header = (FW / "src/tono_version.h").read_text()
+        release = re.search(r'^#define TONO_RELEASE_VERSION "([^"]+)"', header, re.M)[1]
+        if a.release and a.release != release:
+            raise SystemExit(f"Bono source version is {release}, requested {a.release}")
+        PRODUCT = "FM-1_992"
+        VERSION = "v" + release
+        if a.release:
+            name = f"bono-{release}.fwsc"
     fm1pkg_make.SDK = a.sdk
     for rel, sha in SDK_SHA256.items():          # fail early without the SDK
         if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:

@@ -524,11 +524,18 @@ int main(int argc,char **argv)
     memset(amb_nor,255,sizeof amb_nor);
     ui_power_on();amb_init();fm6_init();
     assert(!strcmp(amb_scene_text(0),"Silt Return"));
-    for(unsigned scene=0;scene<5;scene++){
+    for(unsigned scene=0;scene<AMB_SCENE_COUNT;scene++){
         amb_fixture_scene(scene);
         assert(amb_valid(&amb));
-        assert(amb_next_piece(scene,1)==(scene+1)%5);
+        assert(amb_next_piece(scene,1)==(scene+1)%AMB_SCENE_COUNT);
     }
+    amb_fixture_scene(BONO_COUNTERWEIGHT);
+    assert(amb_sound_locks()==2 && amb_controls.groove[2]==BONO_GRID);
+    assert(amb.layer[2].drums[0]==0x0101 && amb.layer[2].drums[1]==0x1010);
+    amb_fixture_scene(BONO_GHOST_SIDING);
+    assert(amb.global[G_BPM]==128 && amb.layer[1].patch==BONO_SPARSE_TICKS);
+    assert(amb.layer[2].patch==BONO_WOOD_SUB && amb.layer[2].notes[14]==46);
+    for(unsigned k=0;k<4;k++)assert(amb_controls.groove_shift[k]==13);
     amb_fixture_scene(4); /* Build from an empty session, on an arbitrary layer. */
     ambr.view=1;ambr.page=4;ambr.edit_layer=2;ambr.target=3;
     turn(EN_PRESET,1);

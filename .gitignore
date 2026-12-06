@@ -10,3 +10,4 @@ android/probe/app/build/
 .env
 .env.*
 emulator-state-*
+bono-state-*.bin

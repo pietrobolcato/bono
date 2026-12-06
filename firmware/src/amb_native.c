@@ -193,7 +193,7 @@ static unsigned amb_global_index(unsigned page)
     return page==4?4:page==5?5:page?page+1:0;
 }
 static const char *const AMB_MOOD[7] = {"homeward","warmer","brighter","suspended","deeper","open","darker"};
-enum { AMB_SCENE_COUNT=5 };
+enum { BONO_BLANK=4, BONO_COUNTERWEIGHT, BONO_GHOST_SIDING, AMB_SCENE_COUNT };
 static const char *amb_scene_text(unsigned scene)
 {
     static const char *const names[]={
@@ -201,9 +201,11 @@ static const char *amb_scene_text(unsigned scene)
         "Switchyard\0Broken kick and ghost snares\0Wurli and strings",
         "Night Relay\0Half-time drums\0Copper sub and tine replies",
         "Slip Cut\0A rearranged four-bar break\0Sub, brass and linen",
-        "Blank Session\0Four empty manual patterns\0Choose sounds and grooves"
+        "Blank Session\0Four empty manual patterns\0Choose sounds and grooves",
+        "Counterweight\0Locked sub and broken kit\0Linen and tine replies",
+        "Ghost Siding\0Wood sub and sparse ticks\0A groove already in motion"
     };
-    return names[scene<5?scene:4];
+    return names[scene<AMB_SCENE_COUNT?scene:BONO_BLANK];
 }
 static const char *const AMB_MACRO[][4] = {
     {"WARMTH","MOTION","SUSTAIN","SPACE"},{"WARMTH","DRIFT","SUSTAIN","SPACE"},
@@ -805,12 +807,14 @@ static void amb_install(const amb_piece_t *p)
 static void amb_stage_factory(unsigned scene)
 {
     amb_load_take=0;amb_load_controls=1;
-    amb_make_scene(&amb_pending,scene);
+    amb_make_scene(&amb_pending,scene<BONO_BLANK?scene:BONO_BLANK);
     amb_pending_song.compact=amb_factory_controls;
     for(unsigned k=0;k<4;k++){
         amb_pending_song.compact.groove[k]=scene<4?1+scene*4+k:0;
         amb_pending_song.compact.motion[k]=45;
     }
+    if(scene==BONO_COUNTERWEIGHT || scene==BONO_GHOST_SIDING)
+        bono_stage_grid(&amb_pending,&amb_pending_song.compact,scene);
 }
 static void amb_start_factory(unsigned scene)
 {
@@ -3058,9 +3062,12 @@ static void amb_rec(void)
         unsigned p=ambr.piece_preview;ambr.preset_position=(uint8_t)p;
         if(p<AMB_SCENE_COUNT){
             amb_pending_ready=0;amb_stage_factory(p);
-            /* A confirmed factory recall is a new take. A slot recall keeps
-             * its stored seed. The default at power-on remains reproducible. */
-            amb_pending.policy.seed=amb_hash(amb_pending.policy.seed+fm1_ms+0x9e3779b9u*(++ambr.factory_take));
+            /* The first recall of each arrangement plays the published take.
+             * Later recalls can take a fresh path through the same groove. */
+            static uint8_t heard;
+            if((heard&(1u<<p)) || p==BONO_BLANK)
+                amb_pending.policy.seed=amb_hash(amb_pending.policy.seed+fm1_ms+0x9e3779b9u*(++ambr.factory_take));
+            heard|=1u<<p;
             if(song.playing)amb_queue_recall();
             else amb_start_factory(p);
         }else amb_recall(p-AMB_SCENE_COUNT);

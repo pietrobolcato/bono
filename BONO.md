@@ -1,6 +1,6 @@
 # Bono for the M-VAVE FM-1
 
-Bono is a four-layer dub, ambient techno and breaks instrument derived from Tono 0.92-opt. Its first playable build is a local emulator preview. Press PLAY for Silt Return. From HOME turn PRESETS and confirm with REC to hear Switchyard, Night Relay or Slip Cut. The fifth choice, Blank Session, opens four silent manual grids at 124 BPM.
+Bono is a four-layer dub, ambient techno and breaks instrument derived from Tono 0.92-opt. Press PLAY for Silt Return. From HOME, turn PRESETS and press REC to recall any factory arrangement. The first recall of each factory song after power-on uses its audition seed. Recalling it again can take a different route. Blank Session opens four silent manual grids at 124 BPM. Counterweight has a locked sub and a hand-written beat. Ghost Siding recalls a written groove that has already travelled to +13.
 
 ## Make a piece
 
@@ -36,7 +36,7 @@ On **GLO → Travel**, turn **PRESETS** to choose **Both**, **Groove** or **Soun
 
 As you travel farther in Groove or Both, a scored kit and bass can carry the pulse across a borrowed breakdown. The kit can move its main kick and snare to a new two-bar pattern while keeping the original hats and ghost hits. Scored bass and stabs trade short phrases. Pitched parts move through the current note pool over eight bars. A hand-written part draws on its own notes. Its step editor keeps the original pattern. Selecting Break preserves its written rhythm. A locked layer holds its sound and pattern.
 
-A save made away from zero keeps the audible patches and groove offsets. On recall that combination becomes the new zero. Older Bono builds can read saves made within the first 16 groove positions. Load saves made farther out with this preview or later.
+A save made away from zero keeps the audible patches and groove offsets. On recall that combination becomes the new zero. Older Bono builds can read saves made within the first 16 groove positions. Load saves made farther out with this release or later.
 
 ## Generate and Interplay
 
@@ -55,8 +55,8 @@ Try **Silt Return**. On Generate, choose **Dub Replies** with PRESETS and REC. P
 | Sparse Talk | Uses Complement and a different three-step spacing on each layer. |
 | Swell & Rest | Thins attacks over an eight-bar swell, then leaves four bars for effect tails and free parts. |
 
-## Preview and source
+## Desktop emulator and source
 
-Run `bash launch.sh` in the preview folder. The emulator keeps Bono’s saves in its own state file. The preview uses development identity `FM-1_B01`. Tono’s project-specific desktop SysEx editor is outside this preview. USB audio, musical MIDI, panel controls and the on-device user slots use the inherited firmware paths.
+Run `bash launch.sh` inside the extracted macOS release folder. The emulator keeps Bono’s saves in its own state file. Bono reports `FM-1_992` over USB. USB audio, musical MIDI, panel controls and the on-device user slots use the inherited firmware paths.
 
 The editable study scores and packers live in `tools/bono/`. Run `python3 tools/bono/pack.py` to rebuild the musical event banks. The sample bank uses the original four-bar stereo break, a separate ambience channel and two small vector tables shared with five acoustic recordings. To regenerate the audio header, compile `tools/bono/source_audio.c` against the native harness, run it with a scratch directory, decode `tools/bono/dust-steps.flac` to a WAV, and run `pack_audio.py SCRATCH WAV` with NumPy and SciPy. Both generated headers are committed for ordinary firmware builds.

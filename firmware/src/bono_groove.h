@@ -159,7 +159,7 @@ static void bono_reader_open(struct bono_bar_reader *r,unsigned k,unsigned sourc
         unsigned lane=4*r->bank[i]+part;
         unsigned picked=i==2?bono_phrase_bar(k,lane+1,bar):bono_donor_bar(k,lane+1,bar,shift);
         unsigned index=bono_lanes[lane].offset+picked;
-        r->next[i]=bono_bar_index[index];r->end[i]=bono_bar_index[index+1];
+        r->next[i]=bono_bar_index(index);r->end[i]=bono_bar_index(index+1);
     }
 }
 /* Offer the choice on a recorded drum part and when Travel borrows one. */
@@ -287,7 +287,7 @@ static unsigned bono_reply_pitch(unsigned k,unsigned source,unsigned bar,unsigne
     unsigned bank=bono_section_bank((source-1)/4,part,section,bar);
     unsigned pos=bono_lanes[bank*4+part].offset+4+(bar&3);
     uint8_t notes[4];unsigned count=0;
-    for(unsigned i=bono_bar_index[pos];i<bono_bar_index[pos+2] && count<4;i++){
+    for(unsigned i=bono_bar_index(pos);i<bono_bar_index(pos+2) && count<4;i++){
         unsigned code=bono_gesture(i).code;
         if(code<128)continue;
         unsigned n=code&127,j=0;

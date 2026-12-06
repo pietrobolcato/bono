@@ -1,6 +1,6 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-HOME ALGORITHM travels one position per bar. Left thins the groove. In Both, +4 changes the groove. Endless +8 picks a fitting voice for the part. Farther out the kick, sub and stabs trade new phrases. Zero returns home. GLO Travel PRESETS selects the scope.
+HOME PRESETS picks a song. REC recalls it. Counterweight locks the sub. Ghost Siding starts at +13. HOME ALGORITHM travels one position per bar. Left thins the groove. In Both, +4 changes the groove. Endless +8 picks a fitting voice for the part. Farther out the kick, sub and stabs trade new phrases. Zero returns home. GLO Travel PRESETS selects the scope.
 HOME + PLAY locks this layer during Travel. HOME + REC stops or resumes it. HOME held gives four more knobs. ALGORITHM travels across unlocked layers.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.

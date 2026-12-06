@@ -51,3 +51,39 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
     }
     amb_anchor_master(p);
 }
+
+/* Two written arrangements from the Travel audition. The Blank base supplies
+ * the same mix and knob values used when they were played in the editor. */
+static void bono_stage_grid(amb_piece_t *p,amb_song_controls_t *c,unsigned scene)
+{
+    int ghost=scene==BONO_GHOST_SIDING;
+    static const uint8_t sounds[2][4][2]={
+        {{0,18},{3,0},{4,3},{0,18}},
+        {{0,18},{4,BONO_SPARSE_TICKS},{3,BONO_WOOD_SUB},{2,0}}
+    };
+    static const uint8_t source[2][4]={{4,2,BONO_GRID,11},{16,BONO_GRID,BONO_GRID,0}};
+    for(unsigned k=0;k<4;k++){
+        amb_layer_t *l=&p->layer[k];
+        unsigned role=sounds[ghost][k][0],patch=sounds[ghost][k][1];
+        if(l->role!=role || l->patch!=patch)amb_fill_patch(l,p->key,k,role,patch);
+        l->generated=!ghost || k==0 || k==3;
+        c->groove[k]=source[ghost][k];
+        c->groove_shift[k]=ghost?13:0;
+    }
+    if(ghost){
+        p->policy.seed=93481;p->global[G_BPM]=128;
+        const uint16_t drums[]={0x2141,0x1010,0x4444,0x8000};
+        memcpy(p->layer[1].drums,drums,sizeof drums);
+        static const uint8_t steps[]={0,5,10,14},notes[]={36,43,39,46};
+        for(unsigned j=0;j<NELEM(steps);j++){
+            p->layer[2].notes[steps[j]]=notes[j];
+            p->layer[2].velocity[steps[j]]=90;
+        }
+        p->layer[3].base[P_DLY]=37;p->layer[3].base[P_REV]=65;
+        c->schema=14; /* control-trailer layout used by the captured save */
+    }else{
+        p->layer[2].drums[0]=0x0101;p->layer[2].drums[1]=0x1010;
+        c->motion[2]=90;c->section[1]=1;
+        p->layer[3].reserved=0xa2; /* keep the second layer's sub locked */
+    }
+}
