@@ -85,6 +85,13 @@ static int bono_sparse(int shift,unsigned part,unsigned n,unsigned step)
  * must survive a turn that only hands the hats to the neighbouring groove. */
 static int bono_score_shift(unsigned part,int shift)
 {
+    if(shift>=16){
+        static const uint8_t entry[]={0,4,6,12};
+        unsigned section=(unsigned)shift/16;
+        if(((unsigned)shift&15)>=entry[part])return section*16;
+        if(section>1)return (section-1)*16;
+        shift=15;
+    }
     if(shift<0)return part==3 || (part==1 && shift==-1)?0:shift;
     unsigned base=(unsigned)shift&~3u,split=(unsigned)shift%4;
     if(!part)return base+(split>2?2:split);
@@ -95,6 +102,28 @@ static int bono_printed_bar(unsigned k,unsigned bar)
     const amb_layer_t *l=&amb.layer[k];
     return l->role==4 && (!l->patch || ((amb_controls.swap[k]&BONO_KIT_FILL) && (bar&3)!=3));
 }
+/* A distant destination has a four-bar call and reply shared by the band.
+ * Each part borrows relative to its own groove. No factory song is consulted. */
+static unsigned bono_section_bank(unsigned home,unsigned part,unsigned section,unsigned bar)
+{
+    unsigned colour=amb_hash(amb.policy.seed)%3;
+    unsigned offset=1+(colour+section-1)%3;
+    unsigned reply=1+(colour+section)%3;
+    /* The neighbouring groove changes the pulse family: straight, broken,
+     * half-time, sliced. Introduce it first and let the seed choose the reply. */
+    if(section==1){offset=1;reply=2+(colour&1);}
+    unsigned beat_bar=bar&3;
+    if(part==2)return (home+(beat_bar<2?reply:offset))&3;
+    if(part!=3 && beat_bar==3)return (home+reply)&3;
+    return (home+offset)&3;
+}
+static unsigned bono_donor_bar(unsigned k,unsigned source,unsigned bar,int shift)
+{
+    unsigned written=bono_phrase_bar(k,source,bar);
+    if(shift<16 || bono_section(k))return written;
+    /* Borrow interior bars while keeping their order within each phrase. */
+    return written<4?4+written:4+(written-4)%12;
+}
 static void bono_reader_open(struct bono_bar_reader *r,unsigned k,unsigned source,unsigned bar)
 {
     unsigned part=(source-1)%4,home=(source-1)/4;
@@ -102,12 +131,18 @@ static void bono_reader_open(struct bono_bar_reader *r,unsigned k,unsigned sourc
     unsigned offset=shift>0?(unsigned)shift/4:0;
     r->bank[0]=(home+offset)%4;r->bank[1]=(r->bank[0]+1)%4;r->bank[2]=home;
     r->split=shift>0?(unsigned)shift%4:0;r->shift=shift;r->part=part;
+    if(shift>=16){
+        r->bank[0]=bono_section_bank(home,part,(unsigned)shift/16,bar);
+        r->bank[1]=bono_section_bank(home,part,(unsigned)shift/16,(bar&~3u)+((bar&3)==3?0:3));
+        r->split=part==0?1+((bar>>1)&1):0; /* hats throughout, then the answering snare */
+    }
     r->next_phase=0;
     r->printed=bono_printed_bar(k,bar);
     for(unsigned i=0;i<3;i++){
         if((i==1 && !r->split) || (i==2 && r->bank[0]==home)){r->next[i]=r->end[i]=0;continue;}
         unsigned lane=4*r->bank[i]+part;
-        unsigned index=bono_lanes[lane].offset+bono_phrase_bar(k,lane+1,bar);
+        unsigned picked=i==2?bono_phrase_bar(k,lane+1,bar):bono_donor_bar(k,lane+1,bar,shift);
+        unsigned index=bono_lanes[lane].offset+picked;
         r->next[i]=bono_bar_index[index];r->end[i]=bono_bar_index[index+1];
     }
 }
@@ -118,6 +153,11 @@ static int bono_can_fill(unsigned k,unsigned patch)
     if(!patch || amb.layer[k].role!=4 || !source || source==BONO_GRID || (source-1)%4)return 0;
     unsigned lane=source-1;
     int shift=bono_score_shift(0,amb_controls.groove_shift[k]);
+    if(shift>=16){
+        for(unsigned bar=0;bar<4;bar++)
+            if(bono_lanes[4*bono_section_bank(lane/4,0,(unsigned)shift/16,bar)].sliced)return 1;
+        return 0;
+    }
     unsigned bank=(lane/4+(shift>0?(unsigned)shift/4:0))%4;
     return bono_lanes[lane].sliced || bono_lanes[4*bank].sliced ||
            (shift>0 && shift%4 && bono_lanes[4*((bank+1)%4)].sliced);
@@ -158,6 +198,10 @@ static int bono_reader_next(struct bono_bar_reader *r,unsigned phase,unsigned ba
         unsigned at=(!r->part && r->printed &&
             (bono_lanes[4*r->bank[0]].sliced || bono_lanes[4*r->bank[1]].sliced))?4:bono_cross_at(r->part,n);
         if((r->split>=at)!=(stream==1))continue;
+        /* Leave the end of the call and the start of the reply open for echo.
+         * Release and automation events keep their written timing. */
+        if(r->shift>=16 && r->part==2 && code>=128 &&
+           (((bar&3)==1 && limit>=49152) || ((bar&3)==2 && limit<8192)))continue;
         if((code==124 || code>=128) && !bono_sparse(r->shift,r->part,n,bar*16+(limit>>12)))continue;
         return idx;
     }
@@ -184,6 +228,27 @@ static unsigned bono_score_hits(unsigned k,unsigned source,unsigned bar)
 static unsigned bono_grid_slot(int shift,unsigned part,unsigned n,unsigned step)
 {
     if(shift<=0)return step;
+    if(shift>=16){
+        shift=bono_score_shift(part,shift);
+        if(shift>=16){
+            unsigned section=(unsigned)shift/16,bar=step/16,beat=(step>>2)&3,within=step&3;
+            /* Reorder the player's own beats. Keep the first kick and move a
+             * later kick or snare into a pickup on alternate bars. */
+            static const uint8_t beat_order[3][4]={{0,2,3,1},{0,3,1,2},{0,2,1,3}};
+            unsigned variation=(section+(bar&3)/2)%3;
+            unsigned from=beat_order[variation][beat];
+            if(!part){
+                unsigned lane=bono_drum_lane(n);
+                if(lane==2)within=(within+1+(bar&1))&3;
+                else if(beat && (lane==1 || (bar&1)))within=(within+2)&3;
+                if(lane==1 && !(bar&2)){
+                    if(beat&1)return step;
+                    from=beat;
+                }
+            }else if(part!=3 && (beat || (bar&1)))within=(within+(part==2?2:1))&3;
+            return (step&~15u)+4*from+within;
+        }
+    }
     unsigned threshold=bono_cross_at(part,n);
     if((unsigned)shift<threshold)return step;
     static const uint8_t rotations[]={1,3,6,2};
@@ -211,6 +276,9 @@ static int bono_anchor_hit(unsigned k,unsigned source,unsigned step)
         return !(step% (1u<<speed)) && bono_sparse(amb_controls.groove_shift[k],bono_part(k),0,step) &&
                l->notes[bono_grid_slot(amb_controls.groove_shift[k],bono_part(k),0,step>>speed)&15];
     }
+    int shift=amb_controls.groove_shift[k];
+    if(!bono_sparse(shift,bono_part(k),42,step))return 0;
+    step=bono_grid_slot(shift,bono_part(k),42,step);
     if(!bono_conducted(k))return !(step% (1u<<amb_routed(k,ROUTE_SPEED,l->speed,0,3)));
     amb_participation_t parts[4];amb_participation(parts,step);
     return (amb_policy_events(&amb_layer_score(k)->policy,step,parts)>>k)&1u;
@@ -303,9 +371,10 @@ static void bono_tick(unsigned frames)
                 }
             }
             if(c->source!=source){memset(bono_heads[k],0,sizeof bono_heads[k]);memset(bono_offset[k],0,3);}
+            unsigned previous_bank=c->score.bank[0];
             bono_reader_open(&c->score,k,source,bar);
-            unsigned other=bono_phrase_bar(k,c->score.bank[0]*4+part+1,bar);
-            if(c->score.shift && other!=c->other_bar+1)bono_release(k);
+            unsigned other=bono_donor_bar(k,c->score.bank[0]*4+part+1,bar,shift);
+            if(c->score.shift && (other!=c->other_bar+1 || previous_bank!=c->score.bank[0]))bono_release(k);
             c->other_bar=other;c->source=source;c->bar=bar;c->source_bar=picked;
             memset(ambr.recent[k],0,16);
             if(changed && phase>1024)while(bono_reader_next(&c->score,phase-1,bar,&bank)>=0){}
@@ -336,6 +405,11 @@ static void bono_tick(unsigned frames)
             }
             if(code>=128){
                 unsigned slot=bono_events[idx].phase>>12;
+                if(shift>=16){
+                    /* Leave the kick and snare room under the borrowed backing. */
+                    if(part==1 || part==3)v=(v*7+4)/8;
+                    if(!part && bono_drum_lane(code&127)==1 && v>=65)v=clamp(v+9,1,127);
+                }
                 ambr.recent[k][slot]=note;ambr.recent_vel[k][slot]=v;
                 if(bar>=bono_lanes[lane].bars && !(amb_sound_locks()&(1u<<k)) && v<90){
                     unsigned h=amb_hash(amb.policy.seed+bar*31u+idx);

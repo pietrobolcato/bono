@@ -328,7 +328,7 @@ static void amb_fill_patch(amb_layer_t *l,unsigned key,unsigned k,unsigned role,
     }
     if(l->engine==ENGI_SINEFM){l->base[P_CHOR]=0;l->base[P_DRIFT]=127;}
     if(l->engine==ENGI_SOFTPULSE){l->base[P_DIST]=l->base[P_CHOR]=0;}
-    else if(role==4){l->base[P_E2]=r->color;l->base[P_E3]=38+patch*4;l->base[P_E7]=0;}
+    else if(role==4){for(unsigned i=0;i<8;i++)l->base[P_E0+i]=bono_kit_macro(patch,i);}
     l->lfo_dest=0;l->lfo_depth=0;
     if(l->engine==ENGI_AMB_SAMPLE){l->base[P_LN7]=100;l->base[P_LN6]=20;}
     if(role==0 && patch>=AMB_PAD_LOWER_CHOIR && patch<=AMB_PAD_UPPER_CHOIR){
@@ -2136,7 +2136,7 @@ static int amb_read_slot(unsigned slot)
             const amb_trem_t *trem=&c->trem[k];
             const amb_arp_t *a=&c->arp[k];
             if(c->swap[k]&~(BONO_KIT_FILL|BONO_SUB_TRIM))return -1;
-            if(c->groove_shift[k]<-2 || c->groove_shift[k]>15)return -1;
+            if(c->groove_shift[k]<-2)return -1;
             if(c->groove[k]>=NELEM(bono_patterns) || c->motion[k]>100 || (c->section[k]&~BONO_FOLLOW)>2)return -1;
             if(a->source>2 || a->order>=ARP_ORDERS || a->spread>2 || a->layer_time>1 || a->gate>10)return -1;
             for(unsigned i=0;i<sizeof a->latched;i++)if(a->latched[i]>127)return -1;

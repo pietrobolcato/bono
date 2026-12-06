@@ -17,7 +17,7 @@ static int bono_bed_patch(unsigned patch)
 /* Auditioned roles. A pad playing stabs and one holding a bed draw from
  * different lists. Entries are stable patch IDs, independent of browser order. */
 static const uint8_t bono_travel_pool[][12]={
-    {BONO_DUB_CHORD,BONO_TAPE_CHORD,BONO_WIRE_TINE,13,14,17,26,27,BONO_HOLLOW_ORGAN,255},
+    {BONO_DUB_CHORD,BONO_TAPE_CHORD,BONO_WIRE_TINE,13,14,17,15,16,26,27,BONO_HOLLOW_ORGAN,255},
     {0,1,3,4,5,7,10,12,2,255},                    /* drones */
     {15,16,17,18,19,20,12,0,4,8,255},             /* pitched keys and bells */
     {0,BONO_WOOD_SUB,BONO_DUB_FELT,14,BONO_SLOW_REESE,15,1,18,255},
@@ -29,6 +29,18 @@ static const uint8_t bono_travel_pool[][12]={
 };
 /* The kit's own lane synthesis, the organ drawbars and each oscillator table
  * use different units. Store these as the engine actually reads them. */
+static const int8_t bono_tuned_kits[][8]={{48,56,47,55,48,5,0,8},{75,72,83,39,80,11,2,9}};
+static int bono_kit_macro(unsigned patch,unsigned param)
+{
+    if(patch==BONO_CELLAR_KIT || patch==BONO_GHOST_KIT)return bono_tuned_kits[patch-BONO_CELLAR_KIT][param];
+    const amb_recipe_t *r=amb_recipe(4,patch);
+    if(r->engine==ENGI_DRUM){
+        if(param==2)return r->color;
+        if(param==3)return 38+patch*4;
+        if(param==7)return 0;
+    }
+    return ENGINES[r->engine]->presets[r->preset].e[param];
+}
 static void bono_voice_patch(amb_layer_t *l)
 {
     static const struct {
@@ -46,9 +58,6 @@ static void bono_voice_patch(amb_layer_t *l)
     };
     unsigned patch=l->patch;
     if(l->role==4 && patch>=BONO_CELLAR_KIT && patch<=BONO_GHOST_KIT){
-        static const uint8_t drum[][8]={{48,56,47,55,48,5,0,8},{75,72,83,39,80,11,2,9}};
-        const uint8_t *p=drum[patch-BONO_CELLAR_KIT];
-        for(unsigned i=0;i<8;i++)l->base[P_E0+i]=p[i];
         l->base[P_CHOR]=l->base[P_DIST]=0;
         l->base[P_LN3]=patch==BONO_CELLAR_KIT?75:92;
         l->base[P_LN4]=patch==BONO_CELLAR_KIT?62:77;

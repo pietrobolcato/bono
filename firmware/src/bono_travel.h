@@ -24,8 +24,8 @@ static void bono_new_sound(unsigned k)
 
 static int bono_shift(int value)
 {
-    /* A clockwise circuit visits each of the four phrase banks. */
-    return value<0?clamp(value,-2,0):value%16;
+    /* Preserve distant arrangements in the signed byte already stored per layer. */
+    return value<128?clamp(value,-2,127):16+(value-16)%112;
 }
 static unsigned bono_role_part(unsigned role)
 {return role==4?0:role==3?1:role==1 || role==5?3:2;}
@@ -83,10 +83,18 @@ static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned rol
         const amb_recipe_t *r=amb_recipe(role,patch);
         /* Introduce drawbars only when the player already chose that character. */
         if(r->engine==ENGI_WHEEL && home_engine!=ENGI_WHEEL)continue;
+        if(role==0 && r->engine==ENGI_AMB_A22 && home_engine!=ENGI_AMB_A22)continue;
         int cost=__builtin_abs(r->attack-origin->base[P_ATK])+
                  __builtin_abs(r->color+25-origin->base[P_FCUT])+
                  __builtin_abs(r->release-origin->base[P_REL])/2;
         if(r->engine!=home_engine)cost+=18;
+        if(role==4 && same_role){
+            /* Tone and drive carry more weight than decay and noise. */
+            cost=2*__builtin_abs(bono_kit_macro(patch,2)-origin->base[P_E2])
+                +__builtin_abs(bono_kit_macro(patch,3)-origin->base[P_E3])
+                +__builtin_abs(bono_kit_macro(patch,4)-origin->base[P_E4])
+                +2*__builtin_abs(bono_kit_macro(patch,7)-origin->base[P_E7]);
+        }
         /* This bass handoff has a measured level trim in bono_swap_voice. */
         if(same_role && role==3 && original==BONO_DUB_FELT && patch==BONO_ROUND_SUB)cost-=96;
         for(unsigned j=0;j<4;j++){
@@ -113,7 +121,12 @@ static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned rol
         slot=1+(slot-1+offset)%(count-2);
     }
     /* Sustained chord changes need more room than separate struck notes. */
-    if(role==0 && count>=4 && (slot==1 || slot==2))slot=3-slot;
+    if(role==0 && count>=4){
+        unsigned contrast=count>=6?count-1:1;
+        if(slot==1)slot=2;
+        else if(slot==2)slot=contrast;
+        else if(slot==contrast)slot=1;
+    }
     unsigned rank=slot/2+(slot%2)*((count+1)/2);
     return order[rank];
 }
@@ -127,7 +140,7 @@ static void bono_mix_sound(unsigned k,int stage)
     unsigned role=origin->role;
     unsigned original=role==6?origin->base[P_E0]:origin->patch;
     unsigned patch=original;
-    if(stage>=4 && role!=6 && !amb_acid(origin) && !(role==4 && original==0))
+    if(stage>=4 && role!=6 && !amb_acid(origin) && (role!=4 || original || bono_scope()==BONO_BOTH))
         patch=bono_fit_patch(k,origin,role,(unsigned)stage/4);
     unsigned current=role==6?l->base[P_E0]:l->patch;
     int change=current!=patch;
@@ -157,6 +170,10 @@ static void bono_mix_sound(unsigned k,int stage)
         l->base[P_TRANS]=origin->base[P_TRANS];l->base[P_PAN]=origin->base[P_PAN];
         l->base[P_VOICE]=origin->base[P_VOICE];
         l->base[P_DLY]=origin->base[P_DLY];l->base[P_REV]=origin->base[P_REV];
+        if(role==4 || role==3){
+            int cutoff=origin->base[P_FCUT];
+            l->base[P_FCUT]=clamp(voice.base[P_FCUT],cutoff-8,cutoff+8);
+        }
         if(role!=4){
             l->base[P_ATK]=clamp(voice.base[P_ATK],origin->base[P_ATK]-8,origin->base[P_ATK]+8);
             l->base[P_REL]=clamp(voice.base[P_REL],origin->base[P_REL]-20,origin->base[P_REL]+20);
@@ -202,6 +219,12 @@ static void bono_mix_boundary(int immediate)
         if(scope==BONO_SOUNDS || (scope==BONO_BOTH && pos<0))stage=bono_sound_stage(k,pos);
         else if(scope==BONO_BOTH && k+1==bono_mix.foreground)
             stage=4*(pos/8);
+        else if(scope==BONO_BOTH && pos>=16){
+            /* Hand the new rhythm to the kit first, then the bass, answers and bed. */
+            static const uint8_t entrance[]={18,21,26,36};
+            unsigned at=entrance[bono_part(k)];
+            if((unsigned)pos>=at)stage=4*(1+(pos-(int)at)/16);
+        }
         if(stage!=bono_mix.colour[k] && !(bono_mix.edited&(1u<<k)))bono_mix_sound(k,stage);
     }
     if(!travel.wanted && !bono_mix.position){

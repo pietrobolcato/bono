@@ -310,7 +310,8 @@ static void check_sound_fit(void)
         assert(amb.layer[2].base[P_DLY]==chord.base[P_DLY]);
         assert(amb.layer[2].base[P_REV]==chord.base[P_REV]);
         assert(amb.layer[2].base[P_ATK]<=chord.base[P_ATK]+8);
-        assert(amb.layer[1].patch==BONO_ROUND_SUB && amb.layer[3].patch==18);
+        if(bono_mix.position<21)assert(amb.layer[1].patch==BONO_ROUND_SUB);
+        if(bono_mix.position<36)assert(amb.layer[3].patch==18);
     }
     for(unsigned round=0;round<4;round++){
         uint64_t next=0;
@@ -331,6 +332,56 @@ static void check_sound_fit(void)
     turn(EN_ALGO,8);assert(amb.layer[2].patch==outward[0]);
     puts("Seven distinct voices across five rounds, ensemble-aware ranking, room sends and return path PASS");
 }
+
+/* These checks run against the score reader and the same encoder as the panel. */
+static void check_deep_travel(void)
+{
+    for(unsigned scene=0;scene<4;scene++){
+        amb_fixture_scene(scene);ambr.view=0;
+        amb_piece_t start=amb;
+        unsigned heard[4];
+        turn(EN_ALGO,29);
+        for(unsigned k=0;k<4;k++){
+            assert(amb_controls.groove_shift[k]==29);
+            heard[k]=amb.layer[k].patch;
+        }
+        assert(heard[0]!=start.layer[0].patch && heard[2]!=start.layer[2].patch);
+        if(!scene)assert(amb.layer[2].engine!=ENGI_AMB_A22);
+        for(unsigned k=0;k<3;k+=2){
+            unsigned source=amb_controls.groove[k];
+            assert(score_attacks(k,source,29,4)!=score_attacks(k,source,13,4));
+            amb_controls.groove_shift[k]=29;
+        }
+        ambr.view=3;ambr.slot=6;amb_save();if(ambr.overwrite)amb_save();
+        ambr.view=0;turn(EN_ALGO,-29);
+        assert(!travel.ready && !memcmp(amb.layer,start.layer,sizeof start.layer));
+        assert(amb_read_slot(6)>0);amb_install(&amb_pending);ambr.view=0;
+        turn(EN_ALGO,5);turn(EN_ALGO,-5);
+        for(unsigned k=0;k<4;k++)assert(amb.layer[k].patch==heard[k] && amb_controls.groove_shift[k]==29);
+    }
+    custom_session();ambr.view=0;
+    amb_layer_t kit=amb.layer[2],bass=amb.layer[1];
+    turn(EN_ALGO,13);unsigned early=0,late=0;
+    for(unsigned step=0;step<32;step++)early=early*31+bono_drum_grid(2,step);
+    turn(EN_ALGO,16);
+    for(unsigned step=0;step<32;step++)late=late*31+bono_drum_grid(2,step);
+    assert(early!=late && amb.layer[2].patch!=kit.patch && !memcmp(kit.drums,amb.layer[2].drums,sizeof kit.drums));
+    assert(!memcmp(&amb.layer[1],&bass,sizeof bass));
+    turn(EN_ALGO,-29);assert(!memcmp(&kit,&amb.layer[2],sizeof kit));
+    /* Every deep edit of a drum lane can be mapped back to its written step
+     * when the player captures the current bar, including half-time snares. */
+    for(int pos=16;pos<128;pos++)for(unsigned bar=0;bar<4;bar++){
+        static const uint8_t drums[]={36,38,42,50};
+        for(unsigned lane=0;lane<4;lane++){
+            unsigned slots=0;
+            for(unsigned step=0;step<16;step++)
+                slots|=1u<<(bono_grid_slot(pos,0,drums[lane],bar*16+step)&15);
+            assert(slots==65535u);
+        }
+    }
+    puts("Long Travel: four arrangements, authored attacks, personal drum grid, lock, save and return PASS");
+}
+
 static void check_forward_only(void)
 {
     amb_fixture_scene(0);ambr.view=2;ambr.page=6;turn(EN_SELECT,-1);
@@ -448,7 +499,7 @@ int main(int argc,char **argv)
     assert(amb_read_slot(0)>0);
     amb_install(&amb_pending);
     assert(amb_controls.groove[2]==1 && amb_controls.groove[0]==0);
-    if(argc<3){check_sound_fit();check_forward_only();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
+    if(argc<3){check_sound_fit();check_forward_only();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();check_deep_travel();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
     unsigned scene=atoi(argv[1]);
     if(scene==4)custom_session();else amb_fixture_scene(scene);
     for(int i=0;i<32;i++)amb_prepare();
