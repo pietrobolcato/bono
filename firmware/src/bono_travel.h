@@ -4,6 +4,12 @@
 static const char *const bono_scopes[]={"Both","Groove","Sounds"};
 static struct {
     int position;
+    /* One visiting voice at a time. The next offer can reprise its predecessor. */
+    amb_layer_t return_voice;
+    uint32_t role_step;
+    int return_colour;
+    uint8_t attacks[4],last_patch[8];
+    uint8_t guest,previous_layer,previous_role;
     int8_t home_groove[4];
     int colour[4];
     uint32_t arrival_end[4];
@@ -21,8 +27,16 @@ static void amb_journey_recentre(void)
 }
 
 static void bono_new_sound(unsigned k)
-{bono_mix.colour[k]=0;if(travel.ready)bono_mix.edited|=1u<<k;}
+{
+    if(bono_mix.guest==k+1)bono_mix.guest=0;
+    bono_mix.colour[k]=0;
+    if(travel.ready)bono_mix.edited|=1u<<k;
+}
 
+static void bono_end_visit(void)
+{
+    bono_mix.guest=bono_mix.previous_layer=0;
+}
 static int bono_shift(int value)
 {
     /* Preserve distant arrangements in the signed byte already stored per layer. */
@@ -100,7 +114,7 @@ static int bono_drum_body_delta(unsigned lane,unsigned original,unsigned next)
 }
 /* Rank when a sound is due, using the original voices so a return trip
  * retraces the same choices. All arithmetic is outside the sample loop. */
-static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned role,unsigned visit)
+static unsigned bono_ranked_patch(unsigned k,const amb_layer_t *origin,unsigned role,unsigned visit,int guest)
 {
     unsigned original=origin->patch;
     int same_role=role==origin->role;
@@ -124,6 +138,9 @@ static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned rol
         unsigned patch=pool[i];
         if(same_role && patch==original)continue;
         const amb_recipe_t *r=amb_recipe(role,patch);
+        /* Avoid sync leads on soft keys and stacked A22 voices on an
+         * outgoing polyphonic chord. Leave headroom for the old tail. */
+        if(guest && (role==7 || origin->role==0) && r->engine==ENGI_AMB_A22)continue;
         /* Introduce drawbars only when the player already chose that character. */
         if(role==3 && patch==18 && home_engine!=ENGI_AMB_A22)continue;
         if(role==3 && __builtin_abs(bono_bass_body(patch)-bono_bass_body(original))>20)continue;
@@ -206,7 +223,13 @@ static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned rol
             rank=1+(rank-1+route%(count-1))%(count-1);
         }
     }
+    if(guest && count>1 && bono_mix.last_patch[role]==order[rank]+1u)
+        rank=(rank+1)%count;
     return order[rank];
+}
+static unsigned bono_fit_patch(unsigned k,const amb_layer_t *origin,unsigned role,unsigned visit)
+{
+    return bono_ranked_patch(k,origin,role,visit,0);
 }
 /* Integrated levels (LUFS, rounded) from the same dyads or kit strikes
  * at equal fader settings. Leave unmeasured patches at a neutral offset. */
@@ -390,6 +413,8 @@ static void bono_mix_boundary(int immediate)
             unsigned at=entrance[bono_part(k)];
             if((unsigned)pos>=at)stage=4*(1+(pos-(int)at)/16);
         }
+        if(bono_mix.guest==k+1)continue;
+        if(!immediate && bono_mix.previous_layer==k+1 && ambr.step-bono_mix.role_step<64)continue;
         if(stage!=bono_mix.colour[k] && !(bono_mix.edited&(1u<<k)))bono_mix_sound(k,stage);
     }
     if(!travel.wanted && !bono_mix.position){
@@ -413,9 +438,112 @@ static void bono_mix_turn(int delta)
 static void bono_mix_scope(int delta)
 {
     ambr.loading=1;
+    bono_end_visit();
     unsigned scope=amb_wrap((int)bono_scope()+delta,NELEM(bono_scopes));
     amb_controls.walk[5]=(amb_controls.walk[5]&31u)|(scope<<5);
     travel.paused=0;
     if(!song.playing)bono_mix_boundary(1);
     ambr.loading=0;ambr.dirty=1;
+}
+/* The clock offers a change. A written pulse and its low end must survive
+ * even when the player has moved those parts to other layers. */
+static int bono_role_free(unsigned k)
+{
+    const amb_layer_t *l=&amb.layer[k];
+    return l->generated && l->mode!=AMB_ARP && l->mode!=AMB_CHANT &&
+           amb_controls.groove[k]!=BONO_GRID && l->role!=3 && l->role!=4 &&
+           l->role!=6 && !amb_acid(l) && bono_part(k)>=2;
+}
+
+static void amb_change_role(void)
+{
+    if(ambr.solo>=0 || calm.active || recall_bar)return;
+    if(bono_mix.previous_layer && ambr.step-bono_mix.role_step<64)return;
+    unsigned blocked=amb_travel_guard() | role_pending | ensemble_stop_mask;
+    unsigned attacks=0,roles=0,foundations=0;
+    for(unsigned k=0;k<4;k++){
+        const amb_layer_t *l=&amb.layer[k];
+        if(!l->level || l->base[P_MUTE] || (ensemble_stop_mask&(1u<<k))){
+            blocked|=1u<<k;
+            continue;
+        }
+        if(ambr.handoff[k] || ambr.fade_slot[k])return;
+        foundations+=l->role<2;
+        roles|=1u<<l->role;
+        attacks+=bono_mix.attacks[k];
+    }
+    unsigned dice=amb_hash(amb.policy.seed+lane_clock[1].serial);
+    unsigned seat=0,role=0;
+    int best=0;
+    if(bono_mix.guest){
+        seat=bono_mix.guest-1;
+        if(!bono_role_free(seat)){bono_end_visit();return;}
+        if(blocked&(1u<<seat))return;
+    }else{
+        int space=travel.wanted<bono_mix.position || travel.wanted<0;
+        for(unsigned k=0;k<4;k++){
+            if((blocked&(1u<<k)) || !bono_role_free(k))continue;
+            int bed=bono_part(k)==3;
+            unsigned current=amb.layer[k].role;
+            /* Sustained and struck parts can share a Pad but play different jobs. */
+            unsigned options=bed?3u:((1u<<0)|(1u<<2)|(1u<<7));
+            if(current<2 && !bed && foundations<2)continue;
+            options&=~(1u<<current);
+            for(unsigned r=0;r<8;r++){
+                if(!(options&(1u<<r)))continue;
+                int score=1+(int)(amb_hash(dice+17*k+r)%6);
+                if(bed==space)score+=4;
+                if(bono_mix.previous_layer==k+1)score-=4;
+                if(bono_mix.previous_role==r && bono_mix.previous_layer)score-=3;
+                if(roles&(1u<<r))score-=3;
+                if(r==7 && (attacks>13 || space || bono_mix.attacks[k]>3))score-=7;
+                if(r==2 && attacks>10)score+=3;
+                if(score>best){best=score;seat=k;role=r;}
+            }
+        }
+        if(!best)return;
+    }
+    amb_layer_t *l=&amb.layer[seat];
+    unsigned before=l->role;
+    /* Keep the player's mix, modulation and sequence on the layer. Only
+     * the oscillator, envelope and voicing visit, even with a long tail. */
+    amb_layer_t next;
+    if(bono_mix.guest){
+        bono_new_sound(seat);
+        next=bono_mix.return_voice;
+        bono_mix.colour[seat]=bono_mix.return_colour;
+    }else{
+        unsigned patch=bono_ranked_patch(seat,l,role,1+((dice>>8)&1u),1);
+        bono_mix.last_patch[role]=patch+1;
+        bono_mix.return_colour=bono_mix.colour[seat];
+        bono_mix.return_voice=*l;
+        next=*l;
+        amb_fill_patch(&next,amb.key,seat,role,patch);
+        next.base[P_PAN]=l->base[P_PAN];
+        next.base[P_TRANS]=l->base[P_TRANS];
+        next.base[P_DLY]=l->base[P_DLY];
+        next.base[P_REV]=l->base[P_REV];
+        next.base[P_VOICE]=l->base[P_VOICE];
+        if(bono_part(seat)==2){
+            int balance=bono_audition_level(before,l->patch)-bono_audition_level(role,patch);
+            next.base[P_LEVEL]=clamp(next.base[P_LEVEL]+clamp(balance,-10,6)-(role==7?9:4),0,127);
+            next.base[P_REL]=clamp(next.base[P_REL],25,62);
+            next.base[P_FCUT]=clamp(next.base[P_FCUT],24,clamp(l->base[P_FCUT],55,82));
+            if(next.engine==ENGI_SINEFM && next.base[P_E2]>24)
+                next.base[P_E2]=24+(next.base[P_E2]-24)/3;
+        }
+        bono_new_sound(seat);
+        bono_mix.guest=seat+1;
+        bono_mix.previous_role=role;
+    }
+    amb_sound_change(seat);
+    bono_swap_voice(seat,next.role,next.patch);
+    l->role=next.role;l->engine=next.engine;l->patch=next.patch;
+    memcpy(l->base,next.base,sizeof l->base);
+    if(!ambr.handoff[seat])amb_apply_patch(seat);
+    bono_mix.role_step=ambr.step;
+    bono_mix.previous_layer=seat+1;
+    bono_mix.arrival_end[seat]=ambr.step+8;
+    ambr.recent_valid[seat]=0;
+    amb_auto_event(AUTO_ROLE,seat,before,l->role);
 }

@@ -1,6 +1,32 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Each layer chooses its own phrase bank. No dispatch on the current preset. */
 #include "bono_scores.h"
+/* Expand the generated LZ4 block once before playback. The packer verifies
+ * all tokens, including overlapping runs, against the original score. */
+static unsigned bono_run_length(const uint8_t **src,unsigned length)
+{
+    if(length==15){
+        unsigned more;
+        do{more=*(*src)++;length+=more;}while(more==255);
+    }
+    return length;
+}
+static void bono_init_scores(void)
+{
+    const uint8_t *in=bono_packed_tokens;
+    uint8_t *out=bono_token;
+    while(in<bono_packed_tokens+sizeof bono_packed_tokens){
+        unsigned command=*in++;
+        unsigned literals=bono_run_length(&in,command>>4);
+        while(literals--)*out++=*in++;
+        if(in==bono_packed_tokens+sizeof bono_packed_tokens)break;
+        unsigned distance=in[0]+256u*in[1];
+        in+=2;
+        unsigned repeat=4+bono_run_length(&in,command&15);
+        const uint8_t *match=out-distance;
+        while(repeat--)*out++=*match++;
+    }
+}
 /* Merge attacks from two neighbouring phrase banks, retaining the timing and
  * automation of the home part. Indices address immutable flash data. */
 struct bono_bar_reader {
@@ -438,6 +464,14 @@ static void bono_tick(unsigned frames)
     unsigned advance=frames*(unsigned)amb.global[G_BPM];
     if(bono_time.boundary){
         bono_time.boundary=0;
+        /* Snapshot the finished phrase before the score readers clear it. */
+        if(amb_lane_value(1,0)){
+            for(unsigned k=0;k<4;k++){
+                unsigned n=0;
+                if(ambr.recent_valid[k])for(unsigned i=0;i<16;i++)n+=ambr.recent[k][i]!=0;
+                bono_mix.attacks[k]=n;
+            }
+        }
         if(!amb_pending_ready && !travel.paused)bono_mix_boundary(0);
     }
     unsigned time=bono_time.phase;

@@ -12,6 +12,10 @@ Bono is a four-layer dub, ambient techno and breaks instrument derived from Tono
 
 Silt Return, Switchyard and Night Relay run for 24 bars before the first handoff. Slip Cut runs for 36. Its Cut break groove plays an original stereo Dust Steps recording in slices with short overlaps and pitch changes. Choose another kit and the same rhythm triggers that kit’s drum voices. The long factory event lists retain their substep timing and chord voicings. A captured manual bar has the resolution of the step editor and one written pitch per melodic step.
 
+## Visiting voices
+
+**GLO → Travel → EDIT → Layer types** lets another instrument play an existing part. Set Auto on and Evolve to Both. Turn SELECT two clicks from Movement. Turn K1 on, choose Bars on K2 and set K3 and K4 to 8 for a first listen. Follow uses the Movement clock. A visit can start on an eligible downbeat and the old voice can return on the next one. Leave at least four bars between changes. You can hear the original rhythm under a new sound. The lane leaves drums, bass, manual patterns, samples and locked parts in place. Use a sound change by hand to cancel the return. Switching the lane off keeps the voice you hear.
+
 ## Bono sound bank
 
 On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to apply. Drums opens with Cellar Kit, Ghost Kit, Dust Steps and Sparse Ticks. Dust Steps plays the stereo recording when paired with the Cut break groove. Bass opens with Round Sub, Wood Sub and Slow Reese. Dub Felt and A22 Analog Acid follow them. Lead opens with Amber Glide, Acid Ribbon, Aether Chiff and Muted Cornet. A22 Analog Acid starts dry. Acid Ribbon has a resonant Analog lead, glide and delay. In Pad, Muted Relay, Hollow Organ, Tape Chord and Wire Tine are short chord voices. Linen Pad and Lowpass Strings follow as sustained beds. Older sounds are still available further along the dial.

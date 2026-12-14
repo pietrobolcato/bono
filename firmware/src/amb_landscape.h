@@ -77,8 +77,10 @@ static void amb_reset_lanes(void)
 {
     lane_clock[0].armed=lane_clock[1].armed=role_pending=pattern_pending=0;
 }
+static void bono_end_visit(void);
 static void amb_stop_automatic_changes(void)
 {
+    bono_end_visit();
     amb_reset_lanes();
     amb_paused_rhythm_bar=ambr.step/16;
     if(amb_notices.travel){
@@ -105,6 +107,7 @@ static void amb_lane_adjust(unsigned lane,unsigned knob,int delta)
     uint8_t *cfg=&amb_controls.lanes[3*lane];
     ambr.loading=1;
     if(!knob){
+        if(lane && !v)bono_end_visit();
         cfg[0]=unit+1;
         unsigned flag=4u<<lane;
         amb_controls.walk[5]=(amb_controls.walk[5]&~(flag|(lane?0u:16u)))|(v?flag:0)|(v==2?16u:0);
@@ -272,21 +275,7 @@ static int amb_role_proposal(unsigned k,unsigned dice,uint8_t *role,uint8_t *pat
     }
     return 0;
 }
-static void amb_change_role(void)
-{
-    unsigned serial=lane_clock[1].serial,dice=amb_hash(amb.policy.seed+serial);
-    if(ambr.solo>=0)return;
-    for(unsigned i=0;i<4;i++){
-        unsigned k=(serial+i)&3;
-        amb_layer_t *l=&amb.layer[k];
-        if(((amb_travel_guard()|role_pending)&(1u<<k)) || l->base[P_MUTE] || ambr.handoff[k] || ambr.fade_slot[k] ||
-           (l->role==6 && l->base[P_E0]==AMB_MIC_SOURCE))continue;
-        uint8_t role,patch;
-        if(amb_role_proposal(k,dice,&role,&patch)){
-            unsigned before=l->role;amb_replace_role(k,role,patch);amb_auto_event(AUTO_ROLE,k,before,role);return;
-        }
-    }
-}
+static void amb_change_role(void);
 static void amb_pattern_tick(void)
 {
     pattern_pending=0;

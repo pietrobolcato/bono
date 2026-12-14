@@ -829,8 +829,10 @@ static void amb_factory(unsigned scene)
     amb_stage_factory(scene);amb_start_factory(scene);
 }
 static void amb_scan_slots(void);
+static void bono_init_scores(void);
 static void amb_init(void)
 {
+    bono_init_scores();
     tono_a22_init();
 #if defined(USB_DUPLEX) && FELUCCA_UAC
     usb_duplex_switch(1);
@@ -3718,7 +3720,7 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
                     if(!lane)str_cpy(label,"CHANGE",16);
                     str_cpy(value,!mode?"Off":lane?"On":mode==1?"Rotate":"Preset",24);
                 }
-                else if(knob==1)str_cpy(value,unit==LANE_FOLLOW?"Follow Travel":amb_walk_clocks[unit],24);
+                else if(knob==1)str_cpy(value,unit==LANE_FOLLOW?"Follow":amb_walk_clocks[unit],24);
                 else if(unit==LANE_FOLLOW)str_cpy(value,"-",24);
                 else fmt_int(value,amb_lane_value(lane,knob));
                 return 0;
@@ -4707,6 +4709,9 @@ static void amb_draw(void)
                     amb_text(12,98,"Each tick advances one setting.",ADIM,40);
                     amb_text(12,111,"Rhythm, then Phrase, then Interplay.",ADIM,40);
                 }else amb_text(12,100,mode?"Pick a different Generate preset":"Keep current generator settings.",ADIM,40);
+            }else if(timing && timing_tab==2){
+                amb_text(12,98,"Keep drums, bass and grids.",ADIM,40);
+                amb_text(12,111,"A voice visits, then returns.",ADIM,40);
             }else if(!timing){
                 const char *const *hint=hints[amb_journey_style()];
                 amb_text(12,98,hint[0],ADIM,40);
@@ -4716,8 +4721,11 @@ static void amb_draw(void)
                 amb_walk_value(1)==amb_walk_value(2)?"Auto / fixed interval":"Auto / random interval";
             if(timing && timing_tab){
                 unsigned lane=timing_tab-1;
-                status=amb_lane_value(lane,1)==LANE_FOLLOW?"Follows Auto Travel":
-                    timing_tab==1?(amb_lane_value(0,0)==2?"Random generator preset":"Rotate rhythm, phrase, interplay"):"Change one layer type";
+                status=lane && bono_scope()!=BONO_BOTH?"Set Evolve to Both":
+                    lane && !amb_walk_value(0)?"Auto off / manual turns":
+                    lane && !amb_lane_value(1,0)?"Layer types off":
+                    amb_lane_value(lane,1)==LANE_FOLLOW?"Follows Auto Travel":
+                    timing_tab==1?(amb_lane_value(0,0)==2?"Random generator preset":"Rotate rhythm, phrase, interplay"):bono_mix.guest?"Next / return voice":"Next / visiting voice";
             }
             if(!timing){
                 amb_text(12,129,"PRESETS   EVOLVE",ADIM,18);

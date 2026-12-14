@@ -519,6 +519,93 @@ static void check_live_swaps(void)
     puts("Bass handoff, fourth-bar fill, kit replacement and old-song recall PASS");
 }
 
+static void check_role_travel(void)
+{
+    for(unsigned scene=0;scene<AMB_SCENE_COUNT;scene++){
+        if(scene==4)continue;
+        amb_fixture_scene(scene);
+        ambr.view=0;
+        unsigned changes=0,returns=0;
+        for(unsigned bar=0;bar<128;bar++){
+            ambr.step=bar*16;
+            lane_clock[1].serial++;
+            unsigned before[4];
+            for(unsigned k=0;k<4;k++)before[k]=amb.layer[k].role;
+            amb_change_role();
+            unsigned events=0;
+            for(unsigned k=0;k<4;k++){
+                const amb_layer_t *base=&amb_reset_piece.layer[k];
+                const amb_layer_t *live=&amb.layer[k];
+                if(!base->generated || amb_controls.groove[k]==BONO_GRID || base->role==3 || base->role==4){
+                    assert(live->role==base->role && live->patch==base->patch);
+                    assert(live->generated==base->generated);
+                }
+                if(live->role!=before[k]){
+                    events++;
+                    returns+=live->role==base->role;
+                }
+                ambr.handoff[k]=ambr.fade_slot[k]=0;
+            }
+            assert(events<=1 && amb_valid(&amb));
+            changes+=events;
+        }
+        assert(changes>=2 && changes<=32 && returns);
+    }
+    amb_fixture_scene(0);
+    ensemble_stop_mask=12;
+    for(unsigned i=1;i<=12;i++){
+        ambr.step=i*64;
+        lane_clock[1].serial++;
+        amb_change_role();
+        for(unsigned k=0;k<4;k++)assert(amb.layer[k].role==amb_reset_piece.layer[k].role);
+    }
+    ensemble_stop_mask=0;
+
+    /* A guest borrows a phrase, never the player's controls. Only allow
+     * the third voice to change so it can be edited during the visit. */
+    amb_fixture_scene(0);
+    ambr.view=0;
+    amb_lane_adjust(1,0,1);
+    amb.layer[3].reserved=0xab;
+    amb.layer_eq[2][0]=7;
+    amb.grain[2][0]=12;
+    amb_layer_t saved=amb.layer[2];
+    ambr.step=64;
+    amb_change_role();
+    assert(bono_mix.guest==3 && amb.layer[2].role!=saved.role);
+    assert(amb.layer_eq[2][0]==7 && amb.grain[2][0]==12);
+    amb.layer[2].level=42;
+    amb.layer[2].density=49;
+    ambr.step=112;
+    amb_change_role();
+    assert(bono_mix.guest==3);
+    ambr.step=128;
+    amb.layer[3].reserved=0xaf;
+    amb_change_role();
+    assert(bono_mix.guest==3);
+    amb.layer[3].reserved=0xab;
+    amb_change_role();
+    assert(!bono_mix.guest && amb.layer[2].role==saved.role && amb.layer[2].patch==saved.patch);
+    assert(amb.layer[2].level==42 && amb.layer[2].density==49);
+    assert(amb.layer_eq[2][0]==7 && amb.grain[2][0]==12);
+    ambr.step=192;
+    amb_change_role();
+    assert(bono_mix.guest==3);
+    amb_lane_adjust(1,0,-1);
+    assert(!bono_mix.guest);
+    amb_fixture_scene(0);
+    ambr.view=0;
+    amb.layer[3].reserved=0xab;
+    amb.layer[2].generated=0;
+    amb_change_role();
+    assert(!bono_mix.guest);
+    amb.layer[2].generated=1;
+    amb.layer[2].mode=AMB_ARP;
+    amb_change_role();
+    assert(!bono_mix.guest);
+    puts("Layer types: rhythm anchors, return, clocks, mix, edits and locks PASS");
+}
+
 int main(int argc,char **argv)
 {
     memset(amb_nor,255,sizeof amb_nor);
@@ -546,7 +633,7 @@ int main(int argc,char **argv)
     assert(amb_read_slot(0)>0);
     amb_install(&amb_pending);
     assert(amb_controls.groove[2]==1 && amb_controls.groove[0]==0);
-    if(argc<3){check_travel_handoff();check_sound_fit();check_forward_only();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();check_deep_travel();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
+    if(argc<3){check_role_travel();check_travel_handoff();check_sound_fit();check_forward_only();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();check_deep_travel();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
     unsigned scene=atoi(argv[1]);
     if(scene==4)custom_session();else amb_fixture_scene(scene);
     for(int i=0;i<32;i++)amb_prepare();

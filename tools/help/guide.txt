@@ -58,7 +58,7 @@ IN and OUT show peaks before and after limiting. GR shows gain reduction on both
 [timing]
 Set the unit and shortest and longest wait between moves. Equal limits give a regular pulse. Reach limits each new destination.
 Rotate generator families or choose a whole preset. Follow Travel shares its deadline; a separate clock uses the two limits.
-Replace one eligible layer at a time. Follow Travel shares its deadline; a separate clock uses the two limits.
+Auto + Both. One voice visits for at least 4 bars, then returns when free. Drums, bass, grids and locks stay put.
 A toast names the calm recipe. Another marks the return. Turn a Generate knob during the break to keep your edit and start a new gap.
 [calm_knobs]
 Choose Off, Bars, Minutes or Hours. Travel Auto must be on. All five calm recipes are also available on Generate.
@@ -485,9 +485,9 @@ Set the longest wait before another move.
 [farthest_destination]
 Limit the distance to a new destination.
 [enable_this_lane]
-Off pauses this lane. On allows layer evolution. For generators, Rotate changes families and Preset recalls a whole recipe.
+Off keeps the current sound. On lets one part take a new voice. For patterns choose Rotate or Preset.
 [follow_journey_or_set_interval]
-Follow Travel fires with a travel move. Bars track tempo. Seconds, minutes and hours use elapsed time between MIN and MAX.
+Follow Travel offers a change on each move. Bars track tempo. Seconds, minutes and hours use elapsed time.
 [shortest_interval]
 Set the shortest wait on this lane's clock.
 [longest_interval]

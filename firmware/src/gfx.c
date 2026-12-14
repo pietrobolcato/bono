@@ -337,12 +337,20 @@ static void cv_blit_from(uint32_t x, uint32_t y, uint32_t r0)
  * of them a window. A frame drawn in full (dc_frame(1): ui.force, a page change, a wake, a blit outside the cells) sends
  * them all. Exact by construction: a cell goes out when any of its pixels changed (a 32-bit hash: a change missed about once
  * in 4e9 changed cells, until that cell changes again) */
+/* The Bono score bank shares the pool with the panel cache. Keep 32-bit
+ * hashes, using 20 columns and up to 31 rows across the two canvas strips. */
+#if AMBPLUS && !defined(DC_CW)
+#define DC_CW 12u
+#define DC_CH 8u
+#define DC_MAX 640u
+#else
 #ifndef DC_CW
 #define DC_CW 8u                        /* a cell: 8 x 4 (8 x 8 sent ~15 % more, 4 x 4 wants twice the hashes) */
 #define DC_CH 4u
 #endif
 #define DC_MAX 1920u                    /* cells: HUD's HOME has 1878 (header 180, tabs 150, the panel 1140, the knobs 4 x 72,
                                          * the footer 120): 7.5 kB of the pool */
+#endif
 #define DC_STRIPS 10u
 static uint32_t dc_hash[DC_MAX] __attribute__((section(".pool")));
 static struct { int16_t x, y, w, h; uint16_t base, n; } dc_st[DC_STRIPS] __attribute__((section(".pool")));
