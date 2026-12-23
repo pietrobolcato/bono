@@ -1,6 +1,6 @@
 # Bono
 
-Bono is free, open-source firmware for the M-VAVE FM-1. It turns the synth into a four-layer instrument for ambient techno, dub and breaks. Write a kick and snare, lock the sub, and turn ALGORITHM to hear the parts around them change. Timed Auto Travel can keep the piece moving while you play another instrument.
+Bono is free, open-source firmware for the M-VAVE FM-1. It turns the synth into a four-layer instrument for ambient techno, dub and breaks. Write a kick and snare, lock the sub, and turn ALGORITHM to hear the parts around them change. Flow can carry a set while you play another instrument.
 
 ## First listen
 
@@ -14,14 +14,24 @@ Press PLAY for Silt Return. From HOME, turn PRESETS, press REC to recall a song,
 | Slip Cut | A rearranged four-bar stereo break. |
 | Counterweight | A hand-written beat on the third layer. The second-layer sub is locked while the two higher voices travel. |
 | Ghost Siding | Sparse ticks and a written Wood Sub phrase. Its starting layers already carry +13 of Travel. |
+| Glass Buoy | Hollow percussion, a round sub and clipped dub chords at 128 BPM. |
+| Sluice | A faster broken pulse, a twin sub and gated chords at 135 BPM. |
 
-After power-on, the first recall of each song plays the audition seed. A second recall can vary the journey. Blank Session gives you four empty grids. In every song, each layer can follow the Conductor, borrow a scored part or play a pattern you write. HOME’s ALGORITHM knob and timed Auto Travel use the same musical rules. Open several changes of distance to hear a new beat and a new set of sounds arrive in stages. [Playing guide](BONO.md)
+After power-on, the first recall of each song plays the audition seed. A second recall can vary the journey. Blank Session gives you four empty grids. In every song, each layer can follow the Conductor, borrow a scored part or play a pattern you write. [Playing guide](BONO.md)
+
+## Follow a set or steer it
+
+On HOME, turn ALGORITHM to mix the arrangement by hand. Tap GLO for Flow. The star marks the current pulse and energy. The gold line shows the next four moves. Turn SELECT to browse the route and press REC to jump on the next downbeat.
+
+Hold HOME and turn ALGORITHM with Master selected to open Explore. K1 aims between broken and even beats. K2 sets the energy. Press REC to go or HOME to cancel. The automatic route can carry on from your new direction.
+
+To hear Glass Buoy grow beyond its 96-bar opening, leave Motion at 45 and Auto on. With Endless, Both and bar timing, Auto FX can give a part a short rest or filter it while the other parts play on. Use GLO → EDIT → Handoffs to switch Auto FX off.
 
 ## Download
 
 The release includes the FM-1 update package, corresponding source, licence notices, checksums and an emulator for Apple Silicon Macs. Unzip the desktop package and run `bash launch.sh` inside it. [Latest release](https://github.com/pietrobolcato/bono/releases/latest)
 
-For hardware, make and verify a whole-flash backup and establish a recovery route for your particular FM-1 before installing custom firmware. With the stock bootloader, recovery from firmware that cannot start can require a USB_KEY dongle. Hardware testing of this first Bono release is pending. [Recovery notes](ambplus/handoff/SAFE_FLASH_GATES.md)
+For hardware, make and verify a whole-flash backup and establish a recovery route for your particular FM-1 before installing custom firmware. With the stock bootloader, recovery from firmware that cannot start can require a USB_KEY dongle. Physical testing of 0.2-opt is pending. [Recovery notes](ambplus/handoff/SAFE_FLASH_GATES.md)
 
 ## Source
 
