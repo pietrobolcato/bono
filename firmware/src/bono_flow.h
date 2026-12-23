@@ -57,6 +57,7 @@ static unsigned flow_opening(void);
 static void flow_reset(void)
 {
     memset(&flow,0,sizeof flow);
+    memset(&space,0,sizeof space);
     flow.now.span=FLOW_FIRST_SPAN;
     flow.opening=flow_opening();
     flow.echo=4;

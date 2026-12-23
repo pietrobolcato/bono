@@ -74,6 +74,7 @@ static void bono_release(unsigned k)
 static void bono_reset(void)
 {
     for(unsigned k=0;k<4;k++)bono_release(k);
+    memset(&space,0,sizeof space);
     memset(bono_heads,0,sizeof bono_heads);
     memset(bono_cursor,0,sizeof bono_cursor);memset(&bono_time,0,sizeof bono_time);
     bono_time.boundary=1;memset(bono_offset,0,sizeof bono_offset);
@@ -501,10 +502,17 @@ static unsigned bono_bar_fraction(unsigned time)
     unsigned rem=(time<<8)-hi*period;
     return (hi<<8)+((rem<<8)/period);
 }
+#include "bono_space.h"
 static void bono_tick(unsigned frames)
 {
     const unsigned period=FS*240u;
     unsigned advance=frames*(unsigned)amb.global[G_BPM];
+    unsigned time=bono_time.phase;
+    unsigned straight=bono_bar_fraction(time);
+    /* Read the outgoing mix before Flow starts a new handoff. The temporary
+     * in-block ownership change must not cancel the rest of a sweep. */
+    if(bono_time.boundary)space_boundary();
+    if(space.mode)space_shape(straight);
     if(bono_time.boundary){
         bono_time.boundary=0;
         /* Snapshot the finished phrase before the score readers clear it. */
@@ -520,8 +528,6 @@ static void bono_tick(unsigned frames)
             flow_boundary();
         }
     }
-    unsigned time=bono_time.phase;
-    unsigned straight=bono_bar_fraction(time);
     for(unsigned k=0;k<4;k++){
         struct bono_cursor *c=&bono_cursor[k];
         unsigned source=bono_source(k);

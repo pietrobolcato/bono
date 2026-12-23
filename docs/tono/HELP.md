@@ -23,6 +23,14 @@ Press **GLO** for the map. Left is broken and right is even. Higher points ask f
 - **EDIT** opens Timing. Turn SELECT to move between **Movement** and **Handoffs**. Movement sets the unit, minimum, maximum and Change. Choose 1–512 bars or 1–120 seconds, minutes or hours. Equal limits set a fixed interval. Changes land on bar boundaries. Handoffs sets the tail, Crossfade or Release, whether Flow may vary My grid, and Auto FX. Auto FX moves echo, room send and filter on the upper parts. In Endless it can also change how long those sounds ring and how much the filter moves. Switching it off eases back to the underlying settings. Press EDIT to close, or SEL to go to Drift.
 - **HOME + EDIT** opens the current help. SELECT visits each assigned knob. HOME closes help.
 
+### Leave Space
+
+On **Flow**, use **Endless**, **Both** and **Auto On** with timing in bars. In **EDIT → Handoffs**, K4 **Auto FX** turns the mix moves on or off along with the usual echo and filter motion.
+
+After the first 15 moves Bono can make room around a change. It may soften the kit or a chord, thin the low end before a lift, leave the drums out for one bar, let the hook rest for two bars or bring the bass back a bar late. The notes keep running underneath. Echo and reverb tails continue.
+
+Bono listens to the balance and the attacks of the parts before choosing. It can pass on a change entirely. Moves are at least 96 bars apart and skip the last two choices. Locks, Manual, My grid, Body, Break and Follow protect a part. A save keeps the instruments and levels you set. A temporary fade stays out of the save.
+
 On HOME, turn PRESETS to a factory song and press REC to recall it. Counterweight keeps its sub locked. Ghost Siding opens with the +13 groove offsets from the saved performance.
 
 ## Bono groove controls

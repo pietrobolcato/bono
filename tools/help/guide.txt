@@ -57,7 +57,7 @@ Colour the full mix with filter and saturation. Delay colour and modulation shap
 IN and OUT show peaks before and after limiting. GR shows gain reduction on both channels. Deeper dips mean more reduction.
 [timing]
 Choose the shortest and longest wait after the opening. Equal values give a fixed wait. Change sets how far the mix can go. SELECT opens Handoffs.
-Choose how sounds meet, whether Flow varies My grid and whether the echo and filter follow energy. SELECT returns to Movement. EDIT closes Timing.
+Set tails, handoffs and My grid. Auto FX can also thin a part or let it rest in Endless. SELECT returns to Movement. EDIT closes Timing.
 [modal]
 Choose HANDOFF and LENGTH. REC queues the next bar. Try Solar A to Solar B by layer over 8 bars. Gradual recalls change harmony midway. HOME cancels before the start.
 Save a snapshot of the current song in a user slot. During play the snapshot writes when playback stops.
@@ -484,11 +484,11 @@ Crossfade blends voices. Release lets the tail ring.
 [shortest_interval]
 Keep protects My grid. Evolve varies the pattern without rewriting the steps. Manual parts stay yours.
 [longest_interval]
-On moves echo and filter. Endless adds motion and release. Off keeps your settings.
+On moves echo and filter. With Endless, Both and Auto in bars, a part can fade out and return. Off keeps your settings.
 [bounded_or_endless_travel]
 Choose 16 to 32, 8 to 16, 4 to 8 or 2 to 4 bars after the opening. EDIT sets a custom interval.
 [sound_replacement_time]
-Subtle shapes the mix. Gentle adds sounds. Wide trades grooves. Endless also trades kits and bass.
+Subtle shapes the mix. Gentle adds sounds. Wide trades grooves. Endless trades kits and bass. Auto FX can give a part a rest.
 [release_or_crossfade]
 Higher brings back more phrases. Endless can recall the sound too. Zero skips returns.
 [move_while_playing]

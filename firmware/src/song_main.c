@@ -364,6 +364,9 @@ static int song_open(uint32_t n) { return song_switch(n, 0); }     /* (SAVE > PR
 static void song_poll(void)
 {
     uint32_t k;
+#if !AMBPLUS
+    /* Only the JIANT arranger can arm a chain or record section rows.
+     * Bono plays its four lanes directly. Keep the shared index sync below. */
     if (chain.applied) {
         chain.applied = 0;
         for (k = 0; k < NTRK; k++)
@@ -411,6 +414,7 @@ static void song_poll(void)
             ui_message("SONG END");
         }
     }
+#endif
     if (memcmp(&chain_config, &song_idx.rows[song_cur], sizeof chain_config)) {   /* the rows changed */
         song_idx.rows[song_cur] = chain_config;
         song_idx_dirty = 1;

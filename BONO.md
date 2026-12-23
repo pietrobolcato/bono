@@ -38,6 +38,14 @@ Press **GLO** for the map. Left is broken and right is even. Higher points ask f
 - **EDIT** opens Timing. Turn SELECT to move between **Movement** and **Handoffs**. Movement sets the unit, minimum, maximum and Change. Choose 1–512 bars or 1–120 seconds, minutes or hours. Equal limits set a fixed interval. Changes land on bar boundaries. Handoffs sets the tail, Crossfade or Release, whether Flow may vary My grid, and Auto FX. Auto FX moves echo, room send and filter on the upper parts. In Endless it can also change how long those sounds ring and how much the filter moves. Switching it off eases back to the underlying settings. Press EDIT to close, or SEL to go to Drift.
 - **HOME + EDIT** opens the current help. SELECT visits each assigned knob. HOME closes help.
 
+### Leave Space
+
+On **Flow**, use **Endless**, **Both** and **Auto On** with timing in bars. In **EDIT → Handoffs**, K4 **Auto FX** turns the mix moves on or off along with the usual echo and filter motion.
+
+After the first 15 moves Bono can make room around a change. It may soften the kit or a chord, thin the low end before a lift, leave the drums out for one bar, let the hook rest for two bars or bring the bass back a bar late. The notes keep running underneath. Echo and reverb tails continue.
+
+Bono listens to the balance and the attacks of the parts before choosing. It can pass on a change entirely. Moves are at least 96 bars apart and skip the last two choices. Locks, Manual, My grid, Body, Break and Follow protect a part. A save keeps the instruments and levels you set. A temporary fade stays out of the save.
+
 ### How the band moves
 
 A build, a crest, space and a landing share one clock. At the normal pace a change of groove can introduce hats over the previous kick, move the bass on the following bar and bring in the reply on the third bar. Fast can combine the last two. A deliberate cut can bring the parts in together. Six scored families share the same rules. Written automation, swing, break slices and note lengths still belong to each source.

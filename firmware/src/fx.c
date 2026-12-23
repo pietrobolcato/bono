@@ -2537,10 +2537,19 @@ static uint32_t mc_cost(const track_t *t)               /* a part's share of the
 #define MC_VW 1u
 #endif
 static uint32_t mc_tk[NTRK], mc_fx_tk;                  /* (and the buses': fx_run) */
+#if AMBPLUS
+#include "bono_space_mix.h"
+#endif
 static inline __attribute__((always_inline)) void mix_part_t(track_t *t, uint32_t n)   /* mix_part, timed */
 {
     uint32_t t0 = MC_TICKS(), i = (uint32_t)(t - trk) % NTRK, d;
+#if AMBPLUS
+    space_bus(i,n,0);
+#endif
     mix_part(t, n);
+#if AMBPLUS
+    space_bus(i,n,1);
+#endif
     d = MC_TICKS() - t0;
     prf_blk[PRF_T1 + i] = d;                             /* (0.9.14) PROFILE */
     mc_tk[i] = d > mc_tk[i] ? mc_tk[i] + ((d - mc_tk[i]) >> 1) : mc_tk[i] - ((mc_tk[i] - d) >> 3);   /* (up fast) */
