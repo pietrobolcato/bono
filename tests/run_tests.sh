@@ -194,6 +194,11 @@ EOF
     $CC -DT_CDC="$t_cdc" -DT_UAC="$t_uac" -DT_LAYOUT="$t_lay" -DT_ON="$t_on" -DT_48K="$t_48" -o "$OUT/usb_desc_test" \
         tests/usb_desc_test.c
     run "USB descriptors: CDC $t_cdc (presented $t_on), UAC $t_uac (48 kHz $t_48), layout $t_lay" "$OUT/usb_desc_test"
+    if [ -f build/gen/tono_fir.h ]; then
+        $CC -DAMBPLUS=1 -Ibuild/gen -DT_CDC="$t_cdc" -DT_UAC="$t_uac" -DT_LAYOUT="$t_lay" -DT_ON="$t_on" -DT_48K="$t_48" -o "$OUT/usb_desc_test" \
+            tests/usb_desc_test.c
+        run "BONO USB descriptors: CDC $t_cdc (presented $t_on), UAC $t_uac (48 kHz $t_48), layout $t_lay" "$OUT/usb_desc_test"
+    fi
 done
 
 [ -f build/felucca.fwsc ] || { echo "run ./build.sh first"; exit 1; }

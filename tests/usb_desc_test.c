@@ -124,6 +124,22 @@ int main(void)
     else
         check(T_LAYOUT == 2 ? "bcdUSB 2.00, class 00 00 01" : "bcdUSB 2.00, class 00 00 00",
               le16(dev + 2) == 0x0200 && !dev[4] && !dev[5] && dev[6] == (T_LAYOUT == 2));
+#if AMBPLUS
+    check("BONO USB VID/PID and fresh name index",
+          le16(dev + 8) == 0x1209 && le16(dev + 10) == 1 && dev[14] == 1 &&
+          dev[15] == 6 && dev[16] == 0 && dev[17] == 1);
+    {
+        static const uint8_t bono[] = {10, 3, 'B', 0, 'O', 0, 'N', 0, 'O', 0};
+        const uint8_t *s;
+        uint16_t sl;
+        check("string 0: US English", get_desc(0x0300, &s, &sl) && sl == 4 && s[2] == 0x09 && s[3] == 0x04);
+        for (int i = 14; i <= 15; ++i)
+            check(i == 14 ? "manufacturer BONO" : "product BONO",
+                  get_desc(0x0300 | dev[i], &s, &sl) && sl == sizeof bono && !memcmp(s, bono, sl));
+        for (int i = 2; i <= 5; ++i)
+            check("old names absent", !get_desc(0x0300 | i, &s, &sl));
+    }
+#else
     check("VID 1209 PID 0001, strings 1 4 (iProduct off Felucca's index 2), one configuration",
           le16(dev + 8) == 0x1209 && le16(dev + 10) == 1 && dev[14] == 1 && dev[15] == 4 && dev[17] == 1);
     {   /* (0.9.12) the names a host reads: manufacturer "Juan Jiant", product "JIANT" (UTF-16LE), nothing at index 2
@@ -138,6 +154,7 @@ int main(void)
         check("strings 2 (the old product) and 3: none", !get_desc(0x0302, &s, &sl) && !get_desc(0x0303, &s, &sl));
         check("no serial number (iSerial 0)", dev[16] == 0);
     }
+#endif
     snprintf(name, sizeof name, "bcdDevice 3.%02X", 0x10 * (T_UAC + AUDIO_48K) + (CDC_SHOWN ? 1 + 2 * T_LAYOUT : 0));
     check(name, le16(dev + 12) == 0x300u + 0x10 * (T_UAC + AUDIO_48K) + (CDC_SHOWN ? 1 + 2 * T_LAYOUT : 0));
 

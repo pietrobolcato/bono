@@ -419,7 +419,7 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         break;
     }
     case ED_INFO:
-        ed_str(AMBPLUS ? "TONO " FELUCCA_VERSION : "JIANT " FELUCCA_VERSION, 24);   /* (0.7.0: was "FELUCCA v..": the web tools take both) */
+        ed_str(AMBPLUS ? "BONO " FELUCCA_VERSION : "JIANT " FELUCCA_VERSION, 24);   /* (0.7.0: was "FELUCCA v..": the web tools take both) */
         ed_b(NENGINES);
         ed_b(P_COUNT);
         ed_b(G_COUNT);

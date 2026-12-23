@@ -29,6 +29,8 @@ To hear Glass Buoy grow beyond its 96-bar opening, leave Motion at 45 and Auto o
 
 ## Download
 
+Select **BONO** for USB MIDI and audio. During an update the loader uses **BONO Update**. The package identifier remains FM-1_992.
+
 The release includes the FM-1 update package, corresponding source, licence notices, checksums and an emulator for Apple Silicon Macs. Unzip the desktop package and run `bash launch.sh` inside it. [Latest release](https://github.com/pietrobolcato/bono/releases/latest)
 
 For hardware, make and verify a whole-flash backup and establish a recovery route for your particular FM-1 before installing custom firmware. With the stock bootloader, recovery from firmware that cannot start can require a USB_KEY dongle. Physical testing of 0.2-opt is pending. [Recovery notes](ambplus/handoff/SAFE_FLASH_GATES.md)

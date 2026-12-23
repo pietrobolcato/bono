@@ -196,7 +196,7 @@ static void con_uac(void)                              /* USB audio input: strea
 static void con_status(void)
 {
     const engine_t *e = trk_engp(TSEL);
-    con_puts("jiant ");
+    con_puts(AMBPLUS ? "BONO " : "jiant ");
     con_puts(FELUCCA_VERSION);
     con_puts("\r\n");
     con_kv("uptime_ms", (int32_t)fm1_ms);
@@ -391,7 +391,7 @@ static void con_exec(const char *p)
 static void cdc_task(void)                              /* main loop */
 {
     if (cdc.dtr && !con.dtr_seen) {
-        con_puts(AMBPLUS ? "\r\nTONO " : "\r\nJIANT ");
+        con_puts(AMBPLUS ? "\r\nBONO " : "\r\nJIANT ");
         con_puts(FELUCCA_VERSION);
         con_puts(" console - 'help'\r\n> ");
     }

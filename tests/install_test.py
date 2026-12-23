@@ -214,6 +214,10 @@ def installs():
         rc, out, err = cli([p, "--yes"], dev)
         ok(rc == 0 and dev.bad == 0 and dev.upgrades == 2 and "done: the FM-1 runs FM-1_900" in out,
            f"install: a port named {name!r} -> 'JIANT Update' -> 'JIANT'")
+    for name in ("BONO", "TONO"):
+        dev = FakeFM1(image, identity="FM-1_992", name=name, loader_name="BONO Update", after_name="BONO")
+        rc, out, err = cli([p, "--yes"], dev)
+        ok(rc == 0 and dev.bad == 0 and dev.upgrades == 2, f"install: {name} -> BONO Update -> BONO")
     dev = FakeFM1(image, identity="ota-FM-1_900", name="JIANT Update", after_name="JIANT")
     rc, out, err = cli(["--info"], dev)
     ok(rc == 0 and "update loader" in out, "--info: 'JIANT Update' (ota-FM-1_900) is the update loader")
