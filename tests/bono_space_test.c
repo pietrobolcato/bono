@@ -34,6 +34,30 @@ static void protection_test(void)
     puts("Clocks, scope, locks, edits, written parts, Follow, solo, recall and Explore PASS");
 }
 
+/* The zero-input shortcut is only valid for an empty filter. A note
+ * that has just ended must still feed the shared effects as it decays. */
+static void channel_test(void)
+{
+    int32_t pre[CTL]={0},out[CTL]={0},z[2]={0};
+    space.mode=SPACE_KIT;space.alpha=16384;
+    space.wet=space.next=32768;
+    space_channel(z,out,pre,CTL);
+    assert(!z[0] && !z[1] && !out[0]);
+    out[CTL-1]=1024;
+    space_channel(z,out,pre,CTL);
+    assert(out[CTL-1]==256);
+    memset(out,0,sizeof out);
+    space_channel(z,out,pre,CTL);
+    assert(out[0]==256 && out[1]==192);
+    space.mode=SPACE_REST;
+    space.next=0;
+    for(unsigned i=0;i<CTL;i++){pre[i]=123;out[i]=123+1024;}
+    space_channel(z,out,pre,CTL);
+    for(unsigned i=0;i<CTL;i++)assert(out[i]==123+(int)i*1024/CTL);
+    memset(&space,0,sizeof space);
+    puts("Empty channels, filter decay and a full-depth return ramp PASS");
+}
+
 static void bus_test(void)
 {
     amb_fixture_scene(7);ambr.view=0;
@@ -108,7 +132,7 @@ int main(int argc,char **argv)
     for(unsigned i=0;i<4972;i++)hash=hash*31u+bono_phase[i];
     assert(hash==0x490c7799u);
     if(argc>1){mc_host=argc>2;check_take(atoi(argv[1]));}
-    else {protection_test();bus_test();}
+    else {protection_test();channel_test();bus_test();}
     puts("Bono space tests passed");
     return 0;
 }

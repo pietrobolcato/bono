@@ -11,6 +11,36 @@ static struct {
 } space;
 static int32_t space_before[2][5][CTL] __attribute__((section(".pool")));
 
+/* Keep the sample loop small on both cores. A quiet send or silent
+ * part needs no filtering once its history is empty. */
+static __attribute__((noinline)) void space_channel(int32_t *z,int32_t *out,
+                                                    const int32_t *pre,unsigned n)
+{
+    int32_t a=z[0],b=z[1];
+    if(!(a|b) && !memcmp(out,pre,n*sizeof *out))return;
+    int mode=space.mode,alpha=space.alpha,wet=space.wet;
+    int step=space.next-wet;
+    if(mode>SPACE_CHORD && wet==32768 && !step){
+        memcpy(out,pre,n*sizeof *out);
+        return;
+    }
+    int gain=wet*CTL;
+    for(unsigned i=0;i<n;i++,gain+=step){
+        int dry=out[i]-pre[i],delta=-dry;
+        if(mode<=SPACE_CHORD){
+            /* Six fractional bits keep the slow high pass free of DC bias. */
+            a+=(int32_t)(((int64_t)(dry*64-a)*alpha+16384)>>15);
+            if(mode==SPACE_LOW)delta=-(a>>6);
+            else{
+                b+=(int32_t)(((int64_t)(a-b)*alpha+16384)>>15);
+                delta+=b>>6;
+            }
+        }
+        out[i]+=(int32_t)(((int64_t)delta*(gain>>CTL_LOG2))>>15);
+    }
+    z[0]=a;z[1]=b;
+}
+
 /* Measure the increment, never the accumulated bus. Both the stereo
  * paths and the three sends follow the move. Existing returns ring out. */
 static __attribute__((noinline)) void space_bus(unsigned k,unsigned n,int after)
@@ -35,21 +65,6 @@ static __attribute__((noinline)) void space_bus(unsigned k,unsigned n,int after)
         space.energy[k]+=level;space.edge[k]+=edge;
         return;
     }
-    for(unsigned j=0;j<5;j++){
-        int32_t *z=space.low[k][j],*out=bus[j];
-        int wet=space.wet,step=space.next-wet;
-        for(unsigned i=0;i<n;i++){
-            int dry=out[i]-pre[j][i],delta=-dry;
-            if(space.mode<=SPACE_CHORD){
-                /* Six fractional bits keep the slow high pass free of DC bias. */
-                z[0]+=(int32_t)((((int64_t)dry*64-z[0])*space.alpha+16384)>>15);
-                if(space.mode==SPACE_LOW)delta=-(z[0]>>6);
-                else{
-                    z[1]+=(int32_t)(((int64_t)(z[0]-z[1])*space.alpha+16384)>>15);
-                    delta+=z[1]>>6;
-                }
-            }
-            out[i]+=(int32_t)(((int64_t)delta*(wet+(step*(int)i>>CTL_LOG2)))>>15);
-        }
-    }
+    for(unsigned j=0;j<5;j++)
+        space_channel(space.low[k][j],bus[j],pre[j],n);
 }
