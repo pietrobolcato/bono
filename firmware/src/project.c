@@ -2269,6 +2269,9 @@ static void persist_boot(void)                    /* before settings_init / pane
             settings_fresh();                      /* (0.9.7) none saved: new settings' defaults (SKIN AIR) */
     }
     song_index_load();                             /* the current song: whose sections fill the slots */
+#if !AMBPLUS
+    /* Bono reads its own eight slots via amb_object(). No JIANT sections
+     * are staged here, so never decode those bytes as arranger projects. */
     {   /* projects: fill empty RAM slots from flash, so the slot list is right after power-on */
         uint32_t i;
         for (i = 0; i < 4u; i++)
@@ -2276,6 +2279,10 @@ static void persist_boot(void)                    /* before settings_init / pane
                 proj_fetch(i);
     }
     song_index_boot();                             /* the current song's rows */
+#else
+    song_idx.rsv[0] = 0;
+    chain_config = song_idx.rows[song_cur];
+#endif
     up_boot();                                     /* user presets */
 #endif
 }

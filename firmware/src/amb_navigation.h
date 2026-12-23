@@ -99,8 +99,12 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         case 3:case 4:control=NC_SELECT;verb="Effect";break;
         case 5:control=NC_SELECT;verb="Theme";break;
         case 6:
-            if(flow.pick || flow.explore){control=B_REC;verb="Go";secondary=B_HOME;action="Cancel";}
-            else {control=NC_SELECT;verb="Route";secondary=B_EDIT;action="Timing";}
+            if(flow.explore){
+                if(flow.explore==FLOW_AIM){control=B_REC;verb="Go";cancel=1;}
+                else{control=B_HOME;verb=flow.pending==2?"Cancel":"Exit";}
+                secondary=B_GLO;action="Flow";
+            }else if(flow.pick){control=NC_SELECT;verb="Browse";secondary=B_REC;action="Jump";cancel=1;}
+            else{control=NC_SELECT;verb="Browse";secondary=B_EDIT;action="Timing";}
             break;
         case 7:control=B_EDIT;verb="Exit";lit=1;page=(const char*[]){"1/2","2/2"}[timing_tab];break;
         }
@@ -108,7 +112,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
     if(page){counter[5]=page[0];counter[7]=page[2];secondary=NC_SELECT;action=counter;}
     const char *key=amb_nav_label(control),*second=secondary==NC_NONE?0:amb_nav_label(secondary);
     int knob=control>=NB,second_knob=secondary>=NB;
-    int paging=!ambr.help && !ambr.evolve_open && (ambr.view<3) && control!=B_SCL;
+    int paging=!ambr.help && !ambr.evolve_open && (ambr.view<3) && control!=B_SCL && !(flow_page() && (flow.explore || flow.pick));
     const char *page_action=ambr.view?"Page":"Ensemble";
     int cancel_width=cancel?amb_nav_width("HOME","Cancel",0):0;
     int page_width=paging?amb_nav_width("SEL",page_action,0):0;

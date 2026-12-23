@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Flow plans in musical phrases. Scores still own every microtimed attack,
  * note-off and automation event. Only change a source at a downbeat. */
+enum { FLOW_AIM=1, FLOW_LIVE };
 enum { FLOW_FIRST_SPAN=13 };
 enum { FLOW_TAKE,FLOW_RISE,FLOW_PEAK,FLOW_SPACE,FLOW_LAND,FLOW_RETURN };
 enum { FLOW_ECHO,FLOW_FILTER,FLOW_SWAP,FLOW_DIP,FLOW_CUT };
@@ -15,7 +16,7 @@ static struct {
     int16_t send[4],filter[4],trim[4];
     int8_t pick;
     volatile uint8_t pending;
-    uint8_t count,explore,stage,blocked,cool[4],incoming[4],opening,echo,age,automatic;
+    uint8_t count,explore,from_flow,glide,stage,blocked,cool[4],incoming[4],opening,echo,age,automatic;
 } flow;
 static int flow_page(void){return ambr.view==2 && ambr.page==6;}
 /* Save the new preference outside the four old style IDs. Leave the
@@ -35,6 +36,9 @@ static void flow_pace_set(unsigned n)
     amb_controls.walk[1]=16u>>n;amb_controls.walk[2]=32u>>n;
     amb_auto_reset();
 }
+/* One bar into the bass handoff, one more into the answering part.
+ * The display follows the existing stages. It never advances the transport. */
+static int flow_moving(void){return flow.glide && flow.stage && song.playing && flow.age<2;}
 static void flow_cancel(void){flow.pick=flow.explore=0;}
 static void flow_stop(void)
 {
@@ -149,6 +153,7 @@ static flow_point_t flow_forecast(int ahead)
 }
 static void flow_scroll(int delta)
 {
+    if(flow.pending==2)return;
     if(flow.pending==1)flow.pending=0;
     flow.explore=0;flow.pick=clamp(flow.pick+delta,-(int)(flow.count<4?flow.count:4),4);
 }
@@ -185,6 +190,7 @@ static void flow_step(flow_point_t next)
     if(flow.count<8)flow.count++;
     flow.serial++;
     flow.echo=next.phase==FLOW_RETURN?0:clamp(flow.echo+1,0,9);
+    flow.glide=flow.pending==2 && flow.explore==FLOW_LIVE;
     flow.now=next;
     flow.stage=1;flow.blocked=flow_protected();flow.age=0;
     for(unsigned k=0;k<4;k++)if(flow.cool[k])flow.cool[k]--;
@@ -280,18 +286,22 @@ static void flow_apply(int stopped)
 }
 static void flow_jump(void)
 {
-    if(!flow.explore && !flow.pick)return;
+    if((flow.explore!=FLOW_AIM && !flow.pick) || flow.pending==2)return;
     flow.queued=flow.explore?flow.aim:flow_forecast(flow.pick);
     if(flow.explore)flow_aim(&flow.queued);
-    flow_cancel();flow.opening=0;amb_auto_reset();
+    if(flow.explore)flow.explore=FLOW_LIVE;
+    flow.pick=0;
+    /* Until the downbeat, cancelling Explore must preserve the scored
+     * opening and any existing automatic deadline. */
     if(song.playing){RING_PUBLISH();flow.pending=2;}
-    else{flow_step(flow.queued);flow_apply(1);}
+    else{flow.opening=0;amb_auto_reset();flow_step(flow.queued);flow_apply(1);}
 }
 static void flow_boundary(void)
 {
     if(ambr.loading)return;
     if(flow.age<255)flow.age++;
     if(flow.pending && (flow.pending==2 || amb_walk_value(0))){
+        if(flow.pending==2){flow.opening=0;amb_auto_reset();}
         flow_step(flow.queued);flow.pending=0;
     }
     flow_apply(0);
@@ -303,7 +313,7 @@ static void amb_auto_tick(void)
         if(!song.playing)flow.pending=0;
         amb_auto_reset();return;
     }
-    if(amb_pending_ready || flow.pending || flow.pick || flow.explore || ambr.solo>=0 || (travel.ready && bono_mix.position!=travel.wanted))return;
+    if(amb_pending_ready || flow.pending || flow.pick || flow.explore==FLOW_AIM || ambr.solo>=0 || (travel.ready && bono_mix.position!=travel.wanted))return;
     unsigned now=unit==WALK_BARS?ambr.step:fm1_ms;
     if(flow.opening){
         if(ambr.step/16+1<flow.opening)return;
@@ -377,8 +387,15 @@ static void flow_knob(unsigned k,int delta)
         }
     }else if(ambr.page==7 && k!=3)amb_walk_adjust(k,delta);
     else if(ambr.page==6 && flow.explore){
+        if(k>1 || flow.pending==2 || flow_moving() || !delta)return;
+        if(flow.explore==FLOW_LIVE)flow.aim=flow.now;
+        int x=flow.aim.x,y=flow.aim.y;
         if(k==0)flow.aim.x=clamp(flow.aim.x+delta,-8,8);
         if(k==1)flow.aim.y=clamp(flow.aim.y+delta,-8,8);
+        if(flow.aim.x!=x || flow.aim.y!=y){
+            if(flow.pending==1)flow.pending=0;
+            flow.explore=flow.aim.x==flow.now.x && flow.aim.y==flow.now.y?FLOW_LIVE:FLOW_AIM;
+        }
     }else if(ambr.page==7 || k==1)cfg[3]=1u<<clamp((int)flow_change()+delta,0,3);
     else if(!k)flow_pace_set(clamp((int)flow_pace()+delta,0,3));
     else if(k==2)cfg[4]=4+clamp((int)flow_memory()+delta,0,20);
@@ -410,9 +427,10 @@ static void flow_labels(unsigned k,char *label,char *value)
     }else if(flow.explore){
         if(k>1){*label=*value=0;return;}
         name=k?"ENERGY":"PULSE";
-        int a=k?flow.aim.y:flow.aim.x;
-        s=k?(a<-3?"Space":a<0?"Light":a<4?"Drive":"Peak"):
-            (a<=-6?"Slices":a<=-3?"Broken":a<0?"Heart":a<3?"Toms":a<6?"Half":"Steady");
+        flow_point_t p=flow.explore==FLOW_AIM?flow.aim:flow.pending==2?flow.queued:flow.now;
+        int a=k?p.y:p.x;
+        s=k?(a<=-3?"More space":a<0?"Light pulse":a<4?"Steady drive":"Peak pressure"):
+            (a<=-6?"Cut-up beat":a<=-3?"Broken beat":a<0?"Heartbeat":a<3?"Round toms":a<6?"Half time":"Steady beat");
     }else if(!k)s=pace[flow_pace()];
     else if(k==1)s=depth[flow_change()];
     else if(k==2){fmt_int(value,5*flow_memory());str_cpy(value+str_len(value),"%",2);}

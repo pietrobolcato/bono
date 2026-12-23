@@ -12,10 +12,12 @@ When Dub Felt hands off to Round Sub in the sound picker or through Travel, Bono
 
 ## Bono · Flow
 
-Press **GLO** for the map. Left is broken and right is even. Higher points ask for more pressure. The star marks the current direction, blue marks the recent route and the dotted gold line shows upcoming directions. Multiple moves can share a point. The map tracks musical decisions. Locked layers and the actual notes playing can make a direction sound different on another mix.
+Press **GLO** for **Flow**. Left is broken and right is even. Higher points ask for more pressure. The bright star shows the current direction. Blue marks the recent route and the dotted gold line shows the next four moves. The points ease into place when the route changes. Overlapping stops are spread out for readability. The timer counts playing time and includes short pauses under five seconds. A longer stop holds the reading until the next start.
 
-- Turn **SELECT** or **ALGORITHM** on Flow to browse up to four earlier and four upcoming decisions. Press **REC** to choose the highlighted one. During play the band starts on the next downbeat. With transport stopped the new direction applies immediately. Tap HOME to leave a preview. Browsing holds the next timed decision.
-- From HOME on Master or on the Flow page, hold **HOME** and turn **ALGORITHM**. Release HOME. In **Explore**, aim K1 from sliced and broken patterns toward an even beat. K2 sets energy. REC commits. Use Wide or Endless with Groove or Both for a full change of pulse. On HOME with a layer selected the existing HOME + ALGORITHM layer preview stays available.
+- Turn **SELECT** or **ALGORITHM** on Flow to browse up to four earlier and four upcoming decisions. Orange marks the selected stop. While browsing, the next timed decision waits. **REC** takes that direction on the next downbeat or immediately while stopped. **HOME** cancels the preview and leaves you on Flow.
+- From HOME on Master or on Flow, hold **HOME** and turn **ALGORITHM**. Release HOME. **Explore** follows the live star until you move K1 or K2. K1 aims the pulse from sliced and broken patterns toward an even beat. K2 sets energy. The orange target shows your aim on the same route. Use Wide or Endless with Groove or Both for a full change of pulse. Locks and written parts still apply.
+- Press **REC** to go. **Next bar** means the move is queued. **Moving** follows the handoff over two bars, then **Live** lets you aim again. With playback stopped, REC applies the direction immediately. **HOME** returns to the screen you started from. **GLO** returns to Flow. Both cancel an aim or a queued Explore move before the downbeat. A change already in progress finishes.
+- On HOME, turning ALGORITHM alone still mixes the arrangement. With a layer selected, HOME + ALGORITHM still opens that layer’s preview.
 - **K1 Pace** sets the same clock as EDIT. Slow waits 16–32 bars, Steady 8–16, Moving 4–8 and Fast 2–4. Standard waits favour four-bar phrases, or two bars at the quicker paces. A scored take at Motion 45 gets its opening first. A manual jump can leave early.
 - **K2 Change** sets the range. Subtle shapes energy and space. Gentle also changes voices. Wide can trade rhythms and invite a different instrument. Endless changes the kit and bass on separate downbeats. The first 15 moves keep the opening Flow behaviour. After that, each stretch of 12–18 moves can bring a different rhythm section. **PRESETS** limits the scope to Both, Groove or Sounds.
 - **K3 Memory** raises the chance of revisiting an older combination of pulse and answer. Even at 100%, there is room for new ideas. At zero the planner skips deliberate returns. In Endless with Both selected, a familiar hook can come back on its earlier instrument over the current beat. Just after a break or during a visit, the new instrument can keep playing that hook.
@@ -71,7 +73,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | GLO / Theme | Studio Dark, Studio Light and Dial |
 | GLO / Flow | SELECT previews the route. REC takes a move. PRESETS selects the scope. K1–K4 set Pace, Change, Memory and Auto |
 | Flow / Timing | Movement and Handoffs share the EDIT screen. SELECT switches pages |
-| Explore | HOME + ALGORITHM from Master or Flow, K1 pulse, K2 energy, REC to go |
+| Explore | HOME + ALGORITHM from Master or Flow, K1 pulse, K2 energy, REC to go, HOME to exit, GLO for Flow |
 | SAVE | Choose a user slot, capture a song and confirm replacement if a song already occupies the slot |
 | Song preview | HANDOFF selects Recall, By layer or Thin & build. LENGTH sets the number of bars for the two gradual handoffs. The mix and tempo settle by the last bar, with harmony changing midway. REC confirms and HOME cancels a queued recall before the first downbeat |
 | Preset and Generate dialogs | Browse, apply or store a page preset or Generate recipe |

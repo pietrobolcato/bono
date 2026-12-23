@@ -5,7 +5,7 @@ static int space_enabled(void)
 {
     return amb_walk_value(0)==WALK_BARS && flow_change()==3 && bono_scope()==BONO_BOTH &&
            !(amb_controls.walk[5]&8) && !recall_bar && !amb_pending_ready && !ambr.loading &&
-           !travel.ready && ambr.solo<0 && !flow.explore && !flow.pick && flow.pending!=2;
+           !travel.ready && ambr.solo<0 && flow.explore!=FLOW_AIM && !flow.pick && flow.pending!=2;
 }
 static unsigned space_eligible(void)
 {

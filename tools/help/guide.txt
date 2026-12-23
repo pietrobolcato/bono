@@ -48,7 +48,7 @@ Set how strongly each aspect of the piece drifts. The interval spaces automatic 
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
 Conductor counts layers using Rhythm and Phrase. Follow counts grooves using Interplay. EDIT sets participation. PRESETS browses recipes, REC applies and SAVE stores. Styles change every four bars during play.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
-Left is broken, right is even. Higher means more energy. The star is now. Turn SELECT along past and dotted future moves. REC goes on the next bar. PRESETS picks Groove, Sounds or Both. EDIT sets timing. HOME + ALGORITHM aims freely.
+Left is broken, right is even. Higher means more energy. The star is now. SELECT browses past and future. REC jumps next bar. HOME cancels. PRESETS picks Groove, Sounds or Both. EDIT sets timing. HOME + ALGORITHM aims freely.
 [masterfx]
 Set the shared room for all reverb sends. Size changes its space and damping softens its tail.
 Set the shared repeats. Time spaces the echoes and feedback determines how long they continue.
@@ -614,10 +614,12 @@ At 45 the take plays once, then varies in phrases. Glass Buoy and Sluice use eig
 Use one knob per layer. Turn right to follow Interplay or left to play free. The list shows each source. Conductor already uses Generate. Manual and steady arps keep their timing. EDIT returns.
 Free plays the written groove. Follow applies only Interplay to its attacks. Both keep the groove, section, swing and motion. This choice saves with the song.
 
+[flow_pick]
+SELECT or ALGORITHM moves between earlier and upcoming stops. REC jumps next bar or now if stopped. HOME cancels and returns to Flow.
 [flow_aim]
-Aim with K1 and K2. REC takes the new route on the next bar. HOME leaves the map.
+Follow the star. K1 aims the pulse and K2 the energy. REC goes next bar or now if stopped. HOME cancels or exits. GLO returns to Flow. Wait for Live to aim again.
 [flow_aim_knobs]
-Turn left for a broken pulse, right for a steady beat.
+Turn left for a broken pulse, right for a steady beat. Choose Wide or Endless with Groove or Both to change the beat.
 Turn left for space or right for more pressure.
 Unused in Explore.
 Unused in Explore.
