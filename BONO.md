@@ -14,7 +14,7 @@ Silt Return, Switchyard and Night Relay run for 24 bars before the first handoff
 
 ## Tide Pool
 
-From Silt Return with empty user slots, turn PRESETS left twice for **Glass Buoy** or once for **Sluice**, then press REC and PLAY. When slots are occupied, browse by name. Each arrangement runs for 96 bars, then develops in eight-bar phrases with a shared break every sixth phrase. Auto Travel has a separate 96–112 bar clock for these two songs. To repeat the original score, turn Travel Auto off, return to position zero and set Motion to 0 on each layer.
+From Silt Return with empty user slots, turn PRESETS left twice for **Glass Buoy** or once for **Sluice**, then press REC and PLAY. When slots are occupied, browse by name. Each arrangement runs for 96 bars, then develops in eight-bar phrases with a shared break every sixth phrase. Flow gives those opening bars priority at Motion 45. To repeat the original score, recall the song, turn Auto off in GLO and set Motion to 0 on each layer.
 
 | Song | Kit | Bass | Pitched part | Atmosphere |
 |---|---|---|---|---|
@@ -25,15 +25,32 @@ Try exchanging the rhythm while keeping the sounds. Pick L1 Drums with SELECT on
 
 Older My grid saves still use ID 17. The new grooves use IDs 18–25 in saves. Keep those saves with this preview or a compatible newer build.
 
-## Visiting voices
+## Bono · Flow
 
-**GLO → Travel → EDIT → Layer types** lets another instrument play an existing part. Set Auto on and Evolve to Both. Turn SELECT two clicks from Movement. Turn K1 on, choose Bars on K2 and set K3 and K4 to 8 for a first listen. Follow uses the Movement clock. A visit can start on an eligible downbeat and the old voice can return on the next one. Leave at least four bars between changes. You can hear the original rhythm under a new sound. The lane leaves drums, bass, manual patterns, samples and locked parts in place. Use a sound change by hand to cancel the return. Switching the lane off keeps the voice you hear.
+Press **GLO** for the map. Left is broken and right is even. Higher points ask for more pressure. The star marks the current direction, blue marks the recent route and the dotted gold line shows upcoming directions. Multiple moves can share a point. The map tracks musical decisions. Locked layers and the actual notes playing can make a direction sound different on another mix.
+
+- Turn **SELECT** or **ALGORITHM** on Flow to browse up to four earlier and four upcoming decisions. Press **REC** to choose the highlighted one. During play the band starts on the next downbeat. With transport stopped the new direction applies immediately. Tap HOME to leave a preview. Browsing holds the next timed decision.
+- From HOME on Master or on the Flow page, hold **HOME** and turn **ALGORITHM**. Release HOME. In **Explore**, aim K1 from sliced and broken patterns toward an even beat. K2 sets energy. REC commits. Use Wide or Endless with Groove or Both for a full change of pulse. On HOME with a layer selected the existing HOME + ALGORITHM layer preview stays available.
+- **K1 Pace** sets the same clock as EDIT. Slow waits 16–32 bars, Steady 8–16, Moving 4–8 and Fast 2–4. Standard waits favour four-bar phrases, or two bars at the quicker paces. A scored take at Motion 45 gets its opening first. A manual jump can leave early.
+- **K2 Change** sets the range. Subtle shapes energy and space. Gentle also changes voices. Wide can trade rhythms and invite a different instrument. Endless can also replace the bass sound. **PRESETS** limits the scope to Both, Groove or Sounds.
+- **K3 Memory** raises the chance of revisiting an older combination of pulse and answer. Even at 100%, there is room for new ideas. At zero the planner skips deliberate returns. A return can have a different sound or mix.
+- **K4 Auto** toggles timed decisions. HOME + GLO does the same. With Auto off you can still choose a move. Factory settings are Steady, Endless, 85% and On.
+- **EDIT** opens Timing. Turn SELECT to move between **Movement** and **Handoffs**. Movement sets the unit, minimum, maximum and Change. Choose 1–512 bars or 1–120 seconds, minutes or hours. Equal limits set a fixed interval. Changes land on bar boundaries. Handoffs sets the tail, Crossfade or Release, whether Flow may vary My grid, and Auto FX. Auto FX moves echo, room send and filter on the upper parts. Switching it off eases back to the underlying settings. Press EDIT to close, or SEL to go to Drift.
+- **HOME + EDIT** opens the current help. SELECT visits each assigned knob. HOME closes help.
+
+### How the band moves
+
+A build, a crest, space and a landing share one clock. At the normal pace a change of groove can introduce hats over the previous kick, move the bass on the following bar and bring in the reply on the third bar. Fast can combine the last two. A deliberate cut can bring the parts in together. Six scored families share the same rules. Written automation, swing, break slices and note lengths still belong to each source.
+
+With Both and a wide range, an upper part can host a different instrument for a phrase. A manual sound change cancels the guest's return. A new sound or groove selected by hand gets four moves to settle. Flow respects manual layers, locked sounds, mutes, stopped layers, samples, arps, chant and scored parts with Motion at zero. A pinned Body or Break keeps its section. Keep protects My grid. Evolve can vary its playback without rewriting your notes.
+
+A save captures the working combination and Flow preferences. Transient mix offsets and the route history stay with the performance. A recall starts a fresh route. Existing Bono slots load with their timing and Auto state. Old journey IDs start with 70% Memory. Older builds can reject a slot saved with a new Memory value. Keep the original slots in a separate emulator state.
 
 ## Bono sound bank
 
 On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to apply. Drums opens with Cellar Kit, Ghost Kit, Dust Steps and Sparse Ticks. Dust Steps plays the stereo recording when paired with the Cut break groove. Bass opens with Round Sub, Wood Sub and Slow Reese. Dub Felt and A22 Analog Acid follow them. Lead opens with Amber Glide, Acid Ribbon, Aether Chiff and Muted Cornet. A22 Analog Acid starts dry. Acid Ribbon has a resonant Analog lead, glide and delay. In Pad, Muted Relay, Hollow Organ, Tape Chord and Wire Tine are short chord voices. Linen Pad and Lowpass Strings follow as sustained beds. Older sounds are still available further along the dial.
 
-HOME ALGORITHM and Auto Travel share a sound chooser. It starts with the part you gave the layer. Short chord stabs, held beds, bass lines, kits and keys each have their own candidates. On a written grid, the selected sound and its attack help identify the part. The chooser compares attack, release, filter colour and engine with the starting voice. Other audible layers influence the order. Drum kits also take the original tone, decay, noise and drive into account. A short pad stab visits the A22 pad voices when you started on an A22 pad. A patch already used by another layer at the start of the trip leaves the shortlist.
+HOME ALGORITHM and Flow share a sound chooser. It starts with the part you gave the layer. Short chord stabs, held beds, bass lines, kits and keys each have their own candidates. On a written grid, the selected sound and its attack help identify the part. The chooser compares attack, release, filter colour and engine with the starting voice. Other audible layers influence the order. Drum kits also take the original tone, decay, noise and drive into account. A short pad stab visits the A22 pad voices when you started on an A22 pad. A patch already used by another layer at the start of the trip leaves the shortlist.
 
 The first foreground change stays close to the original articulation. The opening ensemble and seed help choose a different route through the eligible bass sounds, stabs and beds. Farther turns bring contrasting instruments into the same phrase. Travel visits every eligible choice before repeating, then varies the order on later circuits. Moving back retraces those choices while the arrangement stays the same. Melodic handoffs keep the layer’s register, pan and echo and reverb sends, with attack and release close to the starting articulation. Saved songs keep their sound IDs.
 
@@ -41,19 +58,19 @@ On a scored drum layer playing or borrowing a Cut break, browse to a kit other t
 
 When Dub Felt hands off to Round Sub in the sound picker or through Travel, Bono trims the incoming bass internally. The layer fader stays where you set it. A song save remembers the balance.
 
-## ALGORITHM and Travel
+## Manual ALGORITHM
 
-On **GLO → Travel**, turn **PRESETS** to choose **Both**, **Groove** or **Sounds**. Both is the default for factory and older songs. The choice saves with a song. **HOME → ALGORITHM** and timed Auto Travel use it. Turn **SELECT** on Travel to pick the Auto journey. **Forward Only** moves one or two positions outward at each timed decision. Endless keeps going and Bounded holds at +4. You can turn ALGORITHM back by hand and Auto will continue forward from there. Under **EDIT → Movement**, set MIN and MAX for the wait and REACH for the distance to a new destination. The journey saves with the song.
+On HOME, turning **ALGORITHM** alone mixes from the current arrangement. The PRESETS scope chosen on Flow also applies here. A timed move starts a new route from the current combination, so switch Auto off to keep retracing the same manual path.
 
 - **Groove** borrows phrases while keeping the layer sounds. On a scored kit, +1 brings in hats and +2 the backbeat. The bass phrase enters at +3 and the remaining parts at +4. The incoming notes follow your key. My grid and hand-written parts rotate their own steps and drum voices instead. Negative positions leave more space.
 - **Both** starts with the same rhythm changes as Groove. From zero to +4, the hats, backbeat and bass phrase move while the instruments keep their sounds. At +8 in Endless, one unlocked foreground layer takes a new sound. In Silt Return, Tape Chord plays the next chord attacks over Soft Pulse, Round Sub and Linen Pad. From +16 the beat moves to a new four-bar phrase. A scored kit can borrow snares and hats from a second groove and play a turnaround on the fourth bar. The bass joins at +20, and the stabs answer a different phrase at +22, leaving space for the echo. My grid rearranges the beats and subdivisions you played. The kit can take a new sound at +18, the bass at +21, another pitched voice at +26 and the bed at +36. Turning back retraces the changes.
 - On your own piece, Bono looks for a chord, keys or lead voice playing a foreground part. If several qualify, it picks the first available in layer order. The later kit, bass and bed changes follow each layer’s part even when the piece has no foreground voice.
 - **Sounds** keeps the groove and voicings. Small turns colour the patches. Farther turns introduce compatible patches for the same roles, with the selected handoff and tail time.
-- During playback, large turns pass through one position per bar. At **0** you reach the arrangement you started from at its current bar. **HOME + PLAY** on a selected layer holds its place. **Bounded** spans −2 to +4. **Endless** continues through the other banks clockwise. SEQ Motion still controls phrase variation. The optional Patterns clock runs in Groove and Both. Automatic layer type changes run in Both.
+- During playback, large turns pass through one position per bar. At **0** you reach the arrangement you started from at its current bar. **HOME + PLAY** on a selected layer holds its place. Older saves with a bounded manual range stop at −2 and +4. Factory settings allow longer clockwise turns. SEQ Motion still controls phrase variation. Flow coordinates groove changes and visiting instruments on a shared clock. Visiting instruments require Both and a Change setting of Wide or Endless.
 
 As you travel farther in Groove or Both, a scored kit and bass can carry the pulse across a borrowed breakdown. The kit can move its main kick and snare to a new two-bar pattern while keeping the original hats and ghost hits. Scored bass and stabs trade short phrases. Pitched parts move through the current note pool over eight bars. A hand-written part draws on its own notes. Its step editor keeps the original pattern. Selecting Break preserves its written rhythm. A locked layer holds its sound and pattern.
 
-A save made away from zero keeps the audible patches and groove offsets. On recall that combination becomes the new zero. Older Bono builds can read saves made within the first 16 groove positions. Load saves made farther out with this release or later.
+A save made away from zero keeps the audible patches and groove offsets. On recall that combination becomes the new zero. Use this preview for saves made with Flow.
 
 ## Generate and Interplay
 

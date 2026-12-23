@@ -43,6 +43,16 @@ static struct bono_cursor {
 } bono_cursor[4];
 static struct {uint32_t phase,bar;uint8_t boundary;} bono_time;
 
+static unsigned flow_opening(void)
+{
+    unsigned length=0;
+    for(unsigned k=0;k<4;k++){
+        unsigned g=amb_controls.groove[k];
+        if(g && g<BONO_GRID && amb_controls.motion[k]==45 && bono_lanes[g-1].bars>length)
+            length=bono_lanes[g-1].bars;
+    }
+    return length;
+}
 static unsigned bono_source(unsigned k)
 {
     return amb.layer[k].generated && amb.layer[k].mode!=AMB_ARP ? amb_controls.groove[k] : 0;
@@ -77,6 +87,18 @@ static unsigned bono_phrase_bar(unsigned k,unsigned source,uint32_t bar)
     unsigned bars=bono_lanes[source-1].bars,motion=amb_controls.motion[k];
     if(bono_section(k)==1)return (bars==96?32:4)+(bar%4);
     if(bono_section(k)==2)return (bars==96?52:16)+(bar%4);
+    /* Keep regular four/eight bar phrases across the handoff. The long
+     * banks have a hollow bridge and a much later, firmer dance section. */
+    if(flow.serial && flow_change()>=2 && !travel.ready && bono_scope()!=BONO_SOUNDS &&
+       !(flow.blocked&(1u<<k)) && motion && !(amb_sound_locks()&(1u<<k))){
+        unsigned w=flow.now.window;
+        if(bars==96){
+            unsigned start=w==1 && (bar&8)?48:w==2?64:24+((bar>>1)&8);
+            if((source-1)/4==5 && flow.now.x>=6)start=64;
+            return start+(bar&7);
+        }
+        return ((bar&4)?8:w==2?12:w==1?4:12)+(bar&3);
+    }
     if((bar<bars && motion==45) || !motion || (amb_sound_locks()&(1u<<k)))return bar%bars;
     unsigned elapsed=bar>=bars?bar-bars:bar,group=elapsed/4;
     if(bars==96){
@@ -184,6 +206,11 @@ static void bono_reader_open(struct bono_bar_reader *r,unsigned k,unsigned sourc
         r->bank[0]=bono_section_bank(home,part,(unsigned)shift/16,bar);
         r->bank[1]=bono_section_bank(home,part,(unsigned)shift/16,(bar&~3u)+((bar&3)==3?0:3));
         r->split=part==0?1+((bar>>1)&1):0; /* hats throughout, then the answering snare */
+    }
+    /* On the first bar the new hats answer the outgoing kick. Keep
+     * recorded full-kit slices intact until the downbeat of bar two. */
+    if(!part && !shift && flow.stage==2 && flow.incoming[k] && !(flow.blocked&(1u<<k))){
+        r->bank[0]=(flow.incoming[k]-1)/4;r->bank[1]=home;r->split=1;
     }
     r->next_phase=0;
     r->printed=bono_printed_bar(k,bar);
@@ -465,6 +492,15 @@ static void bono_note_event(unsigned k,unsigned original,unsigned note,unsigned 
     if(c->keys[i]!=note){trk_note_off(&trk[k],c->keys[i]);c->keys[i]=(uint8_t)note;}
     trk_note_on(&trk[k],note,velocity);
 }
+/* Exact 16-bit bar phase without a software 64-bit divide in each
+ * control tick. At 44.1 kHz the numerator for each byte fits in 32 bits. */
+static unsigned bono_bar_fraction(unsigned time)
+{
+    const unsigned period=FS*240u;
+    unsigned hi=(time<<8)/period;
+    unsigned rem=(time<<8)-hi*period;
+    return (hi<<8)+((rem<<8)/period);
+}
 static void bono_tick(unsigned frames)
 {
     const unsigned period=FS*240u;
@@ -472,17 +508,20 @@ static void bono_tick(unsigned frames)
     if(bono_time.boundary){
         bono_time.boundary=0;
         /* Snapshot the finished phrase before the score readers clear it. */
-        if(amb_lane_value(1,0)){
+        if(flow_change()>=2){
             for(unsigned k=0;k<4;k++){
                 unsigned n=0;
                 if(ambr.recent_valid[k])for(unsigned i=0;i<16;i++)n+=ambr.recent[k][i]!=0;
                 bono_mix.attacks[k]=n;
             }
         }
-        if(!amb_pending_ready && !travel.paused)bono_mix_boundary(0);
+        if(!amb_pending_ready && !recall_bar){
+            if(!travel.paused)bono_mix_boundary(0);
+            flow_boundary();
+        }
     }
     unsigned time=bono_time.phase;
-    unsigned straight=(unsigned)(((uint64_t)time<<16)/period);
+    unsigned straight=bono_bar_fraction(time);
     for(unsigned k=0;k<4;k++){
         struct bono_cursor *c=&bono_cursor[k];
         unsigned source=bono_source(k);

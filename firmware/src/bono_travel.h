@@ -16,18 +16,10 @@ static struct {
     uint8_t retry,edited,home_trim[4],foreground; /* layer 1..4, zero when unassigned */
 } bono_mix __attribute__((section(".pool")));
 
-static void amb_journey_recentre(void)
-{
-    ambr.loading=1;
-    role_pending=pattern_pending=0;
-    /* Cancel any remaining automatic return steps, including mid-phrase. */
-    if(amb_journey_style()==WALK_FORWARD_ONLY && amb_notices.travel && travel.wanted<bono_mix.position)
-        travel.wanted=amb_endless()?bono_mix.position:clamp(bono_mix.position,-2,4);
-    ambr.loading=0;
-}
-
+static void flow_edit(unsigned k);
 static void bono_new_sound(unsigned k)
 {
+    flow_edit(k);
     if(bono_mix.guest==k+1)bono_mix.guest=0;
     bono_mix.colour[k]=0;
     if(travel.ready)bono_mix.edited|=1u<<k;
@@ -457,7 +449,7 @@ static int bono_role_free(unsigned k)
 
 static void amb_change_role(void)
 {
-    if(ambr.solo>=0 || calm.active || recall_bar)return;
+    if(ambr.solo>=0 || recall_bar)return;
     if(bono_mix.previous_layer && ambr.step-bono_mix.role_step<64)return;
     unsigned blocked=amb_travel_guard() | role_pending | ensemble_stop_mask;
     unsigned attacks=0,roles=0,foundations=0;
@@ -472,7 +464,7 @@ static void amb_change_role(void)
         roles|=1u<<l->role;
         attacks+=bono_mix.attacks[k];
     }
-    unsigned dice=amb_hash(amb.policy.seed+lane_clock[1].serial);
+    unsigned dice=amb_hash(amb.policy.seed+role_serial);
     unsigned seat=0,role=0;
     int best=0;
     if(bono_mix.guest){

@@ -1,0 +1,344 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Flow plans in musical phrases. Scores still own every microtimed attack,
+ * note-off and automation event. Only change a source at a downbeat. */
+enum { FLOW_TAKE,FLOW_RISE,FLOW_PEAK,FLOW_SPACE,FLOW_LAND,FLOW_RETURN };
+enum { FLOW_ECHO,FLOW_FILTER,FLOW_SWAP,FLOW_DIP,FLOW_CUT };
+typedef struct {
+    int8_t x,y;
+    uint8_t kit,sub,hook,bed,phase,fx,voice,window,span,age;
+} flow_point_t;
+static struct {
+    flow_point_t now,trail[8],aim,queued;
+    uint32_t serial;
+    int16_t send[4],filter[4],trim[4];
+    int8_t pick;
+    volatile uint8_t pending;
+    uint8_t count,explore,stage,blocked,cool[4],incoming[4],opening,echo,age,automatic;
+} flow;
+static int flow_page(void){return ambr.view==2 && ambr.page==6;}
+/* Save the new preference outside the four old style IDs. Leave the
+ * old clock, scope, sound-lock and grid fields in their original positions. */
+static unsigned flow_memory(void){unsigned v=amb_controls.walk[4];return v<4?14:v-4;}
+static unsigned flow_change(void){unsigned v=amb_walk_value(3);return v<=1?0:v<=2?1:v<=4?2:3;}
+static unsigned flow_pace(void)
+{
+    if(amb_walk_unit()==WALK_BARS)for(unsigned n=0;n<4;n++)
+        if(amb_walk_value(1)==(16u>>n) && amb_walk_value(2)==(32u>>n))return n;
+    return 4;
+}
+static void flow_pace_set(unsigned n)
+{
+    amb_walk_clock(WALK_BARS,!!amb_walk_value(0));
+    amb_controls.walk[1]=16u>>n;amb_controls.walk[2]=32u>>n;
+    amb_auto_reset();
+}
+static void flow_cancel(void){flow.pick=flow.explore=0;}
+static void flow_stop(void)
+{
+    flow.stage=flow.pending=0;
+    flow_cancel();
+}
+static void flow_manual(void)
+{
+    flow_stop();flow.opening=0;amb_auto_reset();
+    if(!travel.ready && flow.serial){
+        memset(bono_mix.colour,0,sizeof bono_mix.colour);
+        bono_end_visit();
+    }
+}
+static void flow_edit(unsigned k)
+{
+    if(!flow.automatic){flow.cool[k]=4;flow.blocked|=1u<<k;}
+}
+static unsigned flow_opening(void);
+static void flow_reset(void)
+{
+    memset(&flow,0,sizeof flow);
+    flow.now.span=13;
+    flow.opening=flow_opening();
+    flow.echo=4;
+    for(unsigned k=0;k<4;k++){
+        unsigned g=amb_controls.groove[k];
+        if(g && g<BONO_GRID){
+            unsigned bank=(g-1)/4;
+            switch((g-1)%4){
+            case 0:flow.now.kit=bank;break;
+            case 1:flow.now.sub=bank;break;
+            case 2:flow.now.hook=bank;break;
+            case 3:flow.now.bed=bank;break;
+            }
+        }
+    }
+    static const int8_t weight[]={7,-5,2,-8,0,-2};
+    flow.now.x=weight[flow.now.kit];
+    auto_walk.serial=0;
+}
+static unsigned flow_family(int x,unsigned d)
+{
+    /* Slices, broken grooves, heartbeat, toms, half-time and dub. */
+    return x<=-6?3:x<=-3?1:x<0?5:x<3?4:x<6?2:(d&1?0:5);
+}
+static void flow_aim(flow_point_t *p)
+{
+    p->kit=p->sub=flow_family(p->x,1);
+    p->phase=p->y<=-3?FLOW_SPACE:p->y>=4?FLOW_PEAK:FLOW_LAND;
+    p->fx=p->y<=-3?FLOW_ECHO:FLOW_SWAP;
+    p->window=p->y>=4?2:p->y<=-3?1:0;
+}
+/* Forecast on a private copy. Each stop describes a pulse pair, an
+ * answering motif with its echo character, and a sound visit. */
+static flow_point_t flow_forecast(int ahead)
+{
+    if(ahead<=0)return ahead?flow.trail[-ahead-1]:flow.now;
+    flow_point_t p=flow.now,hist[8];
+    memcpy(hist,flow.trail,sizeof hist);
+    unsigned count=flow.count,since=flow.echo,depth=flow_change();
+    for(int i=1;i<=ahead;i++){
+        unsigned d=amb_hash(amb.policy.seed+(flow.serial+i)*19333u);
+        flow_point_t old=p;
+        if(++p.age>=p.span){p.age=0;p.span=12+(d>>8)%7;}
+        unsigned left=p.span-p.age;
+        /* Accelerate in stages. Leave a whole phrase after the crest
+         * to hear the feedback die, then land on a fresh rhythmic pair. */
+        int y=left<=2?-6:left<=4?-3:left<=7?7:p.age<3?(int)p.age-2:3;
+        int radius=depth==3?8:2+depth;
+        p.y=clamp(y+(int)((d>>14)%3)-1,-radius,radius);
+        p.phase=y< -2?FLOW_SPACE:y>4?FLOW_PEAK:y<0?FLOW_LAND:FLOW_RISE;
+        if(!p.age || p.age==3 || left==7 || left==3){
+            int x=(int)((d>>20)%17)-8;
+            if(x*p.x>0 && (d&2))x=-x;
+            p.x=clamp(x,-radius,radius);
+            p.kit=flow_family(p.x,d);
+            p.sub=(d&4)?p.kit:old.kit;
+        }
+        if((d&8) || !p.age)p.hook=(d>>10)%6;
+        if(!p.age || left==4)p.bed=(d>>6)%6;
+        p.window=p.phase==FLOW_SPACE?1:p.phase==FLOW_PEAK?2:0;
+        p.fx=p.phase==FLOW_SPACE?FLOW_ECHO:p.kit!=old.kit?((!p.age && (d&7)==0)?FLOW_CUT:FLOW_SWAP):
+             p.phase==FLOW_PEAK?FLOW_FILTER:(d&1?FLOW_DIP:FLOW_ECHO);
+        if((p.age&1)==0)p.voice=1+(d>>18)%9;
+        if(++since>=4 && count>=3 && p.age && left>2 && (d>>5)%60<flow_memory()){
+            unsigned a=p.age,b=p.span;
+            p=hist[2+(d>>17)%(count-2)];p.phase=FLOW_RETURN;p.age=a;p.span=b;since=0;
+        }
+        for(unsigned j=7;j;j--)hist[j]=hist[j-1];
+        hist[0]=old;
+        if(count<8)count++;
+    }
+    return p;
+}
+static void flow_scroll(int delta)
+{
+    if(flow.pending==1)flow.pending=0;
+    flow.explore=0;flow.pick=clamp(flow.pick+delta,-(int)(flow.count<4?flow.count:4),4);
+}
+static unsigned flow_protected(void)
+{
+    unsigned mask=amb_travel_guard()|ensemble_stop_mask;
+    for(unsigned k=0;k<4;k++){
+        const amb_layer_t *l=amb.layer+k;
+        if(l->base[P_MUTE] || !l->level || !l->generated || l->role==6 ||
+           l->mode==AMB_ARP || l->mode==AMB_CHANT || flow.cool[k] ||
+           (amb_controls.groove[k] && !amb_controls.motion[k]) ||
+           ((amb_controls.walk[5]&4) && amb_controls.groove[k]==BONO_GRID))mask|=1u<<k;
+    }
+    return mask;
+}
+static void flow_step(flow_point_t next)
+{
+    for(unsigned j=7;j;j--)flow.trail[j]=flow.trail[j-1];
+    flow.trail[0]=flow.now;
+    if(flow.count<8)flow.count++;
+    flow.serial++;
+    flow.echo=next.phase==FLOW_RETURN?0:clamp(flow.echo+1,0,9);
+    flow.now=next;
+    flow.stage=1;flow.blocked=flow_protected();flow.age=0;
+    for(unsigned k=0;k<4;k++)if(flow.cool[k])flow.cool[k]--;
+    ambr.dirty=1;
+}
+static void flow_apply(int stopped)
+{
+    if(!flow.stage)return;
+    unsigned stage=flow.stage;
+    const flow_point_t *p=&flow.now;
+    unsigned depth=flow_change(),scope=bono_scope();
+    flow.blocked|=flow_protected();
+    /* A new groove is the starting point for the next manual turn. */
+    if(stage==1){
+        memset(flow.incoming,0,sizeof flow.incoming);
+        travel.ready=0;travel.wanted=bono_mix.position=0;bono_mix.edited=0;
+        if(scope!=BONO_SOUNDS && depth>=2 && !ambr.generate_queued){
+            for(unsigned k=0;k<4;k++)if(!(flow.blocked&(1u<<k)) && !amb_controls.groove[k]){
+                unsigned f=p->age&1;
+                if(amb.policy.pending[f]==255)amb_policy_choose(&amb.policy,f,
+                    (f?p->hook:p->kit)%amb_style_count(f),0);
+                break;
+            }
+        }
+    }
+    for(unsigned k=0;k<4;k++){
+        if(flow.blocked&(1u<<k))continue;
+        unsigned g=amb_controls.groove[k],part=bono_part(k);
+        if(g && depth>=2 && scope!=BONO_SOUNDS && !(amb_controls.section[k]&3)){
+            if(g==BONO_GRID){
+                if(stage==1)amb_controls.groove_shift[k]=p->phase==FLOW_SPACE?-1:
+                    p->phase==FLOW_PEAK?16*(1+p->kit%3):p->kit%4;
+            }else if(stopped || p->fx==FLOW_CUT || stage==(part==1?2u:part==2?(amb_walk_value(1)<=2?2u:3u):1u)){
+                unsigned bank=part==0?p->kit:part==1?p->sub:part==2?p->hook:p->bed;
+                if(!part && bank!=(g-1)/4 && !stopped)flow.incoming[k]=g;
+                amb_controls.groove[k]=1+bank*4+part;
+                amb_controls.groove_shift[k]=0;
+            }
+        }
+    }
+    /* Change only one voice per offer. Never ask for a second crossfade
+     * while the preceding one is using the shared tail. */
+    if(stage==1 && depth && scope!=BONO_GROOVE && !amb_tail_any() &&
+       flow.trail[0].phase!=FLOW_SPACE &&
+       p->phase!=FLOW_SPACE && (p->phase==FLOW_RETURN || !(flow.serial%(depth==1?6:2)))){
+        flow.automatic=1;
+        if(scope==BONO_BOTH && depth>=2 && (bono_mix.guest || flow.serial%10==0)){
+            role_pending=flow.blocked;role_serial++;amb_change_role();role_pending=0;
+        }else for(unsigned j=0;j<4;j++){
+            unsigned k=(j+flow.serial/2+1)&3;
+            if((flow.blocked&(1u<<k)) || bono_mix.guest==k+1 || ambr.handoff[k] || ambr.fade_slot[k])continue;
+            unsigned part=bono_part(k);
+            if(part<2 && (depth<3 || (flow.serial&7)))continue;
+            if(p->phase==FLOW_RETURN && part!=2)continue;
+            bono_mix_sound(k,4*p->voice);
+            break;
+        }
+        flow.automatic=0;
+    }
+    flow.stage=stopped || stage>=3 || p->fx==FLOW_CUT?0:stage+1;
+}
+static void flow_jump(void)
+{
+    if(!flow.explore && !flow.pick)return;
+    flow.queued=flow.explore?flow.aim:flow_forecast(flow.pick);
+    if(flow.explore)flow_aim(&flow.queued);
+    flow_cancel();flow.opening=0;amb_auto_reset();
+    if(song.playing){RING_PUBLISH();flow.pending=2;}
+    else{flow_step(flow.queued);flow_apply(1);}
+}
+static void flow_boundary(void)
+{
+    if(ambr.loading)return;
+    if(flow.age<255)flow.age++;
+    if(flow.pending && (flow.pending==2 || amb_walk_value(0))){
+        flow_step(flow.queued);flow.pending=0;
+    }
+    flow_apply(0);
+}
+static void amb_auto_tick(void)
+{
+    unsigned unit=amb_walk_value(0);
+    if(!song.playing || !unit || recall_bar || ambr.loading){
+        if(!song.playing)flow.pending=0;
+        amb_auto_reset();return;
+    }
+    if(amb_pending_ready || flow.pending || flow.pick || flow.explore || ambr.solo>=0 || (travel.ready && bono_mix.position!=travel.wanted))return;
+    unsigned now=unit==WALK_BARS?ambr.step:fm1_ms;
+    if(flow.opening){
+        if(ambr.step/16+1<flow.opening)return;
+        flow.opening=0;auto_walk.armed=1;auto_walk.due=now;
+    }
+    if(auto_walk.armed && (int32_t)(now-auto_walk.due)<0)return;
+    if(flow.stage && amb_walk_value(1)>2)return;
+    if(auto_walk.armed){
+        flow.queued=flow_forecast(1);
+        RING_PUBLISH();flow.pending=1;
+    }
+    unsigned lo=amb_walk_value(1),hi=amb_walk_value(2);
+    unsigned wait=lo+amb_hash(amb.policy.seed+ ++auto_walk.serial*65537u)%(hi<lo?1:hi-lo+1);
+    /* Stay on phrase boundaries at the four musical speeds. Respect
+     * independently chosen limits exactly, including single-bar grids. */
+    if(flow_pace()<4){
+        unsigned size=lo>=8?4:2;
+        wait=lo+(wait-lo)/size*size;
+        unsigned rem=(now/16+wait+1)%size;
+        if(rem)wait=wait+size-rem<=hi?wait+size-rem:wait-rem;
+    }
+    auto_walk.due=unit==WALK_BARS?(now/16+wait)*16:now+wait*amb_clock_interval(unit);
+    auto_walk.armed=1;
+}
+/* Slew offsets in control time. Never change a saved send, LFO or fader. */
+static __attribute__((noinline)) void flow_mix(unsigned k,track_t *t)
+{
+    int y=flow.now.y,fx=flow.now.fx,part=bono_part(k);
+    int live=!travel.ready && !(flow.blocked&(1u<<k)) && !(amb_travel_guard()&(1u<<k)) && !ambr.loading;
+    int air=live && part>=2 && !(amb_controls.walk[5]&8) && bono_scope()!=BONO_GROOVE;
+    int send=air?(fx==FLOW_ECHO && flow.age<3?38:y<0?18:0):0;
+    int tone=air?(y*3+(fx==FLOW_FILTER?9:0)):0;
+    int drop=live && bono_scope()!=BONO_SOUNDS && y<0?
+        (-y)*(part==0?3:part==1?1:part==2?2:0):0;
+    /* Let the drums announce the new phrase before a lead answers. */
+    if(live && bono_scope()!=BONO_SOUNDS && part>=2 && !flow.age && flow.trail[0].phase==FLOW_SPACE)drop+=32;
+    if(live && fx==FLOW_DIP && !flow.age && part==1 && bono_scope()!=BONO_SOUNDS)drop+=18;
+    int16_t *v=flow.send+k;
+    *v+=clamp(send*32-*v,-2,2);
+    flow.filter[k]+=clamp(tone*32-flow.filter[k],-2,2);
+    flow.trim[k]+=clamp(drop*32-flow.trim[k],-2,2);
+    t->p[P_LEVEL]=t->p[P_LEVEL]*(128-flow.trim[k]/32)/128;
+    if(part>=2){
+        t->p[P_DLY]=clamp(t->p[P_DLY]+*v/32,0,127);
+        t->p[P_REV]=clamp(t->p[P_REV]+*v/64,0,127);
+        t->p[P_FCUT]=clamp(t->p[P_FCUT]+flow.filter[k]/32,0,127);
+        if(!amb.layer[k].engine)t->p[P_E4]=clamp(t->p[P_E4]+flow.filter[k]/32,0,127);
+    }
+}
+static void flow_knob(unsigned k,int delta)
+{
+    uint8_t *cfg=amb_controls.walk;
+    if(ambr.page==7 && timing_tab){
+        if(!k)amb.release_ms=clamp(amb.release_ms+250*delta,250,AMB_MAX_TAIL_MS);
+        else {
+            unsigned flag=k==1?1:k==2?4:8;
+            if((k==1)==(delta>0))cfg[5]|=flag;
+            else cfg[5]&=~flag;
+        }
+    }else if(ambr.page==7 && k!=3)amb_walk_adjust(k,delta);
+    else if(ambr.page==6 && flow.explore){
+        if(k==0)flow.aim.x=clamp(flow.aim.x+delta,-8,8);
+        if(k==1)flow.aim.y=clamp(flow.aim.y+delta,-8,8);
+    }else if(ambr.page==7 || k==1)cfg[3]=1u<<clamp((int)flow_change()+delta,0,3);
+    else if(!k)flow_pace_set(clamp((int)flow_pace()+delta,0,3));
+    else if(k==2)cfg[4]=4+clamp((int)flow_memory()+delta,0,20);
+    else amb_walk_clock(amb_walk_unit(),delta>0);
+    ambr.dirty=1;
+}
+static void flow_labels(unsigned k,char *label,char *value)
+{
+    static const char *const main[]={"PACE","CHANGE","MEMORY","AUTO"};
+    static const char *const pace[]={"Slow","Steady","Moving","Fast","Custom"};
+    static const char *const depth[]={"Subtle","Gentle","Wide","Endless"};
+    static const char *const finish[]={"TAIL","HANDOFF","WRITTEN","AUTO FX"};
+    const char *s=0,*name=main[k];
+    unsigned bits=amb_controls.walk[5];
+    if(ambr.page==7 && timing_tab){
+        name=finish[k];
+        if(!k){
+            fmt_int(value,amb.release_ms/1000);
+            static const char *const q[]={" s",".25 s",".5 s",".75 s"};
+            str_cpy(value+str_len(value),q[amb.release_ms/250%4],8);
+        }else if(k==1)s=bits&1?"Release":"Crossfade";
+        else if(k==2)s=bits&4?"Keep":"Evolve";
+        else s=bits&8?"Off":"On";
+    }else if(ambr.page==7){
+        name=amb_walk_labels[k];
+        if(!k)s=amb_walk_clocks[amb_walk_unit()];
+        else if(k==3)s=depth[flow_change()];
+        else fmt_int(value,amb_walk_value(k));
+    }else if(flow.explore){
+        if(k>1){*label=*value=0;return;}
+        name=k?"ENERGY":"PULSE";
+        int a=k?flow.aim.y:flow.aim.x;
+        s=k?(a<-3?"Space":a<0?"Light":a<4?"Drive":"Peak"):
+            (a<=-6?"Slices":a<=-3?"Broken":a<0?"Heart":a<3?"Toms":a<6?"Half":"Steady");
+    }else if(!k)s=pace[flow_pace()];
+    else if(k==1)s=depth[flow_change()];
+    else if(k==2){fmt_int(value,5*flow_memory());str_cpy(value+str_len(value),"%",2);}
+    else s=amb_walk_value(0)?"On":"Off";
+    str_cpy(label,name,16);
+    if(s)str_cpy(value,s,24);
+}

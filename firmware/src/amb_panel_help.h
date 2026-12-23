@@ -75,8 +75,8 @@ static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
         }
         return amb_macro_card(l,knob);
     }
-    if(ambr.view==2 && ambr.page==7)return (timing_tab==3?H_calm_knobs:timing_tab?H_enable_this_lane:H_count_bars_or_seconds)+knob;
-    if(ambr.view==2 && ambr.page==6)return H_bounded_or_endless_travel+knob;
+    if(ambr.view==2 && ambr.page==7)return (timing_tab?H_enable_this_lane:H_count_bars_or_seconds)+knob;
+    if(ambr.view==2 && ambr.page==6)return (flow.explore?H_flow_aim_knobs:H_bounded_or_endless_travel)+knob;
     if(ambr.view==2 && ambr.page==3 && ambr.fx%5==4)return knob<2?H_limiter_ceiling+knob:0;
     if(ambr.view==2)return ambr.page<3?H_chance_of_a_chord_change+ambr.page*4+knob:ambr.page==3?H_reverb_room_size+(ambr.fx%4)*4+knob:H_low_band_gain+knob;
     if(amb_filter_editor(l)){

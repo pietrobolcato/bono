@@ -98,8 +98,11 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
             if(!ambr.bank){secondary=NC_PRESETS;action="Browse";}break;
         case 3:case 4:control=NC_SELECT;verb="Effect";break;
         case 5:control=NC_SELECT;verb="Theme";break;
-        case 6:control=NC_SELECT;verb="Journey";secondary=B_EDIT;action="Timing";break;
-        case 7:control=B_EDIT;verb="Exit";lit=1;page=(const char*[]){"1/4","2/4","3/4","4/4"}[timing_tab];break;
+        case 6:
+            if(flow.pick || flow.explore){control=B_REC;verb="Go";secondary=B_HOME;action="Cancel";}
+            else {control=NC_SELECT;verb="Route";secondary=B_EDIT;action="Timing";}
+            break;
+        case 7:control=B_EDIT;verb="Exit";lit=1;page=(const char*[]){"1/2","2/2"}[timing_tab];break;
         }
     }
     if(page){counter[5]=page[0];counter[7]=page[2];secondary=NC_SELECT;action=counter;}
@@ -175,7 +178,7 @@ static void amb_help_actions(int lower)
             amb_help_shortcut(76,"SEQ","Open Ensemble meters",1,0);
             amb_help_shortcut(94,"ARP",ambr.zen?"Leave Zen":"Open Zen",1,0);
             amb_help_shortcut(112,ambr.zen?"SEL":"ALGO",ambr.zen?"Switch landscape":"Travel through the song",0,!ambr.zen);
-            amb_help_shortcut(130,"GLO","Toggle Auto Travel",1,0);
+            amb_help_shortcut(130,"GLO","Toggle Auto Flow",1,0);
         }else if(ambr.help==4 && ambr.target){
             amb_help_shortcut(56,"OCT-","Toggle mute",1,0);
             amb_help_shortcut(74,"OCT+","Toggle solo",1,0);

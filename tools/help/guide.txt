@@ -1,6 +1,6 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-PRESETS picks a song. Press REC to recall. Glass Buoy and Sluice play 96 bars. ALGORITHM travels one step per bar. Left thins the beat. Right adds new parts. Zero returns home.
+PRESETS picks a song. REC recalls. ALGORITHM mixes one step per bar. Hold HOME and turn ALGORITHM to aim freely. GLO opens Flow.
 HOME + PLAY locks this layer during Travel. HOME + REC stops or resumes it. HOME held gives four more knobs. ALGORITHM travels across unlocked layers.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
@@ -48,7 +48,7 @@ Set how strongly each aspect of the piece drifts. The interval spaces automatic 
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
 Conductor counts layers using Rhythm and Phrase. Follow counts grooves using Interplay. EDIT sets participation. PRESETS browses recipes, REC applies and SAVE stores. Styles change every four bars during play.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
-SELECT picks the Auto journey. Forward Only advances with each timed move. PRESETS picks Evolve for HOME ALGORITHM and Auto. Both changes the groove first. At Endless +8 one voice changes. Travel fits its attack and tone to the part and the mix. From +16 the kit leads a new arrangement. Bass and answers follow. Groove changes phrases. Sounds changes patches and tone. Zero returns home.
+Left is broken, right is even. Higher means more energy. The star is now. Turn SELECT along past and dotted future moves. REC goes on the next bar. PRESETS picks Groove, Sounds or Both. EDIT sets timing. HOME + ALGORITHM aims freely.
 [masterfx]
 Set the shared room for all reverb sends. Size changes its space and damping softens its tail.
 Set the shared repeats. Time spaces the echoes and feedback determines how long they continue.
@@ -56,15 +56,8 @@ Set chorus movement and stereo width across the mix. Reverb modulation moves the
 Colour the full mix with filter and saturation. Delay colour and modulation shape its echoes.
 IN and OUT show peaks before and after limiting. GR shows gain reduction on both channels. Deeper dips mean more reduction.
 [timing]
-Set the unit and shortest and longest wait between moves. Equal limits give a regular pulse. Reach limits each new destination.
-Rotate generator families or choose a whole preset. Follow Travel shares its deadline; a separate clock uses the two limits.
-Auto + Both. One voice visits for at least 4 bars, then returns when free. Drums, bass, grids and locks stay put.
-A toast names the calm recipe. Another marks the return. Turn a Generate knob during the break to keep your edit and start a new gap.
-[calm_knobs]
-Choose Off, Bars, Minutes or Hours. Travel Auto must be on. All five calm recipes are also available on Generate.
-Shortest gap between breaks in the selected unit. Equal limits give a fixed gap.
-Longest gap. Choose up to 512 bars, 128 minutes or 128 hours. Each gap is picked between the limits.
-How long the calm recipe plays before returning. Choose 4 to 512 bars or 1 to 128 minutes or hours. Manual layer patterns keep playing.
+Choose the shortest and longest wait after the opening. Equal values give a fixed wait. Change sets how far the mix can go. SELECT opens Handoffs.
+Choose how sounds meet, whether Flow varies My grid and whether the echo and filter follow energy. SELECT returns to Movement. EDIT closes Timing.
 [modal]
 Choose HANDOFF and LENGTH. REC queues the next bar. Try Solar A to Solar B by layer over 8 bars. Gradual recalls change harmony midway. HOME cancels before the start.
 Save a snapshot of the current song in a user slot. During play the snapshot writes when playback stops.
@@ -483,23 +476,23 @@ Set the shortest wait before another move.
 [longest_wait]
 Set the longest wait before another move.
 [farthest_destination]
-Limit the distance to a new destination.
+Subtle shapes the mix. Gentle adds new sounds. Wide trades grooves. Endless also lets the bass change voice.
 [enable_this_lane]
-Off keeps the current sound. On lets one part take a new voice. For patterns choose Rotate or Preset.
+Set the tail of the outgoing voice.
 [follow_journey_or_set_interval]
-Follow Travel offers a change on each move. Bars track tempo. Seconds, minutes and hours use elapsed time.
+Crossfade blends voices. Release lets the tail ring.
 [shortest_interval]
-Set the shortest wait on this lane's clock.
+Keep protects My grid. Evolve varies the pattern without rewriting the steps. Manual parts stay yours.
 [longest_interval]
-Set the longest wait on this lane's clock.
+On lets echo and filter follow the phrase. Off returns to your own settings.
 [bounded_or_endless_travel]
-Bounded runs from -2 to +4. In Endless, Both changes the first foreground sound at +8. From +16 pitched parts move through your note pool. Farther out the kit changes its kick and snare. The sub and stabs trade replies. My grid reshapes your own beats. Turn back to retrace the journey.
+Choose 16 to 32, 8 to 16, 4 to 8 or 2 to 4 bars after the opening. EDIT sets a custom interval.
 [sound_replacement_time]
-Set the time allowed for the old sound to fade.
+Subtle shapes the mix. Gentle adds sounds. Wide trades grooves. Endless lets the bass change sound too.
 [release_or_crossfade]
-Release lets the outgoing voice ring out. Crossfade lowers it while bringing the incoming sound up. Tail Time sets the handoff duration.
+Higher values bring back an earlier combination of groove and answer more often. Zero skips returns.
 [move_while_playing]
-Off pauses travel, pattern and layer changes. On starts a fresh wait. Manual edits and playback continue.
+On plays the opening then follows the map. Off holds the current mix. You can still choose a move.
 [shortest_cycle_in_bars]
 Set the shortest cycle in bars. Raising MIN removes fast sweeps. Equal MIN and MAX give a fixed-length cycle.
 [longest_cycle_in_bars]
@@ -620,3 +613,11 @@ At 45 the take plays once, then varies in phrases. Glass Buoy and Sluice use eig
 [bono_layers]
 Use one knob per layer. Turn right to follow Interplay or left to play free. The list shows each source. Conductor already uses Generate. Manual and steady arps keep their timing. EDIT returns.
 Free plays the written groove. Follow applies only Interplay to its attacks. Both keep the groove, section, swing and motion. This choice saves with the song.
+
+[flow_aim]
+Aim with K1 and K2. REC takes the new route on the next bar. HOME leaves the map.
+[flow_aim_knobs]
+Turn left for a broken pulse, right for a steady beat.
+Turn left for space or right for more pressure.
+Unused in Explore.
+Unused in Explore.

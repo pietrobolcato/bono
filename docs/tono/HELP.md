@@ -4,24 +4,30 @@
 
 On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to apply. Drums opens with Cellar Kit, Ghost Kit, Dust Steps and Sparse Ticks. Dust Steps plays the stereo recording when paired with the Cut break groove. Bass opens with Round Sub, Wood Sub and Slow Reese. Dub Felt and A22 Analog Acid follow them. Lead opens with Amber Glide, Acid Ribbon, Aether Chiff and Muted Cornet. A22 Analog Acid starts dry. Acid Ribbon has a resonant Analog lead, glide and delay. In Pad, Muted Relay, Hollow Organ, Tape Chord and Wire Tine are short chord voices. Linen Pad and Lowpass Strings follow as sustained beds. Older sounds are still available further along the dial.
 
-HOME ALGORITHM and Auto Travel choose sounds for the part you are playing. A short chord stab has different options from a held bed. The first change considers the original attack, release, filter colour and the other audible layers. Later turns explore contrasting voices and visit the eligible choices before repeating. Travel keeps your delay and reverb sends. On EDIT → SOUND, Auto offers a recommendation you can accept with REC.
+HOME ALGORITHM and Flow choose sounds for the part you are playing. A short chord stab has different options from a held bed. The first change considers the original attack, release, filter colour and the other audible layers. Later turns explore contrasting voices and visit the eligible choices before repeating. Travel keeps your delay and reverb sends. On EDIT → SOUND, Auto offers a recommendation you can accept with REC.
 
 On a scored drum layer playing or borrowing a Cut break, browse to a kit other than Dust Steps in **EDIT → SOUND**. Turn **SELECT** right for **Fill every 4th bar** or left for **Replace break**, then press **REC**. Fill plays the recorded slices for three bars and the selected kit on the fourth. Replace uses the kit throughout. Turn SELECT on the installed kit to switch during playback. The choice saves with that layer.
 
 When Dub Felt hands off to Round Sub in the sound picker or through Travel, Bono trims the incoming bass internally. The layer fader stays where you set it. A song save remembers the balance.
 
-## Bono · GLO → Travel
+## Bono · Flow
 
-**GLO → Travel → EDIT → Layer types** lets another instrument play an existing part. Set Auto on and Evolve to Both. Turn SELECT two clicks from Movement. Turn K1 on, choose Bars on K2 and set K3 and K4 to 8 for a first listen. Follow uses the Movement clock. A visit can start on an eligible downbeat and the old voice can return on the next one. Leave at least four bars between changes. You can hear the original rhythm under a new sound. The lane leaves drums, bass, manual patterns, samples and locked parts in place. Use a sound change by hand to cancel the return. Switching the lane off keeps the voice you hear.
+Press **GLO** for the map. Left is broken and right is even. Higher points ask for more pressure. The star marks the current direction, blue marks the recent route and the dotted gold line shows upcoming directions. Multiple moves can share a point. The map tracks musical decisions. Locked layers and the actual notes playing can make a direction sound different on another mix.
 
-Turn SELECT on Travel to choose the Auto journey. Forward Only advances on each automatic move. Endless continues past +4, and Bounded holds there. EDIT → Movement sets the interval and reach. ALGORITHM can still move either way by hand. Turn PRESETS on Travel to choose Evolve (Both, Groove, Sounds). On HOME, ALGORITHM moves the selected elements one position per bar. Left opens space, right introduces hats, backbeat, bass and the rest of the arrangement. In Both, +4 keeps the original sounds. At +8 in Endless, one unlocked chord, keys or lead part takes a new sound over the drum, sub and bed. From +16 the drum phrase changes first. The bass and answering stabs join it over the next bars. Scored parts trade four-bar phrases and My grid rearranges your own beats. In Both the kit can change at +18, the bass at +21 and a held bed at +36. Travel reads the groove and role on each unlocked layer. Turning back retraces the changes. Zero returns to your starting groove in time with playback. HOME + PLAY locks a selected layer. The same scope applies to Auto Travel and saves with the song. SEQ K4 controls each scored part's Motion. See [the Bono playing guide](../../BONO.md).
-
+- Turn **SELECT** or **ALGORITHM** on Flow to browse up to four earlier and four upcoming decisions. Press **REC** to choose the highlighted one. During play the band starts on the next downbeat. With transport stopped the new direction applies immediately. Tap HOME to leave a preview. Browsing holds the next timed decision.
+- From HOME on Master or on the Flow page, hold **HOME** and turn **ALGORITHM**. Release HOME. In **Explore**, aim K1 from sliced and broken patterns toward an even beat. K2 sets energy. REC commits. Use Wide or Endless with Groove or Both for a full change of pulse. On HOME with a layer selected the existing HOME + ALGORITHM layer preview stays available.
+- **K1 Pace** sets the same clock as EDIT. Slow waits 16–32 bars, Steady 8–16, Moving 4–8 and Fast 2–4. Standard waits favour four-bar phrases, or two bars at the quicker paces. A scored take at Motion 45 gets its opening first. A manual jump can leave early.
+- **K2 Change** sets the range. Subtle shapes energy and space. Gentle also changes voices. Wide can trade rhythms and invite a different instrument. Endless can also replace the bass sound. **PRESETS** limits the scope to Both, Groove or Sounds.
+- **K3 Memory** raises the chance of revisiting an older combination of pulse and answer. Even at 100%, there is room for new ideas. At zero the planner skips deliberate returns. A return can have a different sound or mix.
+- **K4 Auto** toggles timed decisions. HOME + GLO does the same. With Auto off you can still choose a move. Factory settings are Steady, Endless, 85% and On.
+- **EDIT** opens Timing. Turn SELECT to move between **Movement** and **Handoffs**. Movement sets the unit, minimum, maximum and Change. Choose 1–512 bars or 1–120 seconds, minutes or hours. Equal limits set a fixed interval. Changes land on bar boundaries. Handoffs sets the tail, Crossfade or Release, whether Flow may vary My grid, and Auto FX. Auto FX moves echo, room send and filter on the upper parts. Switching it off eases back to the underlying settings. Press EDIT to close, or SEL to go to Drift.
+- **HOME + EDIT** opens the current help. SELECT visits each assigned knob. HOME closes help.
 
 On HOME, turn PRESETS to a factory song and press REC to recall it. Counterweight keeps its sub locked. Ghost Siding opens with the +13 groove offsets from the saved performance.
 
 ## Bono groove controls
 
-On HOME, browse to Glass Buoy or Sluice with PRESETS. Press REC and then PLAY. Both songs give the written part 96 bars at Motion 45. After that the parts move in eight-bar phrases. The Auto Travel interval for these songs is 96–112 bars.
+On HOME, browse to Glass Buoy or Sluice with PRESETS. Press REC and then PLAY. Both songs give the written part 96 bars at Motion 45. Once the opening ends, the parts move in eight-bar phrases and Flow follows the selected Pace. Selecting a destination yourself can move the music on sooner.
 
 Select a layer on HOME, open SEQ and turn PRESETS to borrow a part. Glass Buoy offers Tide kit, Tide sub, Clay FM and Tide pad. Sluice offers Hush kit, Twin sub, Dub gate and Tape air. K2 chooses the whole Take, Body (bars 33–36) or Break (bars 53–56). K4 changes Motion. REC in SEQ copies one bar to the grid for editing, with one written pitch per melodic step. HOME + EDIT opens the guide.
 
@@ -49,14 +55,15 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | EDIT / FX | Drive, chorus and pan, delay send, reverb send, spatial controls, granular processing and layer filter |
 | EDIT / FX / Tremolo | Left and right gain curves, rate, depth, wave and stereo phase. Turn PRESETS for Low swell, Mid pulse or High chop. REC applies the setting to the selected layer and HOME cancels |
 | EDIT / Layer EQ | Low, middle and high bands and output trim for the selected layer |
-| GLO / Evolve | Slow changes to harmony, timbre, rhythm and effects |
+| GLO / Drift | Slow changes to harmony, timbre, rhythm and effects |
 | GLO / Harmony | Key, scale and tempo |
 | GLO / Generate | Rhythm, phrase, interplay and variation, with factory and user recipes |
 | GLO / Master FX | Shared reverb, delay and tape, motion and warmth |
 | GLO / EQ | Low, middle and high bands and output trim for the master mix |
 | GLO / Theme | Studio Dark, Studio Light and Dial |
-| GLO / Travel | Journey style, bounded or endless movement, tail time, handoff and Auto |
-| GLO / Travel Timing | Movement clock (up to 512 bars) and reach, pattern and layer-type changes, and Calm breaks. UNIT selects Off, Bars, Minutes or Hours. GAP MIN and GAP MAX set the interval, and STAY sets the duration. Bars reach 512. Toasts mark the start and end of each break |
+| GLO / Flow | SELECT previews the route. REC takes a move. PRESETS selects the scope. K1–K4 set Pace, Change, Memory and Auto |
+| Flow / Timing | Movement and Handoffs share the EDIT screen. SELECT switches pages |
+| Explore | HOME + ALGORITHM from Master or Flow, K1 pulse, K2 energy, REC to go |
 | SAVE | Choose a user slot, capture a song and confirm replacement if a song already occupies the slot |
 | Song preview | HANDOFF selects Recall, By layer or Thin & build. LENGTH sets the number of bars for the two gradual handoffs. The mix and tempo settle by the last bar, with harmony changing midway. REC confirms and HOME cancels a queued recall before the first downbeat |
 | Preset and Generate dialogs | Browse, apply or store a page preset or Generate recipe |
