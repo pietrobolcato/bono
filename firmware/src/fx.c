@@ -387,7 +387,14 @@ static struct {
 /* (0.9.14) the knob's, or the FX layer's while it filters (perform.c perf_djf: the FILTER macro's low-pass, the
  * sweep's high-pass) */
 static volatile int8_t perf_djf;
-static int32_t djf_v(void) { return perf_djf ? perf_djf : song.g[G_DJF]; }
+static int32_t djf_v(void)
+{
+#if AMBPLUS
+    int v=deck.filter;
+    if(v)return v<0?v*46/16:v*38/16;
+#endif
+    return perf_djf ? perf_djf : song.g[G_DJF];
+}
 static __attribute__((noinline)) void djf_block(uint32_t n)
 {
     int32_t v = djf_v(), dm = v < 0 ? -1 : v > 0 ? 1 : 0, w0, w1, dw, k, c[3], d[3];
@@ -2166,6 +2173,7 @@ static __attribute__((noinline)) void amb_trem_mix(unsigned k,unsigned n,
 #endif
 
 #if AMBPLUS
+#include "bono_deck_mix.h"
 static volatile uint8_t ensemble_metering;
 enum { ENSEMBLE_GEN, ENSEMBLE_FX };
 static volatile uint32_t ensemble_ticks[NTRK][2] __attribute__((section(".pool")));
@@ -2226,7 +2234,7 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
         uint32_t ti = (uint32_t)(t - trk) % NTRK;
         int32_t lvl = LEVEL_Q12[t->p[P_LEVEL] & 127] << 8, pan = t->p[P_PAN] << 8, l0, p0, lq, dl, gl, gr, dgl, dgr;
 #if AMBPLUS
-        lvl=amb_fade_level(ti,lvl);
+        lvl=deck_gain(ti,amb_fade_level(ti,lvl));
 #endif
         if (t->p[P_APDEP] > 0)                          /* (0.6.9) AUTO PAN */
             pan = clamp(pan + autopan(t, ti, n), -(64 << 8), 63 << 8);
@@ -2272,6 +2280,8 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
         if(amb_scope_target==ti+1 && amb_scope_page==1 && amb_scope_fill<AMB_SCOPE_N)
             amb_scope_sound(b,n);
         amb_layer_process(ti,b,n);
+        if(ti<4 && (deck.lift[ti] || (deck.floor < -6 && (deck.kit&(1u<<ti)))))
+            deck_lift(ti,b,sliced?bono_stereo_side(ti):0,n);
         if (fx_start) ensemble_time(ti,ENSEMBLE_FX,fx_start);
         if(amb_scope_target==ti+1 && amb_scope_page==6 && amb_scope_fill<AMB_SCOPE_N)
             amb_scope_sound(b,n);
@@ -2816,6 +2826,10 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
         return;
     }
 #endif
+#if AMBPLUS
+    space.routed=space.mask || space.meter;
+    if(deck.echo && deck.echo<=deck.len*2)deck_prepare(n);
+#endif
     if (!mc_off && mc_live()) {                         /* (0.6.71) core 1 at its parts meanwhile; (0.6.75) and the buses */
         c1m = mc_split(mc_fx_tk + 4u * MC_VW);
         if ((c1m || prf.rest_ph < 6u) &&               /* (0.9.16: no parts for it and the buses at rest: no job, the
@@ -2882,7 +2896,10 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
                 mix_r[i] += sl_r[i];
             }
     }
-    if (song.g[G_DJF] || perf_djf || djf.mode)          /* (0.9.1) the DJ FILTER; centred and out: not run */
+#if AMBPLUS
+    if(deck.echo)deck_reply(n);
+#endif
+    if (djf_v() || djf.mode)          /* (0.9.1) the DJ FILTER; centred and out: not run */
         djf_block(n);
     if (clip_g)
         clip_block(n);

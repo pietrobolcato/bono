@@ -1,3 +1,10 @@
+# Bono 0.3-opt
+
+- HOME Master now has four live controls. Floor and Filter hold their settings. Throw and Break are one-shot gestures. [Try them on Glass Buoy](../../BONO.md#play-the-mix).
+- Hold HOME and turn K2 to set saved global Density. Shared delay settings remain in GLO → FX → Delay. HOME controls on individual layers are unchanged.
+- The live controls reset on song recall. Existing saved mixes, factory arrangements, Flow, Explore, USB names and the eight-slot format carry over from 0.2-opt.
+- On-device Help covers both Master banks and each gesture. Physical testing is pending. See the release test card for load guard results.
+
 # Bono 0.2-opt
 
 ## New in this release

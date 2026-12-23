@@ -1,6 +1,6 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-PRESETS picks a song. REC recalls. ALGORITHM mixes one step per bar. Hold HOME and turn ALGORITHM to aim freely. GLO opens Flow.
+PRESETS picks a song. REC recalls. ALGORITHM mixes one step per bar. Hold HOME and turn ALGORITHM to aim freely. GLO opens Flow. Hold HOME for Low EQ, Density, Mid EQ and Tempo.
 HOME + PLAY locks this layer during Travel. HOME + REC stops or resumes it. HOME held gives four more knobs. ALGORITHM travels across unlocked layers.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
@@ -325,14 +325,11 @@ Boost or cut the body of the middle range.
 Boost or cut the brightness of the high end.
 [output_trim]
 Adjust output level after the three EQ bands.
-[room_size_sends_width]
-Widen the room and raise the layer sends.
-[repeats_sends_and_return]
-Raise the echo return, feedback and sends.
-[chorus_pan_and_room_mod]
-Add chorus, stereo movement and room modulation.
-[body_drive_and_echo_tone]
-Raise WARMTH for softer attacks, darker echoes and more drive across the mix.
+[bono_deck]
+Left lifts the bass then thins the kick. Right leaves the beat and bass. Centre for the full mix.
+Left softens the highs. Right cuts the lows. Centre restores the song filter.
+While playing, turn left for 3 taps or right for 8 dub echoes on the next musical attack. Drums and bass stay dry.
+Left drops drums and bass on the last beat. Right rolls the kit. Both end on the downbeat. Late turns wait one bar.
 [drive_attack_and_tone]
 Raise WARMTH to soften the attack, lower the filter cutoff and add drive.
 [chorus_and_filter_motion]
@@ -465,8 +462,6 @@ Choose a hit or a rest for this step.
 Set this layer's level in the whole mix.
 [fewer_notes_home_macro]
 Thin this layer's attacks. At full density every programmed attack can sound.
-[fewer_notes_home_echo]
-Thin attacks across the whole mix. Existing tails continue to ring.
 [shift_the_starting_vowel]
 Offset the starting vowel of the patch.
 [count_bars_or_seconds]

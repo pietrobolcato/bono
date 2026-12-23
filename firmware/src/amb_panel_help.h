@@ -67,9 +67,8 @@ static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
     if(ambr.view==4)return H_layer_output_level;
     if(ambr.view==0 || (ambr.view==1 && ambr.page==0)){
         if(!ambr.view){
-            if(knob==1 && !amb_home_echo())
-                return ambr.target?H_fewer_notes_home_macro:H_fewer_notes_home_echo;
-            if(!ambr.target)return H_room_size_sends_width+knob;
+            if(!ambr.target)return H_bono_deck+knob;
+            if(knob==1 && !amb_home_echo())return H_fewer_notes_home_macro;
             l=&amb.layer[ambr.target-1];
             if(amb_home_glide(l,knob))return H_time_to_slide_to_a_note;
         }

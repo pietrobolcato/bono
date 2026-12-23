@@ -3,7 +3,7 @@
 Set PYTHON, JIELI_TOOLCHAIN and AC79_SDK to the Python interpreter, JieLi compiler directory and pinned AC79 SDK checkout. The linker and compiler setup is described in the inherited [build guide](../tono/BUILD.md). From the repository root run:
 
 ```sh
-bash ambplus/build.sh --release 0.2-opt
+bash ambplus/build.sh --release 0.3-opt
 ```
 
 Set the source version in `firmware/src/tono_version.h` for a new release. The build checks the requested version and the application slot. Bono’s package and running application report FM-1_992. The package includes the inherited Felucca update loader. Each public tag is `v<version>`.

@@ -1,4 +1,21 @@
-# Tono control card
+# Bono control card
+
+## Play the mix
+
+Open HOME and turn SELECT to Master. Press PLAY. The four knobs affect the mix you hear while the song and Flow keep running.
+
+| Knob | Turn left | Turn right |
+|---|---|---|
+| K1 Floor | Take out the bass, then thin the kick | Bring the drums and bass forward until they play alone |
+| K2 Filter | Soften the highs | Sweep out the lows |
+| K3 Throw | Give the next melodic attack three quick taps | Send it into eight dotted-eighth echoes that alternate sides |
+| K4 Break | Drop the kit and bass for the last beat | Roll the active kit faster, then leave a breath before the downbeat |
+
+**Floor and Filter stay where you leave them.** The meter grows away from centre. Return to **Full** and **Open** to hear the saved mix again. Each takes 16 clicks from centre to either end.
+
+**Throw and Break play once.** One click is enough. Throw waits for an attack from a melodic layer for up to two bars. It leaves the kit and bass out of the echo. Break uses the current bar. Cue it in the last beat to give it the next bar instead. Wait for **Ready** to play another gesture on that knob. Stopping clears the two gestures. Recalling a song resets all four knobs. SAVE leaves these temporary moves out of the song.
+
+Hold HOME for **Low EQ**, **Density**, **Mid EQ** and **Tempo**. To edit the shared echo, go to GLO → FX → Delay. Turn SELECT on HOME to a layer for its own sound controls. Hold HOME and turn ALGORITHM from Master for Explore.
 
 ## Bono sound bank
 
@@ -60,8 +77,8 @@ With GLO Flow set to Groove or Both, turn HOME ALGORITHM outward to hear a borro
 On HOME, PRESETS browses Silt Return, Switchyard, Night Relay, Slip Cut, Blank Session, Counterweight, Ghost Siding, Glass Buoy and Sluice, followed by occupied user slots. REC recalls the selected arrangement.
 - **REC commits, HOME cancels.** Browsing a proposed change is silent. Numbered knobs are direct performance or parameter edits. Retain dedicated actions such as REC for pattern entry and SAVE for storage. Add contextual help, a pending REC light, and tests for browsing, cancellation and commit with each new proposal.
 
-- HOME SELECT: MASTER → L1 → L2 → L3 → L4. Four sound layers; MASTER adds no voice. The MASTER pot follows the last HOME target. In EDIT → SOUND it follows the layer being edited. The current pot position anchors the saved gain. Small turns make small adjustments, even near the physical stops. If you run out of travel, hold HOME and move MASTER back to a comfortable position. Release HOME and continue adjusting from the same gain. At power-on the pot establishes its reference position and Garden opens at its authored master gain. Selecting a target with the knob still keeps the saved level. While changing a selected layer's gain, the top HOME label/value/bar temporarily shows that layer; MASTER returns after 1.2 seconds without an accepted gain change.
-- HOME / Master K2 controls **Density**. At 100% the song plays as authored. Turning down skips more sequencer attacks across layers. At 0% no new sequenced attacks start. The clock, live keys and release tails continue. Hold HOME and turn K2 for the original Echo macro. Density saves with the song. To reopen a save on 0.54 or earlier, save a copy at 100% density.
+- HOME SELECT: MASTER → L1 → L2 → L3 → L4. Four sound layers; MASTER adds no voice. The MASTER pot follows the last HOME target. In EDIT → SOUND it follows the layer being edited. The current pot position anchors the saved gain. Small turns make small adjustments, even near the physical stops. If you run out of travel, hold HOME and move MASTER back to a comfortable position. Release HOME and continue adjusting from the same gain. At power-on the pot establishes its reference position and Silt Return opens at its authored master gain. Selecting a target with the knob still keeps the saved level. While changing a selected layer's gain, the top HOME label/value/bar temporarily shows that layer; MASTER returns after 1.2 seconds without an accepted gain change.
+- On HOME / Master, hold HOME and turn K2 to control **Density**. At 100% the song plays as authored. Turning down skips more sequencer attacks across layers. At 0% no new sequenced attacks start. The clock, live keys and release tails continue. Density saves with the song. To reopen a save on 0.54 or earlier, save a copy at 100% density.
 - HOME knobs: displayed performance macros, bounded offsets from deep baselines. Pad/Drone knob 3 is SUSTAIN, affecting envelope, hold length and generated activity. New factory Pad/Drone patches have sustained envelopes and 84% base activity. Existing user envelopes are retained.
 - HOME shows battery bars and a lightning bolt beside them when it detects an active USB host. The bolt is an external-power indicator.
 - HOME keyboard: shared pitch-class pool. Bright keys are chord tones, softer lights are available pool notes. Tap to add/remove classes for generation; tonic stays and at least three classes remain. A stock scale replaces the custom pool; key transposes it. EDIT's keyboard can otherwise audition literal/off-scale notes, except on PATTERN or while its sound is being replaced.
@@ -128,11 +145,11 @@ FLASH STATUS: NOT AUTHORISED. This is an emulator control card; no physical devi
 - On EDIT → SOUND, Pad has Garden Rhodes, Sunroom Keys and Linen Pad. Drone has Skylight. Bells has Garden Bell, Willow Tine and Dew Bell. Bass has Garden Pedal and Linden Bass. Drums has Garden Pulse. Turn ALGORITHM on PATCH and press REC to switch sounds. After applying a sound preset, its name appears beneath the patch title on SOUND.
 - In GLO → MASTER FX choose PLATE on the reverb bank or SHORT ECHO, TWO HEAD or ECHO+TAPE on the delay bank. The layer sends and shared return controls set how much you hear.
 
-HOME Master SPACE changes room size, width and layer sends. K2 DENSITY controls how often sequenced notes sound. Hold HOME and turn K2 for ECHO, which changes return level, repeats and sends. MOTION couples chorus, reverb modulation and stereo movement. WARMTH rounds attacks, adds drive and darkens overtones and repeats. Each piece starts from its saved mix. Layer controls use the patch's own synthesis engine and role. On vocal patches VOWEL sweeps the formant, and SAMPLE retains its dedicated pitch control.
+Each piece starts from its saved mix. Layer controls use the patch's own synthesis engine and role. On vocal patches VOWEL sweeps the formant, and SAMPLE retains its dedicated pitch control.
 
 When a Bass or Lead shows **Glide** on HOME, K3 edits the same slide time as SOUND → Play → Glide. Try a WALK bass line with alternating pitches. CHORD plays polyphonically, so two notes on separate voices can start directly at their own pitches. On the dedicated acid controls K3 edits Env Mod. Other roles use K3 for sustain, ringing tails, drum noise, texture or stereo movement. Layer Space sweeps its room and echo sends around the patch’s saved mix. Master sends and existing tails can still be audible.
 
-Hold HOME on Master for **Low EQ**, **Echo**, **Mid EQ** and **Tempo**. The two EQ knobs adjust the corresponding bands in GLO → Master FX → EQ by 1 dB per detent, from −24 to +18 dB. Tempo uses the song's 40–140 BPM range in 1 BPM steps. Release HOME to return to Space, Density, Motion and Warmth.
+Hold HOME on Master for **Low EQ**, **Density**, **Mid EQ** and **Tempo**. The two EQ knobs adjust the corresponding bands in GLO → Master FX → EQ by 1 dB per detent, from −24 to +18 dB. Tempo uses the song's 40–140 BPM range in 1 BPM steps. Release HOME to return to Floor, Filter, Throw and Break.
 
 On EDIT → LFO, SELECT jumps between categories and knob 4 browses destinations inside the selected category. For Open Aah choose Instrument → BREATH. For grain amount choose Grain → MIX. Both controls route immediately. Raise DEPTH to hear the movement. Continuous parameters move around the edited value. Pattern changes take effect at their next scheduled event, and note modulation preserves rests. Each layer stores a route for each LFO. Changing patch loads the new patch’s default route.
 
@@ -194,10 +211,10 @@ The twelve Generate recipes are Loose Pulse, Night Circuit, Acid Hocket, Slipstr
 
 On GLO → Generate, SAVE opens four global user generator slots. SELECT or PRESETS chooses a slot. REC stores the four displayed generator settings. An occupied slot asks for REC again. HOME cancels. During playback the captured settings persist when playback stops. Recall a user slot after the factory recipes with PRESETS, then REC. A playing song applies the recall on the next four-bar boundary.
 
-On HOME, K2 sets Density for the selected target. Master thins the whole
-score and a layer thins its own new attacks. At 100% the authored rhythm
-plays in full. Existing notes and effect tails finish naturally. Hold HOME
-and turn K2 to reach its original sound macro (Echo on Master). On a layer,
+On HOME, hold HOME and turn K2 on Master to set global Density. On a layer,
+K2 alone thins new attacks. At 100% the authored rhythm plays in full.
+Existing notes and effect tails finish naturally. Hold HOME and turn K2
+on a layer to reach its original sound macro. To assign a layer control,
 turn any HOME knob, then press HOME + LFO to link that control. Set DEPTH
 on the LFO page to hear modulation. Each song saves its four layer densities.
 

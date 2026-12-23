@@ -71,8 +71,12 @@ static void bono_release(unsigned k)
     struct bono_cursor *c=&bono_cursor[k];
     while(c->count)trk_note_off(&trk[k],c->keys[--c->count]);
 }
+#include "bono_deck_control.h"
 static void bono_reset(void)
 {
+    deck.send=deck.request=deck.throwing=deck.fill=deck.armed=deck.roll=deck.drop=0;
+    deck.echo=deck.kit=0;
+    memset(deck.gain,0,sizeof deck.gain);
     for(unsigned k=0;k<4;k++)bono_release(k);
     memset(&space,0,sizeof space);
     memset(bono_heads,0,sizeof bono_heads);
@@ -511,6 +515,8 @@ static void bono_tick(unsigned frames)
     unsigned straight=bono_bar_fraction(time);
     /* Read the outgoing mix before Flow starts a new handoff. The temporary
      * in-block ownership change must not cancel the rest of a sweep. */
+    if(deck.active || deck.floor || deck.request || deck.send || deck.armed)
+        deck_clock(straight);
     if(bono_time.boundary)space_boundary();
     if(space.mode)space_shape(straight);
     if(bono_time.boundary){

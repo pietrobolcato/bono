@@ -173,7 +173,7 @@ static void amb_help_actions(int lower)
             for(unsigned k=0;k<4;k++){
                 char cap[]="1";cap[0]+=(char)k;
                 const char *name;
-                if(k==1)name=ambr.target?(amb_acid(l)?acid_macro[1]:AMB_MACRO[l->role][1]):"ECHO";
+                if(k==1)name=ambr.target?(amb_acid(l)?acid_macro[1]:AMB_MACRO[l->role][1]):"DENSITY";
                 else amb_home_alt(k,0,&name,0);
                 amb_help_shortcut(58+18*k,cap,name,1,1);
             }

@@ -62,7 +62,7 @@ static void bus_test(void)
 {
     amb_fixture_scene(7);ambr.view=0;
     amb_piece_t saved=amb;
-    space.mode=SPACE_SUB;space.goal=4;space.mask=2;
+    space.mode=SPACE_SUB;space.goal=4;space.mask=2;space.routed=1; /* mixer has a live bus mask */
     bono_time.bar=4;
     space_shape(0);space_shape(0);
     assert(space.next==32768 && space.wet==32768);

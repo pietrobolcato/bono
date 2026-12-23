@@ -6,6 +6,7 @@ static int bono_side[4][CTL];
 static int *bono_stereo_side(unsigned k){return bono_side[k];}
 static void bono_slice_start(unsigned k,unsigned start,unsigned half_steps,int pitch,unsigned gain)
 {
+    if(deck.roll&(1u<<k))return;
     static const uint16_t rates[]={3866,4096,4340,4598}; /* -1 .. +2 semitones */
     struct bono_head *h=bono_heads[k];
     unsigned fade=FS*3/1000;

@@ -2,6 +2,23 @@
 
 Bono is a four-layer dub, ambient techno and breaks instrument derived from Tono 0.92-opt. Press PLAY for Silt Return. From HOME, turn PRESETS and press REC to recall any factory arrangement. The first recall of each factory song after power-on uses its audition seed. Recalling it again can take a different route. Blank Session opens four silent manual grids at 124 BPM. Counterweight has a locked sub and a hand-written beat. Ghost Siding recalls a written groove that has already travelled to +13.
 
+## Play the mix
+
+Open HOME and turn SELECT to Master. Press PLAY. The four knobs affect the mix you hear while the song and Flow keep running.
+
+| Knob | Turn left | Turn right |
+|---|---|---|
+| K1 Floor | Take out the bass, then thin the kick | Bring the drums and bass forward until they play alone |
+| K2 Filter | Soften the highs | Sweep out the lows |
+| K3 Throw | Give the next melodic attack three quick taps | Send it into eight dotted-eighth echoes that alternate sides |
+| K4 Break | Drop the kit and bass for the last beat | Roll the active kit faster, then leave a breath before the downbeat |
+
+**Floor and Filter stay where you leave them.** The meter grows away from centre. Return to **Full** and **Open** to hear the saved mix again. Each takes 16 clicks from centre to either end.
+
+**Throw and Break play once.** One click is enough. Throw waits for an attack from a melodic layer for up to two bars. It leaves the kit and bass out of the echo. Break uses the current bar. Cue it in the last beat to give it the next bar instead. Wait for **Ready** to play another gesture on that knob. Stopping clears the two gestures. Recalling a song resets all four knobs. SAVE leaves these temporary moves out of the song.
+
+Hold HOME for **Low EQ**, **Density**, **Mid EQ** and **Tempo**. To edit the shared echo, go to GLO → FX → Delay. Turn SELECT on HOME to a layer for its own sound controls. Hold HOME and turn ALGORITHM from Master for Explore.
+
 ## Make a piece
 
 1. Pick a layer with SELECT on HOME. Open EDIT to choose its role and sound. Press SEQ to open the layer pattern.

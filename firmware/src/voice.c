@@ -959,6 +959,10 @@ static void trk_note_on(track_t *t, uint32_t note, uint32_t vel)
     if (t->p[P_MUTE] || ((trk_hush >> ((uint32_t)(t - trk) % NTRK)) & 1u) ||
         (t->engine == ENGI_DRUM && drum_muted(note)))   /* (DRUM: its group mutes) */
         return;
+#if AMBPLUS
+    if(deck.roll && (unsigned)(t-trk)<4 && (deck.roll&(1u<<(unsigned)(t-trk))))return;
+    if(deck.armed && vel)deck_attack((unsigned)(t-trk));
+#endif
     if (pfx_note(t, note, vel))                         /* the punch-in effects (pfx.c): a repeat holds the track */
         return;
     if (t->xf_on || t->eng_req != t->engine) {          /* engine switch under way: after the fade */

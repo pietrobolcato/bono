@@ -721,6 +721,7 @@ static void amb_install(const amb_piece_t *p)
         for(k=0;k<4;k++)if(!ambr.handoff[k]){ambr.handoff[k]=1;ambr.tail_left[k]=ambr.tail_total[k]=0;amb_tail_filter[k]=amb_layer_filter_setting(k);memcpy(ambr.tail_eq[k],amb.layer_eq[k],4);amb_tail_isolator[k]=(amb_controls.eq_isolator>>k)&1;}
     }else ambr.piece_transition=0;
     if(!arrived)bono_reset();
+    memset(&deck,0,sizeof deck);
     amb_reset_controls=*incoming;
     for(k=0;k<4;k++)if(!(arrived&(1u<<k))){memset(&melody_pass[k],0,sizeof melody_pass[k]);manual_run[k].left=0;}
     amb_controls=*incoming;
@@ -2723,8 +2724,12 @@ static void amb_knob(unsigned knob,int delta)
         part->level=(uint8_t)level;ambr.dirty=1;return;
     }
     if(ambr.view==0 || (ambr.view==1 && ambr.page==0)) {
+        if(!ambr.view && !ambr.target && !amb_home_echo()){
+            deck_turn(knob,delta);ambr.dirty=1;return;
+        }
         if(!ambr.view && knob==1){
-            if(!amb_home_echo()){
+            if(!ambr.target || !amb_home_echo()){
+                if(!ambr.target)ambr.home_used=1;
                 uint8_t *thin=amb_home_thinning();
                 *thin=(uint8_t)clamp(*thin-delta*2,0,100);
                 if(ambr.target)ambr.last_edit_route[ambr.target-1]=ROUTE_HOME_DENSITY+1;
@@ -2732,23 +2737,19 @@ static void amb_knob(unsigned knob,int delta)
             }
             ambr.home_used=1;
         }
-        if(ambr.target==0 && ambr.view==0) {
-            id=amb_master_macros[knob];amb.global[id]=(int16_t)clamp(amb.global[id]+(knob==3?-delta*2:delta*4),GP[id].min,GP[id].max);
-        } else {
-            if(ambr.view==0){
-                unsigned layer=ambr.target-1;
-                l=&amb.layer[layer];
-                if(amb_home_glide(l,knob)){
-                    l->base[P_GLIDE]=param_turn(&TP[P_GLIDE],l->base[P_GLIDE],delta);
-                    amb_base_revision[layer]++;
-                    ambr.last_edit_route[layer]=amb_param_route(P_GLIDE)+1;
-                    ambr.dirty=1;return;
-                }
-                ambr.last_edit_route[layer]=ROUTE_MACRO+knob+1;
+        if(ambr.view==0){
+            unsigned layer=ambr.target-1;
+            l=&amb.layer[layer];
+            if(amb_home_glide(l,knob)){
+                l->base[P_GLIDE]=param_turn(&TP[P_GLIDE],l->base[P_GLIDE],delta);
+                amb_base_revision[layer]++;
+                ambr.last_edit_route[layer]=amb_param_route(P_GLIDE)+1;
+                ambr.dirty=1;return;
             }
-            l->macro[knob]=(uint8_t)clamp(l->macro[knob]+delta*2,0,127);
-            if(ambr.view==1)amb_remember_edit(ROUTE_MACRO+knob);
+            ambr.last_edit_route[layer]=ROUTE_MACRO+knob+1;
         }
+        l->macro[knob]=(uint8_t)clamp(l->macro[knob]+delta*2,0,127);
+        if(ambr.view==1)amb_remember_edit(ROUTE_MACRO+knob);
     } else if(ambr.view==1) {
         if(ambr.page==5 && ambr.fx==7){
             amb_trem_t *v=&amb_controls.trem[ambr.edit_layer];
@@ -3567,22 +3568,28 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
     }else if(ambr.view==4){
         label[0]='L';label[1]=(char)('1'+knob);str_cpy(label+2," GAIN",14);v=amb.layer[knob].level*100/127;
     }else if(ambr.view==0 || (ambr.view==1 && ambr.page==0)) {
-        if(ambr.view==0 && knob==1 && !amb_home_echo()){
+        if(!ambr.view && !ambr.target && !amb_home_echo()){
+            static const char *const names[]={"FLOOR","FILTER","THROW","BREAK"};
+            int x=knob==0?deck.floor:knob==1?deck.filter:knob==2?deck.throwing:deck.fill;
+            const char *s=knob==0?(!x?"Full":x<0?"Lift":"Beat"):
+                knob==1?(!x?"Open":x<0?"Dark":"Thin"):
+                knob==2?(!x?"Ready":deck.armed?"Armed":x<0?"Tap":"Dub"):
+                !x?"Ready":deck.roll?"Roll":deck.drop?"Gap":x<0?"Gap next":"Roll next";
+            str_cpy(label,names[knob],16);str_cpy(value,s,24);
+            amb_home_meter=knob<2?50+x*50/16:x?100:0;
+            return 0;
+        }
+        if(ambr.view==0 && knob==1 && (!ambr.target || !amb_home_echo())){
             str_cpy(label,"DENSITY",16);
             amb_home_meter=100-*amb_home_thinning();
             fmt_int(value,amb_home_meter);
             str_cpy(value+str_len(value),"%",2);return 0;
         }
-        if(ambr.view==0 && ambr.target==0) {
-            static const char *const labels[4]={"SPACE","ECHO","MOTION","WARMTH"};
-            str_cpy(label,labels[knob],16);v=amb.global[amb_master_macros[knob]];if(knob==3)v=-v*100/64;else if(GP[amb_master_macros[knob]].fmt==F_PCT)v=v*100/127;
-        } else {
-            if(ambr.view==0) l=&amb.layer[ambr.target-1];
-            if(amb_home_glide(l,knob)){
-                d=&TP[P_GLIDE];v=l->base[P_GLIDE];
-            }else{
-                str_cpy(label,amb_acid(l)?acid_macro[knob]:l->engine==ENGI_VOICE && knob==0?"VOWEL":AMB_MACRO[l->role][knob],16);v=l->macro[knob]*100/127;
-            }
+        if(ambr.view==0) l=&amb.layer[ambr.target-1];
+        if(amb_home_glide(l,knob)){
+            d=&TP[P_GLIDE];v=l->base[P_GLIDE];
+        }else{
+            str_cpy(label,amb_acid(l)?acid_macro[knob]:l->engine==ENGI_VOICE && knob==0?"VOWEL":AMB_MACRO[l->role][knob],16);v=l->macro[knob]*100/127;
         }
         amb_home_meter=d?v*100/127:v;
     } else if(ambr.view==1) {
@@ -4270,7 +4277,7 @@ static void amb_draw(void)
     lim_meter_on=ambr.view==2 && ambr.page==3 && ambr.fx%5==4 && !ambr.help && !amb_proposing();
     ensemble_metering=(ambr.view==4 && !ambr.help);
     if(!flow_page() || ambr.help)compass_motion.valid=0;
-    if(!ambr.dirty && fm1_ms-ambr.last_draw<(flow_page()?((compass_motion.moving || flow.explore || flow_moving())?40u:80u):((scope || lim_meter_on || ambr.zen)?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u)))return;
+    if(!ambr.dirty && fm1_ms-ambr.last_draw<(flow_page()?((compass_motion.moving || flow.explore || flow_moving())?40u:80u):((scope || lim_meter_on || ambr.zen || (!ambr.view && !ambr.target && (deck.fill || deck.throwing)))?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u)))return;
     ambr.last_draw=fm1_ms;ambr.dirty=0;
     tono_frame_inks=&tono_inks[amb_theme()];
     /* Tono supplies RGB inks independently of the upstream palette. */
@@ -4806,8 +4813,13 @@ static void amb_draw(void)
         if(text_w(&AF_M,value)<=width-3)cv_text(left,24,&AF_M,value,AINK);
         else amb_text(left,27,value,AINK,width==114?18:width==76?12:9);
         if(amb_theme() && ambr.view==0){
-            for(int tick=0;tick<9;tick++)cv_rect(left+5*tick,41,4,2,
-                tick*100<9*amb_home_meter?accent:ALINE);
+            int centred=!ambr.target && k<2 && !amb_home_echo();
+            int mark=centred?(k?deck.filter:deck.floor):0;
+            for(int tick=0;tick<9;tick++){
+                int step=(tick-4)*4;
+                int lit=centred?(!step || (step<0?mark<step+4:mark>step-4)):tick*100<9*amb_home_meter;
+                cv_rect(left+5*tick,41,4,2,lit?accent:ALINE);
+            }
         }
     }
     cv_bg=ABG;

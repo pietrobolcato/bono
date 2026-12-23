@@ -5,7 +5,7 @@
 enum { SPACE_KIT=1, SPACE_LOW, SPACE_CHORD, SPACE_REST, SPACE_HOOK, SPACE_SUB };
 static struct {
     uint32_t goal,energy[4],edge[4];
-    uint8_t mode,mask,last,previous,meter,cancel;
+    uint8_t mode,mask,last,previous,meter,cancel,routed;
     int wet,next,alpha;
     int32_t low[4][5][2];
 } space;
@@ -45,13 +45,15 @@ static __attribute__((noinline)) void space_channel(int32_t *z,int32_t *out,
  * paths and the three sends follow the move. Existing returns ring out. */
 static __attribute__((noinline)) void space_bus(unsigned k,unsigned n,int after)
 {
-    if(k>=4 || !(space.meter || (space.mask&(1u<<k))))return;
+    if(!space.routed)return;
+    int capture=deck.echo && deck.echo<=2*deck.len && deck.capture==k+1;
+    if(k>=4 || !(capture || space.meter || (space.mask&(1u<<k))))return;
     unsigned c=MC_CPU()&1u;
     int32_t *bus[]={c?c1_mix.l:mix_l,c?c1_mix.r:mix_r,c?c1_mix.c:send_c,
                     c?c1_mix.d:send_d,c?c1_mix.rv:send_r};
     int32_t (*pre)[CTL]=space_before[c];
     if(!after){
-        for(unsigned j=0;j<(space.meter?2:5);j++)memcpy(pre[j],bus[j],n*sizeof(int32_t));
+        for(unsigned j=0;j<((space.mask&(1u<<k))?5:2);j++)memcpy(pre[j],bus[j],n*sizeof(int32_t));
         return;
     }
     if(space.meter){
@@ -63,8 +65,16 @@ static __attribute__((noinline)) void space_bus(unsigned k,unsigned n,int after)
             edge+=y<x?x-y:y-x;
         }
         space.energy[k]+=level;space.edge[k]+=edge;
-        return;
+    }else if(space.mask&(1u<<k)){
+        for(unsigned j=0;j<5;j++)space_channel(space.low[k][j],bus[j],pre[j],n);
     }
-    for(unsigned j=0;j<5;j++)
-        space_channel(space.low[k][j],bus[j],pre[j],n);
+    if(capture)deck_record(bus,pre,n);
+}
+
+static __attribute__((noinline)) void deck_prepare(unsigned n)
+{
+    space.routed=1;
+    /* Clear just this block in case the captured track rests or is shed. */
+    unsigned pos=(deck.echo-1)/2;
+    memset(deck_line+pos,0,clamp(deck.len-pos,0,n/2)*sizeof *deck_line);
 }
