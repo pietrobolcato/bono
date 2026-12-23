@@ -3,28 +3,41 @@
 static const struct bono_voice {
     uint8_t role,patch,level,attack,release,cutoff,echo,room;
     int8_t pan;
-} bono_voices[4][4]={
+} bono_voices[][4]={
     {{4,1,74,0,42,117,0,10,0},{3,0,76,6,46,78,0,0,0},{0,13,113,2,52,91,34,45,-12},{0,18,75,80,105,89,16,75,15}},
     {{4,3,80,0,46,124,0,13,0},{3,12,110,3,36,79,0,0,0},{2,16,114,3,54,93,25,49,12},{0,4,81,84,109,85,18,85,-18}},
     {{4,6,75,0,47,115,0,13,0},{3,14,68,10,66,67,0,0,0},{2,12,100,3,67,98,36,54,-18},{0,2,85,78,106,76,16,77,13}},
-    {{4,0,86,0,56,119,0,27,0},{3,0,82,5,45,72,0,0,0},{0,13,107,2,45,85,29,49,-12},{0,18,79,87,108,82,11,83,17}}
+    {{4,0,86,0,56,119,0,27,0},{3,0,82,5,45,72,0,0,0},{0,13,107,2,45,85,29,49,-12},{0,18,79,87,108,82,11,83,17}},
+    {{4,5,113,0,42,123,15,22,0},{3,0,88,4,32,69,0,0,0},{0,33,104,0,51,99,56,98,-9},{0,34,82,84,99,82,24,83,16}},
+    {{4,9,74,0,37,111,0,8,0},{3,20,68,2,24,68,0,0,0},{0,32,101,0,10,79,40,34,8},{5,1,71,80,83,80,16,48,-12}}
 };
-static const uint8_t bono_keys[]={3,5,1,6};
+static const uint8_t bono_keys[]={3,5,1,6,10,0};
 static const char *const bono_patterns[]={
     "Conductor","Dub pulse","Dub sub","Dub stabs","Dub bed",
     "Broken kit","Broken sub","Broken keys","Strings",
     "Half-time kit","Half-time sub","Tine reply","Slow pad",
-    "Cut break","Cut sub","Cut stabs","Cut bed","My grid"
+    "Cut break","Cut sub","Cut stabs","Cut bed",
+    "Tide kit","Tide sub","Clay FM","Tide pad",
+    "Hush kit","Twin sub","Dub gate","Tape air","My grid"
 };
-enum { BONO_GRID=NELEM(bono_patterns)-1 };
+enum { BONO_GRID=NELEM(bono_patterns)-1, BONO_WIRE_GRID=17 };
+/* Keep My grid last in the picker but retain its 0.1 slot ID and route seed. */
+static unsigned bono_wire_source(unsigned g)
+{
+    return g==BONO_GRID?BONO_WIRE_GRID:g+(g>=BONO_WIRE_GRID);
+}
+static unsigned bono_take_bank(unsigned scene)
+{
+    return scene<BONO_BLANK?scene:scene>=BONO_GLASS_BUOY?4+scene-BONO_GLASS_BUOY:0;
+}
 static void amb_make_scene(amb_piece_t *p,unsigned scene)
 {
-    unsigned bank=scene<4?scene:0;
-    static const uint8_t tempo[]={110,134,144,152,124};
+    unsigned bank=bono_take_bank(scene);
+    static const uint8_t tempo[]={110,134,144,152,124,124,124,128,135};
     memset(p,0,sizeof *p);
     p->magic=AMB_MAGIC;p->version=AMB_VERSION;
     amb_policy_init(&p->policy,0x424f4e00u+scene);
-    p->release_ms=1500;p->master=scene==3?797:850;p->key=scene<4?bono_keys[bank]:0;
+    p->release_ms=1500;p->master=scene==3?797:850;p->key=scene==BONO_BLANK?0:bono_keys[bank];
     p->evolve[0]=100;p->evolve[1]=35;p->evolve[2]=20;p->evolve[3]=15;
     for(unsigned i=0;i<G_COUNT;i++)p->global[i]=GP[i].def;
     p->global[G_BPM]=tempo[scene];p->global[G_RTYPE]=5;p->global[G_RSIZE]=88;
@@ -32,12 +45,17 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
     p->global[G_DMIX]=89;p->global[G_DFDBK]=bank?63:74;p->global[G_DCOLOR]=54;
     p->global[G_DPING]=1;p->global[G_CLIP]=0;p->global[G_CDEPTH]=35;
     p->global[G_CRATE]=17;p->global[G_DMOD]=22;
+    if(bank>=4){
+        p->global[G_DFDBK]=97;p->global[G_DCOLOR]=bank==4?86:81;
+        p->global[G_DTIME]=4;p->global[G_DMIX]=bank==4?118:113;
+        p->global[G_RSIZE]=bank==4?107:98;p->global[G_RDAMP]=bank==4?70:57;
+    }
     for(unsigned k=0;k<4;k++){
         const struct bono_voice *v=&bono_voices[bank][k];
         amb_layer_t *l=&p->layer[k];
         l->mode=v->role==0?3:2;l->density=35;l->follow=100;l->speed=1;
         amb_fill_patch(l,p->key,k,v->role,v->patch);
-        l->generated=scene<4;l->level=v->level;
+        l->generated=scene!=BONO_BLANK;l->level=v->level;
         memset(l->macro,64,sizeof l->macro);memset(l->velocity,76,sizeof l->velocity);
         memset(l->notes,0,sizeof l->notes);memset(l->drums,0,sizeof l->drums);
         l->base[P_TRANS]=0;l->base[P_GLIDE]=k==1?13:0;
@@ -47,6 +65,30 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
         if(k==2)l->base[P_VOICE]=V_POLY;
         if(k==1)l->base[P_DIST]=0;
         if(k==0){l->base[P_E3]=bank?52:44;l->base[P_E7]=4;}
+        if(bank==4 && k==2){
+            /* A short falling strike with an inharmonic tail. */
+            l->base[P_E1]=2;l->base[P_E2]=57;l->base[P_E3]=14;
+            l->base[P_E5]=10;l->base[P_E7]=5;l->base[P_DEC]=31;
+            l->base[P_SUS]=4;l->base[P_ED_PIT]=15;l->base[P_ED_FLT]=7;
+        }
+        if(bank==5 && !k){
+            l->base[P_E1]=53;l->base[P_E2]=56;l->base[P_E3]=42;
+            l->base[P_E4]=60;l->base[P_LN4]=85;
+        }
+        if(bank==5 && k==1){
+            l->base[P_E1]=0;l->base[P_E2]=15;l->base[P_E3]=23;l->base[P_E5]=11;
+            l->base[P_DEC]=34;l->base[P_SUS]=19;
+        }
+        if(bank==5 && k==2){
+            l->base[P_E1]=14;l->base[P_E2]=80;l->base[P_E3]=10;l->base[P_E4]=62;
+            l->base[P_E5]=82;l->base[P_E6]=33;l->base[P_FTYPE]=2;
+            l->base[P_DEC]=35;l->base[P_SUS]=13;l->base[P_ED_FLT]=22;
+            l->base[P_ED_PIT]=-2;l->base[P_CHOR]=13;l->base[P_LRATE]=22;l->lfo_depth=23;
+        }
+        if(bank==5 && k==3){
+            l->base[P_E1]=61;l->base[P_E2]=82;l->base[P_E3]=78;l->base[P_E4]=43;
+            l->base[P_E5]=46;l->base[P_E6]=73;l->base[P_E7]=41;
+        }
         p->grain[k][1]=50;p->grain[k][3]=20;
     }
     amb_anchor_master(p);

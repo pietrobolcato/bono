@@ -1,6 +1,6 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-HOME PRESETS picks a song. REC recalls it. Counterweight locks the sub. Ghost Siding starts at +13. HOME ALGORITHM travels one position per bar. Left thins the groove. In Both, +4 changes the groove. Endless +8 picks a fitting voice for the part. Farther out the kick, sub and stabs trade new phrases. Zero returns home. GLO Travel PRESETS selects the scope.
+PRESETS picks a song. Press REC to recall. Glass Buoy and Sluice play 96 bars. ALGORITHM travels one step per bar. Left thins the beat. Right adds new parts. Zero returns home.
 HOME + PLAY locks this layer during Travel. HOME + REC stops or resumes it. HOME held gives four more knobs. ALGORITHM travels across unlocked layers.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
@@ -611,11 +611,11 @@ Choose Phrase or Chord. Rests and velocities follow your steps. Off plays the wr
 [manual_hits]
 Choose two to four notes inside each written step, including the original attack.
 [bono_groove]
-PRESETS picks a phrase for this layer. REC captures the current bar into the step editor. SEQ switches between your grid and Auto. HOME ALGORITHM follows GLO Travel Evolve. Motion here controls this groove's own variations.
+PRESETS picks a groove. REC copies this bar to the grid. SEQ switches between your grid and Auto.
 Groove picks any part independently of its sound or layer. Pick My grid to evolve notes or hits you wrote. Conductor uses the Rhythm, Phrase and Interplay settings.
 Section picks the whole Take, a four-bar Body or a Break. My grid uses Speed for pitched notes.
 Swing delays the middle of each pair of steps. At zero the written timing plays as recorded.
-Motion at 45 plays the authored take first, then varies four-bar phrases. Zero repeats the take. A locked layer keeps its part. My grid adds quiet ghost hits or echo throws.
+At 45 the take plays once, then varies in phrases. Glass Buoy and Sluice use eight bars. Other takes use four. At 0 the take loops. My grid adds ghost hits or echoes.
 
 [bono_layers]
 Use one knob per layer. Turn right to follow Interplay or left to play free. The list shows each source. Conductor already uses Generate. Manual and steady arps keep their timing. EDIT returns.

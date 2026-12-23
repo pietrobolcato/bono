@@ -8,9 +8,22 @@ Bono is a four-layer dub, ambient techno and breaks instrument derived from Tono
 2. In the pattern page, turn PRESETS to assign a part. Any layer can play any phrase. A useful first combination is Broken kit, Dub sub and Tine reply, with a fourth layer left for your own keys. Pick Conductor to use Bono’s global Rhythm, Phrase and Interplay controls.
 3. For a written part, enter notes or drum hits in Manual. PRESETS one click left from Conductor selects My grid. The drum generator can add ghost hits to empty steps around your beat. Pitched parts can throw notes into echo. SEQ switches back to the editable grid. When using a factory phrase, REC captures its current bar on the 16-step grid for step entry.
 4. With a groove selected, the four knobs on SEQ control Groove, Section, Swing and Motion. Section offers Take, Body or Break. On My grid the second knob sets pitched-note speed. Drum grids use sixteenth-note steps. Swing can be added to the written timing.
-5. The four factory takes open at Motion 45. Each plays its written arrangement once and continues by choosing four-bar phrases from the body. Zero Motion repeats the score. A different positive Motion setting starts varying from the first phrase. K4 on SEQ controls Motion for this part. HOME’s ALGORITHM knob travels across unlocked parts. Use the layer lock to keep one part steady. Use SAVE to store the combination in a user slot.
+5. The six scored takes open at Motion 45. Each plays its written arrangement once. Glass Buoy and Sluice then choose eight-bar phrases. The other four use four-bar phrases. Zero Motion repeats the score. A different positive Motion setting starts varying from the first phrase. K4 on SEQ controls Motion for this part. HOME’s ALGORITHM knob travels across unlocked parts. Use the layer lock to keep one part steady. Use SAVE to store the combination in a user slot.
 
 Silt Return, Switchyard and Night Relay run for 24 bars before the first handoff. Slip Cut runs for 36. Its Cut break groove plays an original stereo Dust Steps recording in slices with short overlaps and pitch changes. Choose another kit and the same rhythm triggers that kit’s drum voices. The long factory event lists retain their substep timing and chord voicings. A captured manual bar has the resolution of the step editor and one written pitch per melodic step.
+
+## Tide Pool
+
+From Silt Return with empty user slots, turn PRESETS left twice for **Glass Buoy** or once for **Sluice**, then press REC and PLAY. When slots are occupied, browse by name. Each arrangement runs for 96 bars, then develops in eight-bar phrases with a shared break every sixth phrase. Auto Travel has a separate 96–112 bar clock for these two songs. To repeat the original score, turn Travel Auto off, return to position zero and set Motion to 0 on each layer.
+
+| Song | Kit | Bass | Pitched part | Atmosphere |
+|---|---|---|---|---|
+| Glass Buoy · 128 BPM | Tide kit | Tide sub | Clay FM | Tide pad |
+| Sluice · 135 BPM | Hush kit | Twin sub | Dub gate | Tape air |
+
+Try exchanging the rhythm while keeping the sounds. Pick L1 Drums with SELECT on HOME, open SEQ and turn PRESETS four clicks right from Tide kit to Hush kit. Turn back four clicks to restore Tide kit. Any of the eight parts works independently on another arrangement. For these grooves, K2 selects Take, Body (bars 33–36) or Break (bars 53–56). In SEQ, REC copies only the current bar onto the editable grid. The grid keeps one written pitch per melodic step. Save to a new slot to keep your version.
+
+Older My grid saves still use ID 17. The new grooves use IDs 18–25 in saves. Keep those saves with this preview or a compatible newer build.
 
 ## Visiting voices
 

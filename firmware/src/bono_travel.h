@@ -205,7 +205,7 @@ static unsigned bono_ranked_patch(unsigned k,const amb_layer_t *origin,unsigned 
         unsigned route=amb.policy.seed;
         for(unsigned j=0;j<4;j++){
             const amb_layer_t *start=bono_starting_voice(j);
-            route=route*31u+start->patch+37u*start->role+amb_controls.groove[j];
+            route=route*31u+start->patch+37u*start->role+bono_wire_source(amb_controls.groove[j]);
         }
         unsigned part=bono_part(k);
         route=amb_hash(route+part);

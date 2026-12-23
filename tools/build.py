@@ -286,7 +286,7 @@ def build_app():
     voice_compiles = []
     if os.environ.get("AMBPLUS") == "1":
         obj = OUT / "a22_dsp.o"
-        voice_compiles.append(("cc", "-DTONO_A22_FM1=1", "-Os", "-mcpu=r3", "-mfprev1", "-ffp-contract=off",
+        voice_compiles.append(("cc", "-DTONO_A22_FM1=1", "-Oz", "-mcpu=r3", "-mfprev1", "-ffp-contract=off",
                                "-ffunction-sections", "-fdata-sections", "-fno-builtin",
                                "-c", FW / "src" / "a22" / "a22_dsp.c", "-o", obj))
         voice_objects.append(obj)
@@ -302,8 +302,8 @@ def build_app():
             # section attribute before the optimiser would stop it inlining anything into them (this clang inlines
             # nothing across sections), so they come out as they were, only in RAM (app.ld)
             # Tono's single translation unit shares small callees more
-            # aggressively at -Oz. Keep the separate A22 object and final
-            # instruction selector on their established target flags.
+            # aggressively at -Oz. Optimise A22 for size too. Keep the final
+            # instruction selector on its established target flags.
             opt = ["-Oz"] if os.environ.get("AMBPLUS") == "1" else []
             tc("cc", *cf, *opt, "-Xclang", "-fmerge-functions", "-S", "-emit-llvm", "-c", OUT / "felucca_size.ll", "-o", OUT / "felucca_opt.ll")
             ir, n = hot_sections((OUT / "felucca_opt.ll").read_text())

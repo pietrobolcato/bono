@@ -90,7 +90,8 @@ static const amb_song_controls_t amb_factory_controls={
     .tag='T',.schema=1,.flags=1, /* Train Ride */
     .walk={1,16,32,4,0,2}
 };
-static amb_song_controls_t amb_controls __attribute__((section(".pool")));
+/* Keep the controls in regular BSS to leave the pool's audio reserve intact. */
+static amb_song_controls_t amb_controls;
 static struct amb_melody_pass {
     /* Only the active pattern engine owns this layer's scratch. */
     union {
@@ -103,7 +104,7 @@ static struct amb_manual_run {
     uint8_t left,hits,anchor,velocity,slot;
 } manual_run[4] __attribute__((section(".pool")));
 static uint8_t amb_lfo_page[4], amb_last_second[4], amb_next_link[4];
-static amb_song_controls_t amb_reset_controls __attribute__((section(".pool")));
+static amb_song_controls_t amb_reset_controls;
 #include "amb_grain.h"
 
 static unsigned amb_slope(unsigned layer,unsigned fx)
@@ -193,7 +194,8 @@ static unsigned amb_global_index(unsigned page)
     return page==4?4:page==5?5:page?page+1:0;
 }
 static const char *const AMB_MOOD[7] = {"homeward","warmer","brighter","suspended","deeper","open","darker"};
-enum { BONO_BLANK=4, BONO_COUNTERWEIGHT, BONO_GHOST_SIDING, AMB_SCENE_COUNT };
+enum { BONO_BLANK=4, BONO_COUNTERWEIGHT, BONO_GHOST_SIDING,
+       BONO_GLASS_BUOY, BONO_SLUICE, AMB_SCENE_COUNT };
 static const char *amb_scene_text(unsigned scene)
 {
     static const char *const names[]={
@@ -203,7 +205,9 @@ static const char *amb_scene_text(unsigned scene)
         "Slip Cut\0A rearranged four-bar break\0Sub, brass and linen",
         "Blank Session\0Four empty manual patterns\0Choose sounds and grooves",
         "Counterweight\0Locked sub and broken kit\0Linen and tine replies",
-        "Ghost Siding\0Wood sub and sparse ticks\0A groove already in motion"
+        "Ghost Siding\0Wood sub and sparse ticks\0A groove already in motion",
+        "Glass Buoy\0Hollow toms and sub\0Bells into rising strings",
+        "Sluice\0Twin pulse and tape hiss\0Gated chords open into dub"
     };
     return names[scene<AMB_SCENE_COUNT?scene:BONO_BLANK];
 }
@@ -807,11 +811,16 @@ static void amb_install(const amb_piece_t *p)
 static void amb_stage_factory(unsigned scene)
 {
     amb_load_take=0;amb_load_controls=1;
-    amb_make_scene(&amb_pending,scene<BONO_BLANK?scene:BONO_BLANK);
+    unsigned take=scene<BONO_BLANK || scene>=BONO_GLASS_BUOY;
+    amb_make_scene(&amb_pending,take?scene:BONO_BLANK);
     amb_pending_song.compact=amb_factory_controls;
     for(unsigned k=0;k<4;k++){
-        amb_pending_song.compact.groove[k]=scene<4?1+scene*4+k:0;
+        amb_pending_song.compact.groove[k]=take?1+bono_take_bank(scene)*4+k:0;
         amb_pending_song.compact.motion[k]=45;
+    }
+    if(scene>=BONO_GLASS_BUOY){
+        amb_pending_song.compact.walk[1]=96;
+        amb_pending_song.compact.walk[2]=112;
     }
     if(scene==BONO_COUNTERWEIGHT || scene==BONO_GHOST_SIDING)
         bono_stage_grid(&amb_pending,&amb_pending_song.compact,scene);
@@ -1153,7 +1162,12 @@ static __attribute__((noinline)) void amb_prepare(void)
         t->p[P_LEVEL]=bono_play_level(k,l);
         t->p[P_MUTE]=l->base[P_MUTE] || (ambr.solo>=0 && (unsigned)ambr.solo!=k);
         t->p[P_FCUT]=(int16_t)clamp(l->base[P_FCUT]+bono_offset[k][1]-tone,8,127);
-        if(l->engine==0) t->p[P_E4]=(int16_t)clamp(l->base[P_E4]-tone,8,120);
+        /* The analog voice has its own filter. Route the new takes' written
+         * sweeps to that filter, relative to the player's current CUT. */
+        if(l->engine==0){
+            int sweep=amb_controls.groove[k]>=BONO_WIRE_GRID?bono_offset[k][1]:0;
+            t->p[P_E4]=(int16_t)clamp(l->base[P_E4]+sweep-tone,8,120);
+        }
         t->p[P_LD_FLT]=(int16_t)clamp(t->p[P_LD_FLT]+motion/2,-63,63);
         if(l->lfo_dest==2)t->p[P_PAN]=(int16_t)clamp(l->base[P_PAN]+(t->lfo_val*l->lfo_depth)/65536,-64,63);
         if(other->depth && other->dest==2)t->p[P_PAN]=clamp(t->p[P_PAN]+amb_second[k].val*other->depth/65536,-64,63);
@@ -2193,6 +2207,8 @@ static int amb_read_slot(unsigned slot)
             if(c->swap[k]&~(BONO_KIT_FILL|BONO_SUB_TRIM))return -1;
             if(c->groove_shift[k]<-2)return -1;
             if(c->groove[k]>=NELEM(bono_patterns) || c->motion[k]>100 || (c->section[k]&~BONO_FOLLOW)>2)return -1;
+            if(c->groove[k]>=BONO_WIRE_GRID)
+                c->groove[k]=c->groove[k]==BONO_WIRE_GRID?BONO_GRID:c->groove[k]-1;
             if(a->source>2 || a->order>=ARP_ORDERS || a->spread>2 || a->layer_time>1 || a->gate>10)return -1;
             for(unsigned i=0;i<sizeof a->latched;i++)if(a->latched[i]>127)return -1;
             if(c->manual_arp[k].enabled>1 || c->manual_arp[k].style>1 ||
@@ -2269,6 +2285,7 @@ static void amb_save(void)
         amb_save_bytes=sizeof amb_saved_song;break;
     }
     *saved_controls=amb_controls;
+    for(unsigned k=0;k<4;k++)saved_controls->groove[k]=bono_wire_source(amb_controls.groove[k]);
     unsigned used=sizeof *saved_controls;
     const uint8_t *wire=(const uint8_t*)saved_controls;
     while(used>amb_trailer_bytes[0] && !wire[used-1])used--;
@@ -3066,7 +3083,7 @@ static void amb_rec(void)
             amb_pending_ready=0;amb_stage_factory(p);
             /* The first recall of each arrangement plays the published take.
              * Later recalls can take a fresh path through the same groove. */
-            static uint8_t heard;
+            static uint16_t heard;
             if((heard&(1u<<p)) || p==BONO_BLANK)
                 amb_pending.policy.seed=amb_hash(amb_pending.policy.seed+fm1_ms+0x9e3779b9u*(++ambr.factory_take));
             heard|=1u<<p;

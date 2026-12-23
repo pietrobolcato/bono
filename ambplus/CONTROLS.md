@@ -17,6 +17,10 @@ Turn SELECT on Travel to choose the Auto journey. Forward Only advances on each 
 
 ## Bono groove controls
 
+On HOME, browse to Glass Buoy or Sluice with PRESETS. Press REC and then PLAY. Both songs give the written part 96 bars at Motion 45. After that the parts move in eight-bar phrases. The Auto Travel interval for these songs is 96–112 bars.
+
+Select a layer on HOME, open SEQ and turn PRESETS to borrow a part. Glass Buoy offers Tide kit, Tide sub, Clay FM and Tide pad. Sluice offers Hush kit, Twin sub, Dub gate and Tape air. K2 chooses the whole Take, Body (bars 33–36) or Break (bars 53–56). K4 changes Motion. REC in SEQ copies one bar to the grid for editing, with one written pitch per melodic step. HOME + EDIT opens the guide.
+
 HOME PRESETS previews a song. REC recalls it. In a layer’s SEQ page PRESETS chooses an independent phrase, Conductor or My grid. The four groove knobs set source, section, swing and motion. REC captures a scored bar. HOME ALGORITHM adjusts unlocked grooves. Open GLO → Generate. Conductor counts layers using the global generator. Follow counts grooves using Interplay. Press EDIT and turn the corresponding layer knob right for Follow or left for Free. Factory grooves start Free. Manual parts retain their timing. The song stores each switch. [Play and save your own piece](../BONO.md).
 
 The playable instrument is the real `.fwsc` package in Joakim Eriksson's FM1 hardware emulator. The handoff HTML is a visual specification. Use one sounding instance at low volume; preserve unsaved emulator work before switching packages.
@@ -35,7 +39,7 @@ On every screen with a footer, lay out shortcuts from left to right in reading o
 
 With GLO Travel set to Groove or Both, turn HOME ALGORITHM outward to hear a borrowed rhythm develop into a new phrase. Farther out, the scored kit moves the kick and snare, the sub and stabs trade answers, and pitched parts follow an eight-bar contour in your note pool. HOME + PLAY protects a layer.
 
-On HOME, PRESETS browses Silt Return, Switchyard, Night Relay, Slip Cut, Blank Session, Counterweight and Ghost Siding, followed by occupied user slots. REC recalls the selected arrangement.
+On HOME, PRESETS browses Silt Return, Switchyard, Night Relay, Slip Cut, Blank Session, Counterweight, Ghost Siding, Glass Buoy and Sluice, followed by occupied user slots. REC recalls the selected arrangement.
 - **REC commits, HOME cancels.** Browsing a proposed change is silent. Numbered knobs are direct performance or parameter edits. Retain dedicated actions such as REC for pattern entry and SAVE for storage. Add contextual help, a pending REC light, and tests for browsing, cancellation and commit with each new proposal.
 
 - HOME SELECT: MASTER → L1 → L2 → L3 → L4. Four sound layers; MASTER adds no voice. The MASTER pot follows the last HOME target. In EDIT → SOUND it follows the layer being edited. The current pot position anchors the saved gain. Small turns make small adjustments, even near the physical stops. If you run out of travel, hold HOME and move MASTER back to a comfortable position. Release HOME and continue adjusting from the same gain. At power-on the pot establishes its reference position and Garden opens at its authored master gain. Selecting a target with the knob still keeps the saved level. While changing a selected layer's gain, the top HOME label/value/bar temporarily shows that layer; MASTER returns after 1.2 seconds without an accepted gain change.

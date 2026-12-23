@@ -75,10 +75,17 @@ static void bono_reset(void)
 static unsigned bono_phrase_bar(unsigned k,unsigned source,uint32_t bar)
 {
     unsigned bars=bono_lanes[source-1].bars,motion=amb_controls.motion[k];
-    if(bono_section(k)==1)return 4+(bar%4);
-    if(bono_section(k)==2)return 16+(bar%4);
+    if(bono_section(k)==1)return (bars==96?32:4)+(bar%4);
+    if(bono_section(k)==2)return (bars==96?52:16)+(bar%4);
     if((bar<bars && motion==45) || !motion || (amb_sound_locks()&(1u<<k)))return bar%bars;
     unsigned elapsed=bar>=bars?bar-bars:bar,group=elapsed/4;
+    if(bars==96){
+        /* Develop in eight-bar phrases with a shared break every sixth phrase. */
+        unsigned turn=elapsed/8,h=amb_hash(amb.policy.seed+turn*311u);
+        unsigned block=(h>>16)%100<motion?1+h%10:1+turn%10;
+        if(block==6)block=7;
+        return 8*(turn%6==4?6:block)+(elapsed&7);
+    }
     unsigned hash=amb_hash(amb.policy.seed+group*311u);
     unsigned phrase=group%3;
     if((hash>>16)%100<motion)phrase=hash%3;
@@ -171,7 +178,7 @@ static void bono_reader_open(struct bono_bar_reader *r,unsigned k,unsigned sourc
     unsigned part=(source-1)%4,home=(source-1)/4;
     int shift=bono_score_shift(part,amb_controls.groove_shift[k]);
     unsigned offset=shift>0?(unsigned)shift/4:0;
-    r->bank[0]=(home+offset)%4;r->bank[1]=(r->bank[0]+1)%4;r->bank[2]=home;
+    r->bank[0]=offset?(home+offset)%4:home;r->bank[1]=(home+offset+1)%4;r->bank[2]=home;
     r->split=shift>0?(unsigned)shift%4:0;r->shift=shift;r->part=part;
     if(shift>=16){
         r->bank[0]=bono_section_bank(home,part,(unsigned)shift/16,bar);
@@ -184,7 +191,7 @@ static void bono_reader_open(struct bono_bar_reader *r,unsigned k,unsigned sourc
         if((i==1 && !r->split) || (i==2 && r->bank[0]==home)){r->next[i]=r->end[i]=0;continue;}
         unsigned lane=4*r->bank[i]+part;
         unsigned picked=i==2?bono_phrase_bar(k,lane+1,bar):bono_donor_bar(k,lane+1,bar,shift);
-        unsigned index=bono_lanes[lane].offset+picked;
+        unsigned index=bono_cell_index(bono_lanes[lane].offset+picked);
         r->next[i]=bono_bar_index(index);r->end[i]=bono_bar_index(index+1);
     }
 }

@@ -606,6 +606,60 @@ static void check_role_travel(void)
     puts("Layer types: rhythm anchors, return, clocks, mix, edits and locks PASS");
 }
 
+static void check_tides(void)
+{
+    assert(AMB_SCENE_COUNT==9);
+    amb_fixture_scene(BONO_COUNTERWEIGHT);
+    ambr.view=3;ambr.slot=2;ambr.overwrite=1;amb_save();
+    assert(amb_saved_song.compact.groove[2]==17);
+    assert(amb_read_slot(2)>0 && amb_pending_song.compact.groove[2]==BONO_GRID);
+    assert(bono_wire_source(16)==16 && bono_wire_source(0)==0);
+    for(unsigned n=0;n<2;n++){
+        unsigned first=17+4*n;
+        amb_fixture_scene(7+n);
+        assert(amb.global[G_BPM]==(n?135:128));
+        for(unsigned k=0;k<4;k++){
+            assert(bono_source(k)==first+k && bono_part(k)==k);
+            unsigned attacks=0, bars=bono_lanes[first-1+k].bars;
+            for(unsigned bar=0;bar<bars;bar++){
+                assert(bono_phrase_bar(k,first+k,bar)==bar);
+                struct bono_bar_reader r;bono_reader_open(&r,k,first+k,bar);
+                unsigned b;int i;
+                while((i=bono_reader_next(&r,65535,bar,&b))>=0){
+                    assert(b==4+n); attacks+=bono_gesture(i).code>=128;
+                }
+            }
+            assert(attacks>4 && bars==96);
+            assert(amb_walk_value(1)==96 && amb_walk_value(2)==112);
+            for(unsigned bar=96;bar<4096;bar++){
+                unsigned pick=bono_phrase_bar(k,first+k,bar);
+                assert(pick<bars && (pick&7)==(bar&7));
+                assert(bono_cell_index(bono_lanes[first-1+k].offset+pick)+1<NELEM(bono_bar_lo));
+            }
+            for(unsigned section=1;section<=2;section++){
+                amb_controls.section[k]=section;
+                assert(bono_phrase_bar(k,first+k,7)==(section==1?35:55));
+            }
+            amb_controls.section[k]=0;
+            for(unsigned s=0;s<=40;s++){
+                amb_controls.groove_shift[k]=s;
+                for(unsigned bar=0;bar<64;bar++)(void)bono_score_hits(k,first+k,bar);
+            }
+            amb_controls.groove_shift[k]=0;
+        }
+        ambr.view=3;ambr.slot=2;ambr.overwrite=1;amb_save();
+        for(unsigned k=0;k<4;k++)assert(amb_saved_song.compact.groove[k]==first+k+1);
+        amb_fixture_scene(0);assert(amb_read_slot(2)>0);amb_install(&amb_pending);
+        for(unsigned k=0;k<4;k++)assert(bono_source(k)==first+k);
+    }
+    amb_fixture_scene(BONO_GLASS_BUOY);
+    ambr.view=1;ambr.page=4;ambr.edit_layer=0;ambr.target=1;ambr.bank=0;
+    turn(EN_PRESET,4);
+    assert(bono_source(0)==21 && bono_source(1)==18 && amb.layer[0].patch==5);
+    bono_time.bar=0;assert(bono_capture(0) && amb.layer[0].drums[0]==0x0441);
+    puts("Both new banks, 4096 bars, crossover, capture and 0.1 grid slots PASS");
+}
+
 int main(int argc,char **argv)
 {
     memset(amb_nor,255,sizeof amb_nor);
@@ -633,7 +687,7 @@ int main(int argc,char **argv)
     assert(amb_read_slot(0)>0);
     amb_install(&amb_pending);
     assert(amb_controls.groove[2]==1 && amb_controls.groove[0]==0);
-    if(argc<3){check_role_travel();check_travel_handoff();check_sound_fit();check_forward_only();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();check_deep_travel();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
+    if(argc<3){check_role_travel();check_travel_handoff();check_sound_fit();check_forward_only();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();check_deep_travel();check_tides();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
     unsigned scene=atoi(argv[1]);
     if(scene==4)custom_session();else amb_fixture_scene(scene);
     for(int i=0;i<32;i++)amb_prepare();

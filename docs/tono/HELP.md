@@ -21,6 +21,10 @@ On HOME, turn PRESETS to a factory song and press REC to recall it. Counterweigh
 
 ## Bono groove controls
 
+On HOME, browse to Glass Buoy or Sluice with PRESETS. Press REC and then PLAY. Both songs give the written part 96 bars at Motion 45. After that the parts move in eight-bar phrases. The Auto Travel interval for these songs is 96–112 bars.
+
+Select a layer on HOME, open SEQ and turn PRESETS to borrow a part. Glass Buoy offers Tide kit, Tide sub, Clay FM and Tide pad. Sluice offers Hush kit, Twin sub, Dub gate and Tape air. K2 chooses the whole Take, Body (bars 33–36) or Break (bars 53–56). K4 changes Motion. REC in SEQ copies one bar to the grid for editing, with one written pitch per melodic step. HOME + EDIT opens the guide.
+
 HOME PRESETS previews a song. REC recalls it. In a layer’s SEQ page PRESETS chooses an independent phrase, Conductor or My grid. The four groove knobs set source, section, swing and motion. REC captures a scored bar. HOME ALGORITHM adjusts unlocked grooves. Open GLO → Generate. Conductor counts layers using the global generator. Follow counts grooves using Interplay. Press EDIT and turn the corresponding layer knob right for Follow or left for Free. Factory grooves start Free. Manual parts retain their timing. The song stores each switch. [Play and save your own piece](../../BONO.md).
 
 Hold **HOME** and press **EDIT** from the screen you want to learn. Turn **SELECT** to move through its guide. Press **HOME** to close Help and return to the same screen. The guide uses the same button and knob caps as the footer.
