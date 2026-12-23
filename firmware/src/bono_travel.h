@@ -254,7 +254,7 @@ static unsigned bono_rhythm_in_mix(unsigned k)
     }
     return 0;
 }
-static void bono_mix_sound(unsigned k,int stage)
+static void bono_mix_sound(unsigned k,int stage,unsigned recall)
 {
     amb_layer_t *l=&amb.layer[k],*origin=&travel.origin[k];
     if(!bono_mix.colour[k]){
@@ -265,7 +265,7 @@ static void bono_mix_sound(unsigned k,int stage)
     unsigned original=role==6?origin->base[P_E0]:origin->patch;
     unsigned patch=original;
     if(stage>=4 && role!=6 && !amb_acid(origin) && (role!=4 || original || bono_scope()==BONO_BOTH))
-        patch=bono_fit_patch(k,origin,role,(unsigned)stage/4);
+        patch=recall?recall-1:bono_fit_patch(k,origin,role,(unsigned)stage/4);
     unsigned current=role==6?l->base[P_E0]:l->patch;
     int change=current!=patch;
     if(change && (ambr.handoff[k] || ambr.fade_slot[k])){bono_mix.retry=1;return;}
@@ -407,7 +407,7 @@ static void bono_mix_boundary(int immediate)
         }
         if(bono_mix.guest==k+1)continue;
         if(!immediate && bono_mix.previous_layer==k+1 && ambr.step-bono_mix.role_step<64)continue;
-        if(stage!=bono_mix.colour[k] && !(bono_mix.edited&(1u<<k)))bono_mix_sound(k,stage);
+        if(stage!=bono_mix.colour[k] && !(bono_mix.edited&(1u<<k)))bono_mix_sound(k,stage,0);
     }
     if(!travel.wanted && !bono_mix.position){
         for(unsigned k=0;k<4;k++)
@@ -447,6 +447,7 @@ static int bono_role_free(unsigned k)
            l->role!=6 && !amb_acid(l) && bono_part(k)>=2;
 }
 
+static int flow_set(void);
 static void amb_change_role(void)
 {
     if(ambr.solo>=0 || recall_bar)return;
@@ -460,7 +461,8 @@ static void amb_change_role(void)
             continue;
         }
         if(ambr.handoff[k] || ambr.fade_slot[k])return;
-        foundations+=l->role<2;
+        /* A scored texture can carry the backing under an Endless solo. */
+        foundations+=l->role<2 || (flow_set() && l->role==5);
         roles|=1u<<l->role;
         attacks+=bono_mix.attacks[k];
     }

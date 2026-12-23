@@ -15,6 +15,14 @@ static void route_test(unsigned scene,unsigned seed,unsigned memory)
             int found=0;
             for(unsigned j=0;j<8;j++)
                 if(p.kit==trail[j].kit && p.sub==trail[j].sub && p.hook==trail[j].hook && p.fx==trail[j].fx)found=1;
+            if(p.seat){
+                found=0;
+                for(unsigned j=0;j<4;j++){
+                    flow_point_t *h=&flow.album[j];
+                    if(p.seat==h->seat && p.hook==h->hook && p.role==h->role &&
+                       p.sound==h->sound && p.fx==h->fx && p.window==h->window)found=1;
+                }
+            }
             assert(found && memory);
             returns++;
         }
@@ -94,6 +102,84 @@ static void flow_scopes_test(void)
     amb_knob(0,2);assert(amb_walk_unit()==WALK_HOURS && !amb_walk_value(0));
     puts("Four-stop forecasts, six families, Groove and Sounds scopes, Auto FX bypass and custom timing PASS");
 }
+/* Pulse and bass must both get through, regardless of panel order.
+ * Check what reached the mixer, not just the offered destination. */
+static void endless_test(void)
+{
+    for(unsigned scene=0;scene<9;scene++){
+        if(scene>=4 && scene<=6)continue;
+        for(unsigned r=0;r<4;r++){
+            amb_fixture_scene(scene);ambr.view=0;
+            amb.policy.seed+=r*71;
+            amb_controls.walk[4]=r?21:4;
+            if(r){
+                amb_layer_t tmp=amb.layer[r];amb.layer[r]=amb.layer[0];amb.layer[0]=tmp;
+                uint8_t g=amb_controls.groove[r];
+                amb_controls.groove[r]=amb_controls.groove[0];amb_controls.groove[0]=g;
+                flow_reset();
+            }
+            unsigned kit=0,bass=0,voices=0,oldkit=0,oldbass=0,wait=0,waitbass=0;
+            for(unsigned i=0;i<128;i++){
+                ambr.step+=128;flow_step(flow_forecast(1));flow_apply(1);
+                unsigned j=r==1?0:1;
+                assert(amb.layer[r].role==4 && amb.layer[j].role==3);
+                kit|=1u<<amb.layer[r].patch;bass|=1u<<amb.layer[j].patch;
+                if(amb.layer[r].patch!=oldkit){oldkit=amb.layer[r].patch;wait=0;}
+                if(amb.layer[j].patch!=oldbass){oldbass=amb.layer[j].patch;waitbass=0;}
+                if(++wait>22 || ++waitbass>22){
+                    fprintf(stderr,"stuck scene %u order %u offer %u kit %u bass %u guest %u blocked %u hand %u/%u\n",scene,r,i,wait,waitbass,bono_mix.guest,flow.blocked,ambr.handoff[r],ambr.handoff[j]);
+                    assert(0);
+                }
+                voices|=1u<<amb.layer[r==2?0:2].role;
+            }
+            assert(__builtin_popcount(kit)>=5 && __builtin_popcount(bass)>=4);
+            if(__builtin_popcount(voices)<2)fprintf(stderr,"no guest scene %u order %u voices %x\n",scene,r,voices);
+            assert(__builtin_popcount(voices)>=2);
+        }
+    }
+    puts("Endless drum, bass and foreground evolution across six starts and four layer orders PASS");
+}
+/* A return must reproduce a hook and patch which were actually on a layer
+ * several moves ago. A guest or a lock still takes precedence over memory. */
+static void recalled_voice_test(void)
+{
+    enum { STEPS=512 };
+    unsigned switched=0,verified=0,held=0;
+    for(unsigned scene=0;scene<9;scene++){
+        if(scene==4)continue;
+        amb_fixture_scene(scene);ambr.view=0;amb_controls.walk[4]=24;
+        uint8_t source[STEPS][4],role[STEPS][4],patch[STEPS][4];
+        for(unsigned i=0;i<STEPS;i++){
+            for(unsigned k=0;k<4;k++){
+                source[i][k]=amb_controls.groove[k];
+                role[i][k]=amb.layer[k].role;
+                patch[i][k]=amb.layer[k].patch;
+            }
+            ambr.step+=192;
+            flow_point_t p=flow_forecast(1);
+            flow_step(p);flow_apply(1);
+            if(!p.seat)continue;
+            assert(p.phase==FLOW_RETURN && p.seat<=4 && p.sound);
+            unsigned k=p.seat-1,found=0;
+            for(unsigned j=0;j+8<i;j++)
+                if(source[j][k]==4*p.hook+3 && role[j][k]==p.role && patch[j][k]+1==p.sound)found++;
+            assert(found);
+            if((flow.blocked&(1u<<k)) || p.seat==bono_mix.guest || p.role!=amb.layer[k].role)continue;
+            assert(amb_controls.groove[k]==4*p.hook+3);
+            /* Keep the first voice after a break, including on a return. */
+            if(flow.trail[0].phase==FLOW_SPACE){
+                assert(amb.layer[k].patch==patch[i][k]);
+                held++;
+                continue;
+            }
+            assert(amb.layer[k].patch+1==p.sound);
+            verified++;
+            if(amb.layer[k].patch!=patch[i][k])switched++;
+        }
+    }
+    assert(switched>=16 && held);
+    printf("Endless recalled %u earlier hook and patch pairs, %u restored a different patch, %u post-break holds PASS\n",verified,switched,held);
+}
 int main(void)
 {
     for(unsigned t=0;t<FS*240u;t++)
@@ -116,6 +202,6 @@ int main(void)
     amb_fixture_scene(1);assert(amb_read_slot(0)>0);amb_install(&amb_pending);
     assert(!flow_memory() && !flow_change() && !flow.serial);
     puts("Compass preview, jump, history, edit, save and recall PASS");
-    flow_live_test();flow_scopes_test();
+    flow_live_test();flow_scopes_test();endless_test();recalled_voice_test();
     return 0;
 }

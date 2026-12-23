@@ -1,14 +1,16 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Flow plans in musical phrases. Scores still own every microtimed attack,
  * note-off and automation event. Only change a source at a downbeat. */
+enum { FLOW_FIRST_SPAN=13 };
 enum { FLOW_TAKE,FLOW_RISE,FLOW_PEAK,FLOW_SPACE,FLOW_LAND,FLOW_RETURN };
 enum { FLOW_ECHO,FLOW_FILTER,FLOW_SWAP,FLOW_DIP,FLOW_CUT };
 typedef struct {
     int8_t x,y;
-    uint8_t kit,sub,hook,bed,phase,fx,voice,window,span,age;
+    uint8_t kit,sub,hook,bed,phase,fx,voice,window,span,age,colour,seat,role,sound;
 } flow_point_t;
 static struct {
-    flow_point_t now,trail[8],aim,queued;
+    flow_point_t now,trail[8],aim,queued,album[4];
+    uint16_t visit[4];
     uint32_t serial;
     int16_t send[4],filter[4],trim[4];
     int8_t pick;
@@ -20,6 +22,7 @@ static int flow_page(void){return ambr.view==2 && ambr.page==6;}
  * old clock, scope, sound-lock and grid fields in their original positions. */
 static unsigned flow_memory(void){unsigned v=amb_controls.walk[4];return v<4?14:v-4;}
 static unsigned flow_change(void){unsigned v=amb_walk_value(3);return v<=1?0:v<=2?1:v<=4?2:3;}
+static int flow_set(void){return flow.serial>FLOW_FIRST_SPAN+2 && flow_change()==3;}
 static unsigned flow_pace(void)
 {
     if(amb_walk_unit()==WALK_BARS)for(unsigned n=0;n<4;n++)
@@ -54,7 +57,7 @@ static unsigned flow_opening(void);
 static void flow_reset(void)
 {
     memset(&flow,0,sizeof flow);
-    flow.now.span=13;
+    flow.now.span=FLOW_FIRST_SPAN;
     flow.opening=flow_opening();
     flow.echo=4;
     for(unsigned k=0;k<4;k++){
@@ -97,6 +100,9 @@ static flow_point_t flow_forecast(int ahead)
         unsigned d=amb_hash(amb.policy.seed+(flow.serial+i)*19333u);
         flow_point_t old=p;
         if(++p.age>=p.span){p.age=0;p.span=12+(d>>8)%7;}
+        p.seat=0;
+        int set=depth==3 && flow.serial+i>FLOW_FIRST_SPAN+2;
+        if(depth==3 && !p.age)p.colour=(p.colour+1+(d&1))%3;
         unsigned left=p.span-p.age;
         /* Accelerate in stages. Leave a whole phrase after the crest
          * to hear the feedback die, then land on a fresh rhythmic pair. */
@@ -117,9 +123,22 @@ static flow_point_t flow_forecast(int ahead)
         p.fx=p.phase==FLOW_SPACE?FLOW_ECHO:p.kit!=old.kit?((!p.age && (d&7)==0)?FLOW_CUT:FLOW_SWAP):
              p.phase==FLOW_PEAK?FLOW_FILTER:(d&1?FLOW_DIP:FLOW_ECHO);
         if((p.age&1)==0)p.voice=1+(d>>18)%9;
-        if(++since>=4 && count>=3 && p.age && left>2 && (d>>5)%60<flow_memory()){
+        if(++since>=4 && count>=3 && p.age && left>2 && (!set || (p.age>=4 && p.age!=5)) && (d>>5)%60<flow_memory()){
             unsigned a=p.age,b=p.span;
-            p=hist[2+(d>>17)%(count-2)];p.phase=FLOW_RETURN;p.age=a;p.span=b;since=0;
+            p=hist[2+(d>>17)%(count-2)];
+            /* A long return borrows one recorded hook over the current
+             * rhythm section. Use completed groups so peeking is read-only. */
+            if(set){
+                unsigned serial=flow.serial+i-1;
+                flow_point_t *h=&flow.album[((serial>>3)-2-((d>>15)&1))&3];
+                p.seat=0;
+                if(h->seat && (a==4 || a>=9) && (a==4 || (d&3))){
+                    p=old;p.hook=h->hook;p.fx=h->fx;p.window=h->window;
+                    p.seat=h->seat;p.role=h->role;p.sound=h->sound;
+                }
+                p.colour=old.colour;
+            }
+            p.phase=FLOW_RETURN;p.age=a;p.span=b;since=0;
         }
         for(unsigned j=7;j;j--)hist[j]=hist[j-1];
         hist[0]=old;
@@ -146,6 +165,20 @@ static unsigned flow_protected(void)
 }
 static void flow_step(flow_point_t next)
 {
+    /* Keep an audible phrase and the specific instrument that played it.
+     * Never store an offered voice, a muted layer or another reprise. */
+    if(flow_change()==3 && flow.now.phase!=FLOW_RETURN && flow.now.phase!=FLOW_SPACE){
+        unsigned guard=flow_protected();
+        for(unsigned k=0;k<4;k++){
+            unsigned g=amb_controls.groove[k];
+            if((guard&(1u<<k)) || bono_mix.guest==k+1 || !g || g>=BONO_GRID ||
+               (g-1)%4!=2 || ambr.handoff[k] || amb_acid(&amb.layer[k]))continue;
+            flow_point_t *h=&flow.album[(flow.serial>>3)&3];
+            *h=flow.now;h->hook=(g-1)/4;h->seat=k+1;
+            h->role=amb.layer[k].role;h->sound=amb.layer[k].patch+1;
+            break;
+        }
+    }
     for(unsigned j=7;j;j--)flow.trail[j]=flow.trail[j-1];
     flow.trail[0]=flow.now;
     if(flow.count<8)flow.count++;
@@ -155,6 +188,34 @@ static void flow_step(flow_point_t next)
     flow.stage=1;flow.blocked=flow_protected();flow.age=0;
     for(unsigned k=0;k<4;k++)if(flow.cool[k])flow.cool[k]--;
     ambr.dirty=1;
+}
+/* A chapter takes 12 to 18 moves. Each family gets its own downbeat.
+ * The studio kit and bass are often adjacent in the panel, so a rotating
+ * start slot sampled every eighth move used to starve one of them. */
+static void flow_orchestrate(const flow_point_t *p,unsigned scope)
+{
+    unsigned age=p->age;
+    if(scope==BONO_BOTH && (bono_mix.guest?age<=2:age==6 && p->phase!=FLOW_RETURN)){
+        role_pending=flow.blocked;role_serial++;amb_change_role();role_pending=0;
+        return;
+    }
+    unsigned want=age==3?0:age==5?1:p->phase==FLOW_RETURN?2:age==2?3:
+                  age==1 || age==4 || age==7 || age==10?2:4;
+    if(want==4)return;
+    for(unsigned j=0;j<4;j++){
+        unsigned k=(flow.serial+j)&3;
+        if((flow.blocked&(1u<<k)) || bono_mix.guest==k+1 || ambr.handoff[k] ||
+           ambr.fade_slot[k] || bono_part(k)!=want || amb_acid(&amb.layer[k]))continue;
+        unsigned patch=amb.layer[k].patch;
+        if(p->phase==FLOW_RETURN && p->seat){
+            if(k+1!=p->seat || p->role!=amb.layer[k].role)continue;
+            bono_mix_sound(k,4,p->sound);
+        }else{
+            bono_mix_sound(k,4*(1+flow.visit[k]++),0);
+            if(amb.layer[k].patch==patch)bono_mix_sound(k,4*(1+flow.visit[k]++),0);
+        }
+        break;
+    }
 }
 static void flow_apply(int stopped)
 {
@@ -191,13 +252,17 @@ static void flow_apply(int stopped)
             }
         }
     }
+    /* The opening arc and the start of the next phrase keep the
+     * original Flow handoffs. The new kit enters once that phrase lands. */
+    int set=flow_set();
     /* Change only one voice per offer. Never ask for a second crossfade
      * while the preceding one is using the shared tail. */
     if(stage==1 && depth && scope!=BONO_GROOVE && !amb_tail_any() &&
        flow.trail[0].phase!=FLOW_SPACE &&
-       p->phase!=FLOW_SPACE && (p->phase==FLOW_RETURN || !(flow.serial%(depth==1?6:2)))){
+       p->phase!=FLOW_SPACE && (set || p->phase==FLOW_RETURN || !(flow.serial%(depth==1?6:2)))){
         flow.automatic=1;
-        if(scope==BONO_BOTH && depth>=2 && (bono_mix.guest || flow.serial%10==0)){
+        if(set)flow_orchestrate(p,scope);
+        else if(scope==BONO_BOTH && depth>=2 && (bono_mix.guest || flow.serial%10==0)){
             role_pending=flow.blocked;role_serial++;amb_change_role();role_pending=0;
         }else for(unsigned j=0;j<4;j++){
             unsigned k=(j+flow.serial/2+1)&3;
@@ -205,7 +270,7 @@ static void flow_apply(int stopped)
             unsigned part=bono_part(k);
             if(part<2 && (depth<3 || (flow.serial&7)))continue;
             if(p->phase==FLOW_RETURN && part!=2)continue;
-            bono_mix_sound(k,4*p->voice);
+            bono_mix_sound(k,4*p->voice,0);
             break;
         }
         flow.automatic=0;
@@ -270,6 +335,14 @@ static __attribute__((noinline)) void flow_mix(unsigned k,track_t *t)
     int air=live && part>=2 && !(amb_controls.walk[5]&8) && bono_scope()!=BONO_GROOVE;
     int send=air?(fx==FLOW_ECHO && flow.age<3?38:y<0?18:0):0;
     int tone=air?(y*3+(fx==FLOW_FILTER?9:0)):0;
+    /* Move from hazy repeats through a close, dry passage into a more
+     * open and animated one. Off returns to the player’s own sends. */
+    int set=flow_set();
+    if(air && set){
+        int c=flow.now.colour;
+        send+=!c?12:c==1?-26:0;
+        tone+=!c?-5:c==1?12:6;
+    }
     int drop=live && bono_scope()!=BONO_SOUNDS && y<0?
         (-y)*(part==0?3:part==1?1:part==2?2:0):0;
     /* Let the drums announce the new phrase before a lead answers. */
@@ -283,6 +356,10 @@ static __attribute__((noinline)) void flow_mix(unsigned k,track_t *t)
     if(part>=2){
         t->p[P_DLY]=clamp(t->p[P_DLY]+*v/32,0,127);
         t->p[P_REV]=clamp(t->p[P_REV]+*v/64,0,127);
+        if(set){
+            t->p[P_REL]=clamp(t->p[P_REL]+*v/64,0,127);
+            t->p[P_LD_FLT]=clamp(t->p[P_LD_FLT]+flow.filter[k]/64,-63,63);
+        }
         t->p[P_FCUT]=clamp(t->p[P_FCUT]+flow.filter[k]/32,0,127);
         if(!amb.layer[k].engine)t->p[P_E4]=clamp(t->p[P_E4]+flow.filter[k]/32,0,127);
     }

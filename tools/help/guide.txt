@@ -476,7 +476,7 @@ Set the shortest wait before another move.
 [longest_wait]
 Set the longest wait before another move.
 [farthest_destination]
-Subtle shapes the mix. Gentle adds new sounds. Wide trades grooves. Endless also lets the bass change voice.
+Subtle shapes the mix. Gentle adds new sounds. Wide trades grooves. Endless also trades kits and bass.
 [enable_this_lane]
 Set the tail of the outgoing voice.
 [follow_journey_or_set_interval]
@@ -484,13 +484,13 @@ Crossfade blends voices. Release lets the tail ring.
 [shortest_interval]
 Keep protects My grid. Evolve varies the pattern without rewriting the steps. Manual parts stay yours.
 [longest_interval]
-On lets echo and filter follow the phrase. Off returns to your own settings.
+On moves echo and filter. Endless adds motion and release. Off keeps your settings.
 [bounded_or_endless_travel]
 Choose 16 to 32, 8 to 16, 4 to 8 or 2 to 4 bars after the opening. EDIT sets a custom interval.
 [sound_replacement_time]
-Subtle shapes the mix. Gentle adds sounds. Wide trades grooves. Endless lets the bass change sound too.
+Subtle shapes the mix. Gentle adds sounds. Wide trades grooves. Endless also trades kits and bass.
 [release_or_crossfade]
-Higher values bring back an earlier combination of groove and answer more often. Zero skips returns.
+Higher brings back more phrases. Endless can recall the sound too. Zero skips returns.
 [move_while_playing]
 On plays the opening then follows the map. Off holds the current mix. You can still choose a move.
 [shortest_cycle_in_bars]
