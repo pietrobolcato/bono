@@ -251,6 +251,9 @@ static int bono_reader_next(struct bono_bar_reader *r,unsigned phase,unsigned ba
             unsigned idx=r->next[0]++,code=bono_gesture(idx).code;*bank=r->bank[0];
             if((code>=125 && code<=127) || ((code==124)==(r->printed && bono_lanes[*bank*4+r->part].sliced)))return idx;
         }
+        /* Like the merged reader, remember the next deadline in RAM.
+         * The score need not touch flash again between two attacks. */
+        r->next_phase=r->next[0]<r->end[0]?bono_phase[r->next[0]]:65536;
         return -1;
     }
     /* Most control ticks fall between attacks. Keep the earliest pending
@@ -612,6 +615,7 @@ static void bono_tick(unsigned frames)
                 ambr.recent[k][slot]=raw;ambr.recent_vel[k][slot]=velocity;
             }
         }
+        if(phase<c->score.next_phase)continue;
         int event;
         while((event=bono_reader_next(&c->score,phase,bar,&bank))>=0){
             unsigned idx=(unsigned)event,code=bono_gesture(idx).code,v=bono_gesture(idx).value;
