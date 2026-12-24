@@ -4,7 +4,7 @@ Bono is free, open-source firmware for the M-VAVE FM-1. It turns the synth into 
 
 ## First listen
 
-Press PLAY for Silt Return. From HOME, turn PRESETS, press REC to recall a song, then press PLAY if the transport is stopped.
+At power-on, Splice plays as the record slides together. Press PLAY for Silt Return. From HOME, turn PRESETS, press REC to recall a song, then press PLAY if the transport is stopped.
 
 | Factory song | Listen for |
 |---|---|
@@ -23,6 +23,10 @@ After power-on, the first recall of each song plays the audition seed. A second 
 
 Select **Master**. Try Glass Buoy. Turn K3 right once to echo the next stab, then turn K1 left to lift out the bass. Return K1 to **Full** on the downbeat. K2 sweeps the filter and K4 drops a beat or rolls the kit. Hold HOME for global Density on K2. [All four controls](BONO.md#play-the-mix)
 
+## Play each part
+
+Turn SELECT to a layer. Try Glass Buoy’s fourth layer with **Shade** two clicks right and **Drift** three left. Turn **Swell** right once and the strings bloom into beat four of the next bar. Switch to the other pad for short answers and echo. The controls follow drums, bass, replies, beds and recorded breaks in your own arrangements too. [Layer controls](BONO.md#play-a-layer)
+
 ## Follow a set or steer it
 
 On HOME, turn ALGORITHM to mix the arrangement by hand. Tap GLO for Flow. The star marks the current pulse and energy. The gold line shows the next four moves. Turn SELECT to browse the route and press REC to jump on the next downbeat.
@@ -37,7 +41,7 @@ Select **BONO** for USB MIDI and audio. During an update the loader uses **BONO 
 
 The release includes the FM-1 update package, corresponding source, licence notices, checksums and an emulator for Apple Silicon Macs. Unzip the desktop package and run `bash launch.sh` inside it. [Latest release](https://github.com/pietrobolcato/bono/releases/latest)
 
-For hardware, make and verify a whole-flash backup and establish a recovery route for your particular FM-1 before installing custom firmware. With the stock bootloader, recovery from firmware that cannot start can require a USB_KEY dongle. Physical testing of 0.3-opt is pending. [Recovery notes](ambplus/handoff/SAFE_FLASH_GATES.md)
+For hardware, make and verify a whole-flash backup and establish a recovery route for your particular FM-1 before installing custom firmware. With the stock bootloader, recovery from firmware that cannot start can require a USB_KEY dongle. Physical testing of 0.4-opt is pending. [Recovery notes](ambplus/handoff/SAFE_FLASH_GATES.md)
 
 ## Source
 

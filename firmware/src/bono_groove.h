@@ -1,6 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Each layer chooses its own phrase bank. No dispatch on the current preset. */
 #include "bono_scores.h"
+static int ride_sliced(unsigned k)
+{
+    unsigned g=amb_controls.groove[k];
+    return amb.layer[k].generated && g && g<BONO_GRID && bono_lanes[g-1].sliced &&
+        !bono_starting_voice(k)->patch;
+}
 /* Expand the generated LZ4 block once before playback. The packer verifies
  * all tokens, including overlapping runs, against the original score. */
 static unsigned bono_run_length(const uint8_t **src,unsigned length)
@@ -33,7 +39,7 @@ struct bono_bar_reader {
     unsigned next_phase;
     uint16_t next[3],end[3];
     uint8_t bank[3],part,split,printed;
-    int8_t shift;
+    int8_t shift,push;
 };
 static struct bono_cursor {
     uint32_t bar;
@@ -76,6 +82,12 @@ static void bono_reset(void)
 {
     deck.send=deck.request=deck.throwing=deck.fill=deck.armed=deck.roll=deck.drop=0;
     deck.echo=deck.kit=0;
+    ride_phase=ride_kick=0;
+    for(unsigned k=0;k<4;k++){
+        ride_t *r=ride+k;
+        if(ambr.last_play)r->next=0;
+        r->shot=r->heard=0;r->extras=0;
+    }
     memset(deck.gain,0,sizeof deck.gain);
     for(unsigned k=0;k<4;k++)bono_release(k);
     memset(&space,0,sizeof space);
@@ -217,7 +229,7 @@ static void bono_reader_open(struct bono_bar_reader *r,unsigned k,unsigned sourc
     if(!part && !shift && flow.stage==2 && flow.incoming[k] && !(flow.blocked&(1u<<k))){
         r->bank[0]=(flow.incoming[k]-1)/4;r->bank[1]=home;r->split=1;
     }
-    r->next_phase=0;
+    r->next_phase=0;r->push=0;
     r->printed=bono_printed_bar(k,bar);
     for(unsigned i=0;i<3;i++){
         if((i==1 && !r->split) || (i==2 && r->bank[0]==home)){r->next[i]=r->end[i]=0;continue;}
@@ -243,17 +255,33 @@ static int bono_can_fill(unsigned k,unsigned patch)
     return bono_lanes[lane].sliced || bono_lanes[4*bank].sliced ||
            (shift>0 && shift%4 && bono_lanes[4*((bank+1)%4)].sliced);
 }
+/* Shift the score deadline, not the audio. Kick, backbeat, automation
+ * and recorded slices always stay on their original clock. */
+static unsigned ride_due(struct bono_bar_reader *r,unsigned stream)
+{
+    unsigned i=r->next[stream];
+    unsigned pos=bono_phase[i];
+    if(r->push){
+        unsigned code=bono_gesture(i).code;
+        if(code>=128 && bono_drum_lane(code&127)>=2){
+            /* Do not let a late hat push a following kick or automation. */
+            int end=i+1<r->end[stream]?bono_phase[i+1]:65535;
+            pos=clamp((int)pos-r->push*256,0,end);
+        }
+    }
+    return pos;
+}
 /* Return the next audible or automation event at/before phase, or -1. */
 static int bono_reader_next(struct bono_bar_reader *r,unsigned phase,unsigned bar,unsigned *bank)
 {
     if(!r->split && r->bank[0]==r->bank[2] && r->shift>=0){
-        while(r->next[0]<r->end[0] && bono_phase[r->next[0]]<=phase){
+        while(r->next[0]<r->end[0] && ride_due(r,0)<=phase){
             unsigned idx=r->next[0]++,code=bono_gesture(idx).code;*bank=r->bank[0];
             if((code>=125 && code<=127) || ((code==124)==(r->printed && bono_lanes[*bank*4+r->part].sliced)))return idx;
         }
         /* Like the merged reader, remember the next deadline in RAM.
          * The score need not touch flash again between two attacks. */
-        r->next_phase=r->next[0]<r->end[0]?bono_phase[r->next[0]]:65536;
+        r->next_phase=r->next[0]<r->end[0]?ride_due(r,0):65536;
         return -1;
     }
     /* Most control ticks fall between attacks. Keep the earliest pending
@@ -262,7 +290,7 @@ static int bono_reader_next(struct bono_bar_reader *r,unsigned phase,unsigned ba
     for(;;){
         unsigned stream=0,limit=65536;
         for(unsigned i=0;i<3;i++)if(r->next[i]<r->end[i]){
-            unsigned at=bono_phase[r->next[i]];
+            unsigned at=ride_due(r,i);
             if(at<limit){stream=i;limit=at;}
         }
         r->next_phase=limit;
@@ -480,6 +508,7 @@ static int bono_allow_hit(unsigned k,unsigned step,unsigned style)
     default:return 1;
     }
 }
+#include "bono_layer_clock.h"
 static void bono_note_event(unsigned k,unsigned original,unsigned note,unsigned velocity)
 {
     struct bono_cursor *c=&bono_cursor[k];
@@ -491,6 +520,10 @@ static void bono_note_event(unsigned k,unsigned original,unsigned note,unsigned 
             --c->count;c->keys[i]=c->keys[c->count];c->original[i]=c->original[c->count];
         }
         return;
+    }
+    if(ride[k].kind){
+        velocity=ride_hit(k,&note,velocity);
+        if(!velocity)return;
     }
     if(i==c->count){
         if(i==NELEM(c->keys)){trk_note_off(&trk[k],c->keys[0]);i=0;}
@@ -516,6 +549,8 @@ static void bono_tick(unsigned frames)
     unsigned advance=frames*(unsigned)amb.global[G_BPM];
     unsigned time=bono_time.phase;
     unsigned straight=bono_bar_fraction(time);
+    ride_phase=straight;
+    if(ride_kick)ride_kick=ride_kick>(advance>>8)?ride_kick-(advance>>8):0;
     /* Read the outgoing mix before Flow starts a new handoff. The temporary
      * in-block ownership change must not cancel the rest of a sweep. */
     if(deck.active || deck.floor || deck.request || deck.send || deck.armed)
@@ -523,7 +558,6 @@ static void bono_tick(unsigned frames)
     if(bono_time.boundary)space_boundary();
     if(space.mode)space_shape(straight);
     if(bono_time.boundary){
-        bono_time.boundary=0;
         /* Snapshot the finished phrase before the score readers clear it. */
         if(flow_change()>=2){
             for(unsigned k=0;k<4;k++){
@@ -539,6 +573,7 @@ static void bono_tick(unsigned frames)
     }
     for(unsigned k=0;k<4;k++){
         struct bono_cursor *c=&bono_cursor[k];
+        if(ride[k].kind && (bono_time.boundary || ride[k].slot!=(straight>>12)))ride_clock(k,straight);
         unsigned source=bono_source(k);
         if(source==BONO_GRID)source=0;
         unsigned style=source && bono_follows(k)?amb_layer_score(k)->policy.active[2]:0;
@@ -583,6 +618,7 @@ static void bono_tick(unsigned frames)
             if(c->source!=source){memset(bono_heads[k],0,sizeof bono_heads[k]);memset(bono_offset[k],0,3);}
             unsigned previous_bank=c->score.bank[0];
             bono_reader_open(&c->score,k,source,bar);
+            if(!part && ride[k].kind==R_KIT && !ride_fixed(k))c->score.push=ride[k].v[1];
             unsigned other=bono_donor_bar(k,c->score.bank[0]*4+part+1,bar,shift);
             if(c->score.shift && (other!=c->other_bar+1 || previous_bank!=c->score.bank[0]))bono_release(k);
             c->other_bar=other;c->source=source;c->bar=bar;c->source_bar=picked;
@@ -596,8 +632,8 @@ static void bono_tick(unsigned frames)
                 unsigned slot=c->next_reply++,step=bar*16+slot;
                 if(!((c->kick|c->snare)&(1u<<slot)) || !amb_recall_allows(k,step) ||
                    (style>=AMB_BAR_RELAY && !bono_allow_hit(k,step,style)))continue;
-                if(c->kick&(1u<<slot))trk_note_on(&trk[k],36,slot==0?107:slot&3?82:99);
-                if(c->snare&(1u<<slot))trk_note_on(&trk[k],38,(slot&3)?78:99);
+                if(c->kick&(1u<<slot))ride_drum(k,36,slot==0?107:slot&3?82:99);
+                if(c->snare&(1u<<slot))ride_drum(k,38,(slot&3)?78:99);
             }
         }
         if(reply){
@@ -658,6 +694,7 @@ static void bono_tick(unsigned frames)
             bono_note_event(k,code&127,note,code>=128?v:0);
         }
     }
+    bono_time.boundary=0;
     bono_time.phase+=advance;
     if(bono_time.phase>=period){bono_time.phase-=period;bono_time.bar++;bono_time.boundary=1;}
 }
@@ -674,7 +711,7 @@ static void bono_grid_step(unsigned k,unsigned step)
         unsigned occupied=l->drums[0]|l->drums[1]|l->drums[2]|l->drums[3];
         if(amb_controls.groove_shift[k]<0)return;
         if(occupied && !bono_drum_grid(k,step) && h%220<motion)
-            trk_note_on(&trk[k],(pos&3)==3?38:42,29+(h>>8)%25);
+            ride_drum(k,(pos&3)==3?38:42,29+(h>>8)%25);
     }else if(l->role!=3 && l->notes[pos] && h%140<motion){
         bono_offset[k][0]=12+(h>>8)%42;
     }else bono_offset[k][0]=0;

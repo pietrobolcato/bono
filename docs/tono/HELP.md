@@ -6,6 +6,12 @@ Press HOME + EDIT and turn SELECT. The overview explains song recall and travel.
 
 Floor and Filter stay set until you turn them back or recall a song. Full and Open are the centre positions. During playback, Throw waits for the next melodic attack and plays three short or eight dotted echoes. Break leaves a gap or rolls the kit into a downbeat. Both return to Ready. [Playing guide](../../BONO.md#play-the-mix)
 
+## HOME layers
+
+Select a layer on HOME. Press HOME + EDIT. Page 1 explains temporary offsets. The next three pages cover the held controls and shortcuts. Pages 5–8 give directions and the current value for each knob. Press HOME to close Help.
+
+Turn K4 once during playback. Next waits for the following bar. The gesture plays once, then Ready returns. Hold means the part keeps its note or timing. Turn SELECT to another part to see its own bank. [Playing guide](../../BONO.md#play-a-layer)
+
 ## Bono sound bank
 
 On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to apply. Drums opens with Cellar Kit, Ghost Kit, Dust Steps and Sparse Ticks. Dust Steps plays the stereo recording when paired with the Cut break groove. Bass opens with Round Sub, Wood Sub and Slow Reese. Dub Felt and A22 Analog Acid follow them. Lead opens with Amber Glide, Acid Ribbon, Aether Chiff and Muted Cornet. A22 Analog Acid starts dry. Acid Ribbon has a resonant Analog lead, glide and delay. In Pad, Muted Relay, Hollow Organ, Tape Chord and Wire Tine are short chord voices. Linen Pad and Lowpass Strings follow as sustained beds. Older sounds are still available further along the dial.

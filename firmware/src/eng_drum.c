@@ -276,8 +276,12 @@ static void drum_note_on(track_t *t, voice_t *v)
     } else {
         L->rm = L->rt = 0;
     }
-    if (lane == DV_KICK)
+    if (lane == DV_KICK) {
         duck_hit = 1;
+#if AMBPLUS
+        if((unsigned)(t-trk)<4)ride_kick=4096;
+#endif
+    }
     dx_trigger(&L->x);
     if (lane == DV_HATC)                                 /* a closed hat chokes the open one */
         dx_choke(&K[DV_HATO].x);
@@ -495,7 +499,11 @@ static void drum_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
 #endif
            &L->x, p[P_E0] + dx_mot_v + L->rm + lfo_shp,
            L->st * 16 + L->rt + L->bc + (p[P_E1] - 64) * 3 + t->pfx_pit + lfo_pit,
-           p[P_E3] - 64 + DXO_DEC[L->dm & 3u], p[P_E2] - 64 + DXO_TON[L->dm & 3u], p[P_E4] - 64, p[P_E6], p[P_E5], y, n);
+           p[P_E3] - 64 + DXO_DEC[L->dm & 3u]
+#if AMBPLUS
+           + ((v->s[0]==DV_HATC || v->s[0]==DV_HATO)?ride_hats(t-trk):0)
+#endif
+           , p[P_E2] - 64 + DXO_TON[L->dm & 3u], p[P_E4] - 64, p[P_E6], p[P_E5], y, n);
     {                                                    /* PUNCH: the boost before the knee (driven into it, as
                                                           * Drum Buss), the tail's cut on the amplitude ramp */
         int32_t pu = pnch_eff;

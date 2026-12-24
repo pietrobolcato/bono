@@ -553,6 +553,7 @@ static void amb_patch(unsigned k,unsigned role,unsigned patch)
     int muted=layer->base[P_MUTE];
     memset(&amb_controls.manual_arp[k],0,sizeof amb_controls.manual_arp[k]);manual_run[k].left=0;
     amb_controls.melody[k]=0;memset(&melody_pass[k],0,sizeof melody_pass[k]);
+    if(!same_role)memset(ride+k,0,sizeof *ride);
     bono_swap_voice(k,role,patch);
     amb_fill_patch(&amb.layer[k],amb.key,k,role,role==6?0:patch);
     if(same_role){layer->mode=mode;layer->density=density;}
@@ -642,6 +643,7 @@ enum {AMB_PIANO_PHRASING=0x71,AMB_BERLIN_PHRASING=0x72};
 #include "bono_travel.h"
 static volatile uint8_t amb_pending_ready;
 #include "bono_flow.h"
+#include "bono_layers.h"
 static const uint8_t recall_mix_ids[]={
     G_BPM,G_SWING,G_DFDBK,G_DCOLOR,G_DMIX,G_RSIZE,G_RDAMP,G_CRATE,G_CDEPTH,
     G_DREL,G_DJF,G_CLIP,G_PUNCH,G_DUCK,G_CSTER,G_WIDTH,G_RMOD,G_RRATE,
@@ -721,7 +723,7 @@ static void amb_install(const amb_piece_t *p)
         for(k=0;k<4;k++)if(!ambr.handoff[k]){ambr.handoff[k]=1;ambr.tail_left[k]=ambr.tail_total[k]=0;amb_tail_filter[k]=amb_layer_filter_setting(k);memcpy(ambr.tail_eq[k],amb.layer_eq[k],4);amb_tail_isolator[k]=(amb_controls.eq_isolator>>k)&1;}
     }else ambr.piece_transition=0;
     if(!arrived)bono_reset();
-    memset(&deck,0,sizeof deck);
+    memset(&deck,0,sizeof deck);memset(ride,0,sizeof ride);
     amb_reset_controls=*incoming;
     for(k=0;k<4;k++)if(!(arrived&(1u<<k))){memset(&melody_pass[k],0,sizeof melody_pass[k]);manual_run[k].left=0;}
     amb_controls=*incoming;
@@ -822,9 +824,16 @@ static void amb_release(unsigned k)
     for(i=0;i<ambr.held_n[k];i++) trk_note_off(&trk[k],ambr.held[k][i]);
     ambr.held_n[k]=0;ambr.off[k]=0;
 }
+static unsigned ride_hit(unsigned,unsigned *,unsigned);
 static void amb_note(unsigned k,unsigned note,unsigned vel,unsigned duration)
 {
     unsigned n=ambr.held_n[k];
+    if(ride[k].kind){
+        vel=ride_hit(k,&note,vel);
+        if(!vel)return;
+        if(ride[k].kind==R_SUB && !ride_fixed(k))
+            duration=duration*(100+ride[k].v[0]*20)/100;
+    }
     trk_note_on(&trk[k],note,vel);
     if(n<4) ambr.held[k][ambr.held_n[k]++]=(uint8_t)note;
     ambr.off[k]=duration;
@@ -1089,6 +1098,8 @@ static __attribute__((noinline)) void amb_prepare(void)
             ambr.applied_revision[k]=amb_base_revision[k];
         }
         amb_restore_macro_bases(t,l);
+        if(l->role==3 || l->role==7)t->p[P_DEC]=l->base[P_DEC];
+        if(l->role==3)t->p[P_SUS]=l->base[P_SUS];
         /* Most layers have no LFO routed to these control banks. Skip the
          * eight per-knob route lookups, without changing smoothing or rates. */
         int macro_route=(l->lfo_depth && (unsigned)(l->lfo_dest-ROUTE_MACRO)<4) ||
@@ -1195,6 +1206,7 @@ static __attribute__((noinline)) void amb_prepare(void)
             amb_apply_param_route(k,l,t,l->lfo_dest,&ambr.last_routed_param[k]);
         if(other->depth && other->dest!=l->lfo_dest && other->dest>=ROUTE_PARAM && other->dest<ROUTE_MACRO)
             amb_apply_param_route(k,l,t,other->dest,&amb_last_second[k]);
+        if(ride[k].kind)ride_mix(k,t);
     }
     desired=ambr.panic?0:(ambr.piece_transition?ambr.piece_master:amb.master)*256;
     ambr.master_smooth+=(desired-ambr.master_smooth)/32;
@@ -1564,11 +1576,11 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
                     unsigned accent=strong?18:6;
                     velocity+=clamp(shift-12,0,8)*accent/8;
                 }
-                trk_note_on(&trk[k],drum[i],velocity);
+                ride_drum(k,drum[i],velocity);
             }
         }
-        else if((mask>>k)&1){unsigned lane=amb_hash(score->policy.seed+step+k*53+bar*mutation)%4;trk_note_on(&trk[k],amb_remember(k,drum[lane],1),score->policy.active[1]>=AMB_LOCKED?37+amb_hash(score->policy.seed+step+k)%47:52+amb_hash(step)%24);
-            if(fill && tick==15 && bar%4==3)trk_note_on(&trk[k],42,45+fill/4);}
+        else if((mask>>k)&1){unsigned lane=amb_hash(score->policy.seed+step+k*53+bar*mutation)%4;ride_drum(k,amb_remember(k,drum[lane],1),score->policy.active[1]>=AMB_LOCKED?37+amb_hash(score->policy.seed+step+k)%47:52+amb_hash(step)%24);
+            if(fill && tick==15 && bar%4==3)ride_drum(k,42,45+fill/4);}
         return;
     }
     if(!l->generated || groove==BONO_GRID){
@@ -1671,6 +1683,7 @@ static void amb_queue_octave(int direction)
 static void amb_copy_layer_controls(unsigned k,const amb_song_controls_t *c)
 {
     unsigned bit=1u<<k;
+    memset(ride+k,0,sizeof *ride);
     amb_controls.arp[k]=c->arp[k];
     amb_controls.manual_arp[k]=c->manual_arp[k];manual_run[k].left=0;
     amb_controls.melody[k]=c->melody[k];
@@ -2063,6 +2076,8 @@ static __attribute__((noinline)) void amb_layer_process(unsigned k,int32_t *b,ui
     unsigned setting=ambr.handoff[k]?amb_tail_filter[k]:amb_layer_filter_setting(k);
     if((setting&48) || amb_filter_previous[k] || (amb_scope_target==k+1 && amb_scope_page==5 && amb_scope_fill<AMB_SCOPE_N))
         amb_filter_process(k,b,n,setting);
+    if(k<4 && (ride[k].tint || ride[k].shelf) && !ambr.handoff[k])
+        ride_shade(ride+k,b,n);
     const int8_t *eq=ambr.handoff[k]?ambr.tail_eq[k]:amb.layer_eq[k];
     int moving_eq=k<4 && amb.layer[k].lfo_dest>=ROUTE_EQ && amb.layer[k].lfo_dest<ROUTE_MODE;
     if(k<4 && amb_controls.second[k].depth && amb_controls.second[k].dest>=ROUTE_EQ && amb_controls.second[k].dest<ROUTE_MODE)moving_eq=1;
@@ -2701,6 +2716,7 @@ static void bono_pick_source(unsigned k,int delta)
 {
     unsigned on=ambr.loading;ambr.loading=1;
     flow_edit(k);
+    memset(ride+k,0,sizeof *ride);
     amb_controls.groove[k]=amb_wrap((int)amb_controls.groove[k]+delta,NELEM(bono_patterns));
     memset(bono_offset[k],0,3);
     if(amb_controls.groove[k]){
@@ -2731,9 +2747,13 @@ static void amb_knob(unsigned knob,int delta)
         if(!ambr.view && !ambr.target && !amb_home_echo()){
             deck_turn(knob,delta);ambr.dirty=1;return;
         }
+        if(!ambr.view && ambr.target && !amb_home_echo()){
+            unsigned k=ambr.target-1,p=ride_kind(k);
+            if(p){ride_turn(k,p,knob,delta);return;}
+        }
         if(!ambr.view && knob==1){
-            if(!ambr.target || !amb_home_echo()){
-                if(!ambr.target)ambr.home_used=1;
+            if(!ambr.target || !amb_home_echo() || ride_kind(ambr.target-1)){
+                if(amb_home_echo())ambr.home_used=1;
                 uint8_t *thin=amb_home_thinning();
                 *thin=(uint8_t)clamp(*thin-delta*2,0,100);
                 if(ambr.target)ambr.last_edit_route[ambr.target-1]=ROUTE_HOME_DENSITY+1;
@@ -3583,7 +3603,21 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
             amb_home_meter=knob<2?50+x*50/16:x?100:0;
             return 0;
         }
-        if(ambr.view==0 && knob==1 && (!ambr.target || !amb_home_echo())){
+        if(!ambr.view && ambr.target && !amb_home_echo()){
+            unsigned k=ambr.target-1,p=ride_kind(k);
+            if(p){
+                ride_t *r=ride+k;
+                str_cpy(label,ride_labels[p-1][knob],16);
+                int x=r->kind!=p?0:knob==3?r->shot:r->v[knob];
+                int duck=p==R_SUB && knob==1;
+                amb_home_meter=knob==3?(x?100:0):duck?25*x:50+x*12;
+                const char *text=ride_hold(k,p,knob)?"Hold":knob==3?
+                    (r->next?"Next":x?ride_once[p-1][x>0]:"Ready"):duck && !x?"Off":0;
+                if(text)str_cpy(value,text,24);else fmt_int(value,x);
+                return 0;
+            }
+        }
+        if(ambr.view==0 && knob==1 && (!ambr.target || !amb_home_echo() || ride_kind(ambr.target-1))){
             str_cpy(label,"DENSITY",16);
             amb_home_meter=100-*amb_home_thinning();
             fmt_int(value,amb_home_meter);
@@ -3879,6 +3913,7 @@ static unsigned amb_screen_card(const amb_layer_t *l)
     if(ambr.view==3)return H_modal+1;
     if(ambr.view==4)return H_ensemble;
     if(bono_layers_page())return H_bono_layers;
+    if(!ambr.view && !ambr.zen && ambr.target && ride_kind(ambr.target-1))return H_bono_ride_home;
     if(!ambr.view)return ambr.zen?H_zen:H_home+!!ambr.target;
     if(ambr.view==2){
         switch(ambr.page){
@@ -4819,6 +4854,12 @@ static void amb_draw(void)
         if(amb_theme() && ambr.view==0){
             int centred=!ambr.target && k<2 && !amb_home_echo();
             int mark=centred?(k?deck.filter:deck.floor):0;
+            if(ambr.target && k<3 && !amb_home_echo()){
+                unsigned p=ride_kind(ambr.target-1);
+                if(p && !(p==R_SUB && k==1)){
+                    centred=1;mark=(amb_home_meter-50)/3;
+                }
+            }
             for(int tick=0;tick<9;tick++){
                 int step=(tick-4)*4;
                 int lit=centred?(!step || (step<0?mark<step+4:mark>step-4)):tick*100<9*amb_home_meter;

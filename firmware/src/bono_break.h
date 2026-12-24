@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Two short overlapping read heads per layer. Read-only, random-access PCM. */
-struct bono_head {uint32_t pos,inc,left,age;unsigned gain;};
+struct bono_pair {unsigned next; int a,b;};
+struct bono_head {uint32_t pos,inc,left,age;unsigned gain;struct bono_pair mid,side;};
 static struct bono_head bono_heads[4][2];
+static int bono_playing_break(unsigned k)
+{return k<4 && (bono_heads[k][0].left || bono_heads[k][1].left);}
 static int bono_side[4][CTL];
 static int *bono_stereo_side(unsigned k){return bono_side[k];}
 static void bono_slice_start(unsigned k,unsigned start,unsigned half_steps,int pitch,unsigned gain)
@@ -19,11 +22,19 @@ static void bono_slice_start(unsigned k,unsigned start,unsigned half_steps,int p
     h[0].left=half_steps*(FS*15u)/(2u*(unsigned)amb.global[G_BPM])+fade;
     h[0].age=0;h[0].gain=gain;
 }
-static int bono_read_linear(const uint8_t *data,unsigned phase)
+/* The two heads overlap for 3 ms. A source sample can be used several
+ * times at 44.1 kHz, especially in the quarter-rate stereo channel. Keep
+ * the exact decoded endpoints with each head, including across a splice.
+ * Zero is invalid since the index names the RIGHT interpolation point. */
+static int bono_read_linear(const uint8_t *data,unsigned phase,struct bono_pair *p)
 {
     unsigned at=phase>>12;
-    int a=bono_pcm_at(data,at),b=bono_pcm_at(data,at+1);
-    return a+((b-a)*(int)(phase&4095)>>12);
+    if(p->next!=at+1){
+        p->a=p->next && p->next==at?p->b:bono_pcm_at(data,at);
+        p->b=bono_pcm_at(data,at+1);
+        p->next=at+1;
+    }
+    return p->a+((p->b-p->a)*(int)(phase&4095)>>12);
 }
 static const int16_t bono_drive_table[]={
 0,92,185,277,370,462,555,647,739,832,924,1016,
@@ -59,7 +70,7 @@ static int bono_drive(int x)
 }
 static __attribute__((noinline)) int bono_render_break(unsigned k,int *out,unsigned n)
 {
-    if(k>=4 || (!bono_heads[k][0].left && !bono_heads[k][1].left))return 0;
+    if(!bono_playing_break(k))return 0;
     const unsigned fade=FS*3/1000;
     for(unsigned i=0;i<n;i++){
         int mid=0,side=0;
@@ -67,8 +78,8 @@ static __attribute__((noinline)) int bono_render_break(unsigned k,int *out,unsig
             struct bono_head *h=&bono_heads[k][j];
             if(!h->left)continue;
             if((h->pos>>12)+2>=(sizeof bono_pcm_5/4-1)*24){h->left=0;continue;}
-            int m=bono_read_linear(bono_pcm_5,h->pos);
-            int s=bono_read_linear(bono_pcm_6,h->pos>>2);
+            int m=bono_read_linear(bono_pcm_5,h->pos,&h->mid);
+            int s=bono_read_linear(bono_pcm_6,h->pos>>2,&h->side);
             unsigned edge=h->age<fade?h->age:fade;
             if(h->left<edge)edge=h->left;
             unsigned gain=h->gain*edge*256/(100*fade);

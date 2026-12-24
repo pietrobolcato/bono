@@ -23,6 +23,25 @@ Open HOME and turn SELECT to Master. Press PLAY. The four knobs affect the mix y
 
 Hold HOME for **Low EQ**, **Density**, **Mid EQ** and **Tempo**. To edit the shared echo, go to GLO → FX → Delay. Turn SELECT on HOME to a layer for its own sound controls. Hold HOME and turn ALGORITHM from Master for Explore.
 
+## Play a layer
+
+On HOME, turn **SELECT** from Master to a layer. Its four controls follow the part you chose. In Glass Buoy, the two layers marked PAD have different jobs. Wire Tine answers the beat and Lowpass Strings holds a chord. In Counterweight the kit is on layer 3.
+
+| Part | K1 | K2 | K3 | K4 for one bar |
+|---|---|---|---|---|
+| Drums | **Intensity** pares back to accents or adds quiet hits in gaps | **Push** places hats and toms late or early on scored beats | **Hats** shortens or opens the tails | **Fill** strips beat four around the kick or adds toms where there’s space |
+| Bass | **Length** clips or lengthens the sound | **Duck** dips under each kick | **Glide** bends into an attack or slides between notes | **Lift** rests the last hit or raises it an octave |
+| Reply | **Focus** favours the replies or the first strike | **Ring** damps or extends the tail | **Send** rides the delay | **Answer** echoes the last note an octave down or up in a free final step |
+| Bed | **Rise** changes how quickly the chord arrives | **Shade** darkens or opens the tone | **Drift** sweeps across stereo with a change of tone | **Swell** dips in the middle or blooms into beat four |
+| Recorded break | **Weight** rides the whole break | **Send** feeds delay | **Room** feeds reverb | **Swell** dips or blooms while the slices keep their timing |
+
+**Try it on Glass Buoy.** Press PLAY and select layer 4. Turn Shade two clicks right, Drift three clicks left, then Swell one click right. Listen for the strings to move across the beat and open up on the next bar. On layer 3, turn Send up and tap Answer right for a high reply. Echo strength depends on the song’s delay settings.
+
+- K1–K3 stay set across layer changes. Return them to **0** or **Off** for the underlying sound. Duck starts at Off and needs an audible kick. The other controls have four clicks on either side of centre.
+- Turn K4 once during playback. **Next** waits for the next downbeat. The gesture name shows during that bar, then **Ready** returns. Stop clears requests. Master Break takes priority over the drum fill. Silence, muted parts and busy phrases can leave no room for a fill or answer.
+- **Hold** protects notes or timing. Manual steps, arps, locked parts, fixed takes and protected grids keep their written attacks. Intensity on a protected kit adjusts accents. Push needs a scored groove. Sample, acid and voice patches keep their specialist controls.
+- Hold HOME and turn K2 for saved Density on these performance layers. Open **EDIT → MODE** for the underlying sound macros. **HOME + EDIT** opens the guide. Live offsets do not save. A song recall clears them.
+
 ## Make a piece
 
 1. Pick a layer with SELECT on HOME. Open EDIT to choose its role and sound. Press SEQ to open the layer pattern.

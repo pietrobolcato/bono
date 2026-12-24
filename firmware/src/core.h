@@ -19,6 +19,7 @@ static void amb_control_tick(void);
 static void amb_clock(uint32_t n);
 #include "bono_deck.h"
 static void bono_begin_block(unsigned frames);
+static int bono_playing_break(unsigned k);
 static int bono_render_break(unsigned k,int *out,unsigned n);
 static int *bono_stereo_side(unsigned k);
 static void amb_input(void);

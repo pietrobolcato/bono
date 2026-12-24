@@ -843,6 +843,13 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
     v->mrnd = t->m_rnd;
     v->henv = t->hum_env;                               /* (0.6.92) HUMAN: this note's DEC / REL moved */
     t->m_vi = (uint8_t)(v - t->v);
+#if AMBPLUS
+    unsigned ri=(unsigned)(t-trk);
+    if(ri<4 && ride[ri].depth<0){
+        v->pitch_cur=v->pitch16-ride[ri].depth*36;
+        glide=1;
+    }
+#endif
     glide_set(t, v, glide);
     if (!sounding) {
         v->env = 0;

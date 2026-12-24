@@ -8,6 +8,8 @@ mkdir -p build/host build/amb-ui
 "${PYTHON:-python3}" tests/tono_boot_payload_test.py build
 cc -O1 -w -Ibuild/gen -Ifirmware/src tests/bono_splice_test.c -lm -o build/host/bono_splice_test
 build/host/bono_splice_test
+cc -O1 -w -Ibuild/gen -Ifirmware/src tests/bono_layers_test.c -lm -o build/host/bono_layers_test
+build/host/bono_layers_test
 cc -O1 -w -DBONO_SPLASH_ONLY -Ibuild/gen -Ifirmware/src tests/amb_render_test.c -lm -o build/host/bono_splash_test
 build/host/bono_splash_test build/amb-ui
 for AMB_TEST in amb_pcm_octets_test amb_controls_test amb_policy_test amb_music_test; do

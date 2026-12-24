@@ -2586,7 +2586,14 @@ static __attribute__((noinline)) uint32_t mc_split(uint32_t c1)   /* c1: what co
             break;
 #endif
         }
-        uint32_t v = mc_cost(&trk[i]), c = v ? mc_tk[i] + v * MC_VW : 0u;
+        uint32_t v = mc_cost(&trk[i]);
+#if AMBPLUS && FELUCCA_DUAL_CORE
+        /* A printed break has two independent PCM heads and can be the
+         * busiest instrument even with no synth voices. Include the measured
+         * time of that part in the usual split, still grouping all kits. */
+        if(bono_playing_break(i))v+=8;
+#endif
+        uint32_t c = v ? mc_tk[i] + v * MC_VW : 0u;
         if (!c)
             continue;
         if (ENGINES[trk[i].engine] == &ENG_DRUM) {

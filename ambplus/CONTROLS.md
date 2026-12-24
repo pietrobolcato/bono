@@ -17,6 +17,25 @@ Open HOME and turn SELECT to Master. Press PLAY. The four knobs affect the mix y
 
 Hold HOME for **Low EQ**, **Density**, **Mid EQ** and **Tempo**. To edit the shared echo, go to GLO → FX → Delay. Turn SELECT on HOME to a layer for its own sound controls. Hold HOME and turn ALGORITHM from Master for Explore.
 
+## Play a layer
+
+On HOME, turn **SELECT** from Master to a layer. Its four controls follow the part you chose. In Glass Buoy, the two layers marked PAD have different jobs. Wire Tine answers the beat and Lowpass Strings holds a chord. In Counterweight the kit is on layer 3.
+
+| Part | K1 | K2 | K3 | K4 for one bar |
+|---|---|---|---|---|
+| Drums | **Intensity** pares back to accents or adds quiet hits in gaps | **Push** places hats and toms late or early on scored beats | **Hats** shortens or opens the tails | **Fill** strips beat four around the kick or adds toms where there’s space |
+| Bass | **Length** clips or lengthens the sound | **Duck** dips under each kick | **Glide** bends into an attack or slides between notes | **Lift** rests the last hit or raises it an octave |
+| Reply | **Focus** favours the replies or the first strike | **Ring** damps or extends the tail | **Send** rides the delay | **Answer** echoes the last note an octave down or up in a free final step |
+| Bed | **Rise** changes how quickly the chord arrives | **Shade** darkens or opens the tone | **Drift** sweeps across stereo with a change of tone | **Swell** dips in the middle or blooms into beat four |
+| Recorded break | **Weight** rides the whole break | **Send** feeds delay | **Room** feeds reverb | **Swell** dips or blooms while the slices keep their timing |
+
+**Try it on Glass Buoy.** Press PLAY and select layer 4. Turn Shade two clicks right, Drift three clicks left, then Swell one click right. Listen for the strings to move across the beat and open up on the next bar. On layer 3, turn Send up and tap Answer right for a high reply. Echo strength depends on the song’s delay settings.
+
+- K1–K3 stay set across layer changes. Return them to **0** or **Off** for the underlying sound. Duck starts at Off and needs an audible kick. The other controls have four clicks on either side of centre.
+- Turn K4 once during playback. **Next** waits for the next downbeat. The gesture name shows during that bar, then **Ready** returns. Stop clears requests. Master Break takes priority over the drum fill. Silence, muted parts and busy phrases can leave no room for a fill or answer.
+- **Hold** protects notes or timing. Manual steps, arps, locked parts, fixed takes and protected grids keep their written attacks. Intensity on a protected kit adjusts accents. Push needs a scored groove. Sample, acid and voice patches keep their specialist controls.
+- Hold HOME and turn K2 for saved Density on these performance layers. Open **EDIT → MODE** for the underlying sound macros. **HOME + EDIT** opens the guide. Live offsets do not save. A song recall clears them.
+
 ## Bono sound bank
 
 On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to apply. Drums opens with Cellar Kit, Ghost Kit, Dust Steps and Sparse Ticks. Dust Steps plays the stereo recording when paired with the Cut break groove. Bass opens with Round Sub, Wood Sub and Slow Reese. Dub Felt and A22 Analog Acid follow them. Lead opens with Amber Glide, Acid Ribbon, Aether Chiff and Muted Cornet. A22 Analog Acid starts dry. Acid Ribbon has a resonant Analog lead, glide and delay. In Pad, Muted Relay, Hollow Organ, Tape Chord and Wire Tine are short chord voices. Linen Pad and Lowpass Strings follow as sustained beds. Older sounds are still available further along the dial.
@@ -79,7 +98,7 @@ On HOME, PRESETS browses Silt Return, Switchyard, Night Relay, Slip Cut, Blank S
 
 - HOME SELECT: MASTER → L1 → L2 → L3 → L4. Four sound layers; MASTER adds no voice. The MASTER pot follows the last HOME target. In EDIT → SOUND it follows the layer being edited. The current pot position anchors the saved gain. Small turns make small adjustments, even near the physical stops. If you run out of travel, hold HOME and move MASTER back to a comfortable position. Release HOME and continue adjusting from the same gain. At power-on the pot establishes its reference position and Silt Return opens at its authored master gain. Selecting a target with the knob still keeps the saved level. While changing a selected layer's gain, the top HOME label/value/bar temporarily shows that layer; MASTER returns after 1.2 seconds without an accepted gain change.
 - On HOME / Master, hold HOME and turn K2 to control **Density**. At 100% the song plays as authored. Turning down skips more sequencer attacks across layers. At 0% no new sequenced attacks start. The clock, live keys and release tails continue. Density saves with the song. To reopen a save on 0.54 or earlier, save a copy at 100% density.
-- HOME knobs: displayed performance macros, bounded offsets from deep baselines. Pad/Drone knob 3 is SUSTAIN, affecting envelope, hold length and generated activity. New factory Pad/Drone patches have sustained envelopes and 84% base activity. Existing user envelopes are retained.
+- EDIT → MODE shows the underlying performance macros. Pad/Drone knob 3 is SUSTAIN, affecting envelope, hold length and generated activity. New factory Pad/Drone patches have sustained envelopes and 84% base activity. Existing user envelopes are retained.
 - HOME shows battery bars and a lightning bolt beside them when it detects an active USB host. The bolt is an external-power indicator.
 - HOME keyboard: shared pitch-class pool. Bright keys are chord tones, softer lights are available pool notes. Tap to add/remove classes for generation; tonic stays and at least three classes remain. A stock scale replaces the custom pool; key transposes it. EDIT's keyboard can otherwise audition literal/off-scale notes, except on PATTERN or while its sound is being replaced.
 - EDIT opens the selected layer (MASTER opens GLO MASTER FX). Seven pages: MODE, SOUND, ENVELOPE, LFO, PATTERN, FX, LAYER EQ. Physical **SCL** is the handoff's **SEL** page button.

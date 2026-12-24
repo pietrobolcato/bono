@@ -618,3 +618,26 @@ Turn left for a broken pulse, right for a steady beat. Choose Wide or Endless wi
 Turn left for space or right for more pressure.
 Unused in Explore.
 Unused in Explore.
+[bono_ride]
+Left pares back to the kick and accents. Right fills gaps. On held grids only dynamics change.
+Late or early hats and toms. The kick stays put.
+Left shortens the hats. Right opens their tails.
+Next bar only. Strip beat four or add two toms. Master Break wins.
+Left clips the bass. Right holds it longer.
+Turn right to dip under each kick. Zero is off.
+Left snaps down into notes. Right slides between them.
+Rest the last bass hit or lift it one octave next bar.
+Left brings replies forward. Right accents the first strike.
+Damp the tail or let notes ring through the gaps.
+Left dries the echo. Right sends this part to the song delay.
+Answer the last note low or high in a gap next bar.
+Left brings chords in quickly. Right makes them fade up.
+Darken the held sound or open the high end.
+Move across stereo in time. The tone follows the pan. Turn left to reverse.
+Next bar only. Dip in the middle or swell into beat four.
+Ride the whole recorded break up or down.
+Send the break to the song delay.
+Take the break out of the room or wash it in reverb.
+Dip or bloom for one bar. The slices keep their timing.
+[bono_ride_home]
+K1 to K3 ride this part. Centre to reset. K4 plays once next bar. Hold protects notes. Live moves clear on recall.

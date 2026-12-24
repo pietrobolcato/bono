@@ -15,3 +15,16 @@ static struct {
 static void deck_attack(unsigned k);
 static void deck_clock(unsigned phase);
 static int deck_gain(unsigned k,int level);
+
+/* Live offsets never enter amb_piece_t. Each lane owns its own gesture. */
+enum { R_KIT=1, R_SUB, R_REPLY, R_BED, R_CUT };
+typedef struct {
+    volatile int8_t v[3],next,shot;
+    uint8_t kind,slot,heard,pitch;
+    uint16_t extras,hits;
+    int8_t depth,tint,shelf;
+    int32_t pole;
+} ride_t;
+static ride_t ride[4];
+static unsigned ride_phase,ride_kick;
+static int ride_hats(unsigned k);
