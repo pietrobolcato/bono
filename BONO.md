@@ -2,6 +2,10 @@
 
 Bono is a four-layer dub, ambient techno and breaks instrument derived from Tono 0.92-opt. Press PLAY for Silt Return. From HOME, turn PRESETS and press REC to recall any factory arrangement. The first recall of each factory song after power-on uses its audition seed. Recalling it again can take a different route. Blank Session opens four silent manual grids at 124 BPM. Counterweight has a locked sub and a hand-written beat. Ghost Siding recalls a written groove that has already travelled to +13.
 
+## Power on
+
+Splice plays as the four sections of the record slide into place. The arm settles and HOME opens with the original Silt Return sounds ready. With animation off, the record starts in its final position. A recovery start skips the cue.
+
 ## Play the mix
 
 Open HOME and turn SELECT to Master. Press PLAY. The four knobs affect the mix you hear while the song and Flow keep running.

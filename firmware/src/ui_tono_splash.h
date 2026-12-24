@@ -48,7 +48,7 @@ static void tono_round(int32_t x, int32_t y, int32_t w, int32_t h,
     }
 }
 
-/* A rotary scale viewed head-on. The pointer settles on the index at noon. */
+static uint16_t amb_primary_accent(void);
 static void tono_disc(int x,int y,int r,uint16_t ink)
 {
     int span=r;
@@ -60,29 +60,57 @@ static void tono_disc(int x,int y,int r,uint16_t ink)
 }
 static void tono_boot_art(uint32_t ms,uint16_t paper,uint16_t ink,int mono)
 {
-    static const int8_t ticks[][2]={{-34,34},{-39,28},{-43,22},{-46,15},{-47,8},{-48,0},{-47,-8},{-46,-15},{-43,-22},{-39,-28},{-34,-34},{-28,-39},{-22,-43},{-15,-46},{-8,-47},{0,-48},{8,-47},{15,-46},{22,-43},{28,-39},{34,-34},{39,-28},{43,-22},{46,-15},{47,-8},{48,0},{47,8},{46,15},{43,22},{39,28},{34,34}};
+    int t=(int)(ms/50u);
     cv_begin(TONO_ART_W,TONO_ART_H,paper);
-    if(amb_theme()!=THEME_DIETER){
-        /* Four staggered meter columns use the same accent order as HOME. */
-        for(unsigned lane=0;lane<4;lane++){
-            int level=clamp((int)(ms*16/SPL_WRITE)-(int)lane*2,1,8-(int)lane);
-            uint16_t color=mono?ink:amb_accent(lane);
-            for(int j=0;j<level;j++)cv_rect(46+lane*23,88-j*8,17,5,color);
+    /* Four slipped horizontal cuts to a twelve-inch record. */
+    int dark=TE_DARK&&!mono;
+    uint16_t rim=mono?ink:dark?amb_accent(1):RGB(24,50,69);
+    uint16_t groove=mono?ink:dark?RGB(43,74,89):RGB(112,148,168);
+    uint16_t label=mono?ink:dark?amb_accent(2):RGB(208,44,112);
+    uint16_t label2=mono?ink:dark?amb_accent(3):RGB(233,125,34);
+    uint16_t sheen=mono?ink:dark?amb_accent(1):RGB(40,96,126);
+    const int cx=84,cy=64;
+    for(int h=-57;h<=57;h++){
+        const int strip=h< -28?0:h<0?1:h<28?2:3;
+        int f=clamp(t-3*strip,0,6);
+        int x=cx+(strip%2?1:-1)*(6-f)*(6-f)*3/4,y=cy+h;
+        if((h==-28&&t<7)||(h==0&&t<10)||(h==28&&t<13))continue;
+        int span=57;
+        while(span*span+h*h>57*57)span--;
+        cv_rect(x-span,y,2*span+1,1,rim);
+        if(__builtin_abs(h)>54)continue;
+        while(span*span+h*h>54*54)span--;
+        cv_rect(x-span,y,2*span+1,1,paper);
+        int glint=h*(8-clamp(t,0,14))/14;
+        for(int r=50;r>=20;r-=5){
+            if(__builtin_abs(h)>r)break;
+            while(span*span+h*h>r*r)span--;
+            int inner=span;
+            while(inner>0 && inner*inner+h*h>(r-2)*(r-2))inner--;
+            for(int j=-1;j<=1;j+=2){
+                int lit=__builtin_abs(j*span-glint)<__builtin_abs(h)*3/8;
+                int w=span-inner+lit;
+                cv_rect(x+(j>0?span+1-w:-span),y,w,1,lit?sheen:groove);
+            }
         }
-        cv_blit(TONO_ART_X,TONO_ART_Y);
-        return;
+        if(__builtin_abs(h)>18)continue;
+        while(span*span+h*h>18*18)span--;
+        cv_rect(x-span,y,2*span+1,1,h<0?label:label2);
+        if(__builtin_abs(h)<4)cv_rect(x-3,y,7,1,paper);
+        if(h==0)cv_rect(x-18,y,37,1,paper);
     }
-    const int x=89,y=63;
-    for(unsigned i=0;i<NELEM(ticks);i++){
-        int dx=ticks[i][0],dy=ticks[i][1],inner=i%5?44:40;
-        cv_line(x+dx,y+dy,x+dx*inner/48,y+dy*inner/48,ink);
+    int end=clamp(t-8,0,7);
+    int x=158-end*5, y=85-end;
+    int stem=154-end*2;
+    /* Head comes down on the last chord. */
+    tono_disc(154,30,9,ink);tono_disc(154,30,5,paper);tono_disc(154,30,2,ink);
+    for(int w=3;w>0;w-=2){
+        uint16_t color=w==3?paper:ink;
+        for(int i=-w;i<=w;i++)cv_line(154+i,39,stem+i,66,color);
+        cv_line_t(stem,66-w,x,y-w,color,2*w+1);
     }
-    tono_disc(x,y,36,ink);
-    tono_disc(x,y,35,paper);
-    unsigned step=ms*15/SPL_WRITE;
-    int dx=ticks[step][0],dy=ticks[step][1];
-    cv_line_t(x+dx*20/48,y+dy*20/48,x+dx*32/48,y+dy*32/48,
-              mono?ink:TONO_ORANGE,3);
+    cv_line_t(x+3,y-3,x-6,y+6,paper,10);cv_line_t(x+3,y-3,x-6,y+6,ink,7);
+    cv_line_t(x,y,x-5,y+5,mono?paper:amb_primary_accent(),3);
     cv_blit(TONO_ART_X,TONO_ART_Y);
 }
 /* Original 119 x 33 wordmark. Every size uses these same chamfered shapes. */
@@ -135,7 +163,8 @@ static void splash_write(uint32_t ms)
 {
     if (!spl_anim || (ui_prefs & PREF_ANIM_OFF) || tono_last_frame == SPL_WRITE)
         return;
-    if (ms < SPL_WRITE && ms - tono_last_frame < 50u)
+    ms -= ms % 50u; /* Absolute frame index avoids accumulating display latency. */
+    if (ms <= tono_last_frame)
         return;
     tono_last_frame = ms < SPL_WRITE ? ms : SPL_WRITE;
     tono_boot_frame(0);

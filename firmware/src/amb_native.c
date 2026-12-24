@@ -1990,17 +1990,21 @@ static __attribute__((noinline)) void amb_master_eq_output(int32_t *out,uint32_t
         low[c]=lo;high[c]=hi;
     }
 }
+#include "bono_splice.h"
 static __attribute__((noinline)) void amb_output(int32_t *out,uint32_t n)
 {
     amb_master_eq_output(out,n);
     /* Trim the signature after its shared effects, including the tail until the
      * first performance note or transport start. Monitor input retains its gain. */
-    if(acid_bloom_state){
-        if(song.playing)acid_bloom_state=CUE_OFF;
+    if(boot_cue_state){
+        if(song.playing)boot_cue_state=CUE_OFF;
 #if FELUCCA_UAC && defined(UAC_UIN)
-        else if(uin_on)acid_bloom_state=CUE_OFF;
+        else if(uin_on)boot_cue_state=CUE_OFF;
 #endif
-        else for(unsigned i=0;i<2*n;i++)out[i]=out[i]*7/10;
+        else {
+            for(unsigned i=0;i<2*n;i++)out[i]=out[i]*7/10;
+            if(boot_cue_state==CUE_PLAYING)bono_splice_step(n);
+        }
     }
     if(amb_monitor_active)amb_monitor_output(out,n);
     if(amb_scope_target==AMB_SCOPE_MASTER && amb_scope_fill<AMB_SCOPE_N)amb_scope_sound(out,n*2);

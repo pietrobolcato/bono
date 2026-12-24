@@ -13,6 +13,10 @@ static void ar_blit(int,int,unsigned);
 #define GFX_HOOK_COVER(a,b,c,d) ar_cover(a,b,c,d)
 #define GFX_HOOK_BLIT(x,y,r) ar_blit(x,y,r)
 #define GFX_HOOK_PIXELS(n) ((void)0)
+#ifdef BONO_SPLASH_ONLY
+#define BONO_HARNESS_ONLY 1
+#define AMB_TEST_PRODUCTION_LIBRARY 1
+#endif
 #define AMB_MAIN unused_amb_main
 #include "amb_native_test.c"
 typedef struct {int x0,y0,x1,y1;char s[40];} abox;
@@ -100,30 +104,31 @@ static void ar_frame(const char *name,const char *dir,int save)
 static void ar_splash(const char *dir)
 {
     static uint16_t settled[240*240];
-    const unsigned index_pixel=64*240+120;
+    const unsigned index_pixel=(TONO_ART_Y+30)*240+TONO_ART_X+154;
     uint32_t palette=settings.palette,prefs=ui_prefs;
     settings.palette=UI_JIANT_INDEX;
     palette_set(settings.palette);
+    while(amb_theme()!=THEME_DIETER)amb_theme_turn(1);
     ar_name="tono_boot_start";
     spl_anim=1;
     ui_prefs&=~PREF_ANIM_OFF;
     draw_splash();
     assert(ar_version==1);
     ar_save(ar_name,dir);ar_frames++;
-    assert(swap16(host_screen[index_pixel])!=TONO_ORANGE);
+    assert(swap16(host_screen[index_pixel])==TONO_INK);
     assert(swap16(host_screen[0])==TONO_PAPER);
 
     ar_name="tono_boot_sweep";
     splash_write(SPL_WRITE*3/4);
     ar_save(ar_name,dir);ar_frames++;
-    assert(swap16(host_screen[index_pixel])!=TONO_ORANGE);
+    assert(swap16(host_screen[index_pixel])==TONO_INK);
     memcpy(settled,host_screen,sizeof settled);
 
     ar_name="tono_boot_final";
     splash_write(SPL_WRITE);
     ar_save(ar_name,dir);ar_frames++;
     assert(memcmp(settled,host_screen,sizeof settled));
-    assert(swap16(host_screen[index_pixel])==TONO_ORANGE);
+    assert(swap16(host_screen[index_pixel])==TONO_INK);
     memcpy(settled,host_screen,sizeof settled);
     {
         uint64_t sent=ui_sent_px;
@@ -158,8 +163,9 @@ static void ar_splash(const char *dir)
         memcpy(settled,host_screen,sizeof settled);
         splash_write(SPL_WRITE);
         assert(memcmp(settled,host_screen,sizeof settled));
-        for(unsigned lane=0;lane<4;lane++)
-            assert(swap16(host_screen[(TONO_ART_Y+88)*240+TONO_ART_X+46+lane*23])==amb_accent(lane));
+        assert(swap16(host_screen[index_pixel])==AINK);
+        assert(swap16(host_screen[(TONO_ART_Y+54)*240+TONO_ART_X+84])==
+               (TE_DARK?amb_accent(2):RGB(208,44,112)));
         ar_save(theme==THEME_TE_DARK?"boot_te_dark":"boot_te_light",dir);
         memcpy(settled,host_screen,sizeof settled);
         ui_prefs|=PREF_ANIM_OFF;draw_splash();
@@ -175,6 +181,9 @@ int main(int argc,char **argv)
     unsigned role,page,bank,target,fx,style;char name[80];const char *dir=argc>1?argv[1]:".";
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();amb_fixture_scene(0);
     ar_splash(dir);
+#ifdef BONO_SPLASH_ONLY
+    printf("BONO boot frames / %u layout findings\n",ar_bad);return ar_bad?1:0;
+#else
     /* A scale edit changes the corresponding printed key and leaves the
      * other eleven tiles intact. Sample the fill above each note label. */
     ambr.view=2;ambr.page=1;
@@ -444,4 +453,5 @@ int main(int argc,char **argv)
         assert(shown);
     }
     printf("Tono native bitmap audit: %u frames, %u clipping/bounds/overlap findings\n",ar_frames,ar_bad);return ar_bad?1:0;
+#endif
 }

@@ -13,7 +13,7 @@ static double eq_energy(unsigned band,unsigned hz,int boost)
 }
 static void check_eq_display(void)
 {
-    acid_bloom_state=CUE_OFF;
+    boot_cue_state=CUE_OFF;
     memset(amb.eq,0,sizeof amb.eq);
     static const unsigned frequency[]={80,800,8000};
     int32_t stereo[2*CTL],original[2*CTL];
