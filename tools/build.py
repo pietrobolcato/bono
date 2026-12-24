@@ -209,10 +209,11 @@ def build_loader():
 HOT_FNS = ("mix_block", "mix_part_m0", "fx_run0", "perf_begin", "perf_pre", "perf_block", "perf_master", "slicer_bus")
 
 if os.environ.get("AMBPLUS") == "1":
-    # The two-core Tono workload spends its render budget in the synth parts,
-    # performance controls and shared plate. Keep the one-core FX fallback in XIP.
+    # BONO layers can stack a drum fill, FM6 reply and master filter.
+    # Reserve fast code for those loops within the existing SRAM margin.
     HOT_FNS = ("mix_block", "mix_part_m0", "events_block", "sf_render", "amb_output",
-               "pl_render", "amb_prepare", "dx_run", "amb_eq_channel")
+               "amb_prepare", "dx_run", "amb_eq_channel",
+               "fm6_op_run", "fm6_op_fb", "djf_settled", "deck_lift")
 
 
 def hot_sections(ir):

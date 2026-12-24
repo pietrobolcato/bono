@@ -15,6 +15,43 @@ static void until_bar(unsigned bar)
     for(unsigned i=0;i<8*FS/CTL && bono_time.bar<bar;i++)amb_render(CTL);
     assert(bono_time.bar==bar);amb_render(CTL);
 }
+static void check_live_mix(void)
+{
+    /* A rejected fast pass must leave even the first channel untouched
+     * when clipping is detected at the end of the second channel. */
+    for(int side=-1;side<=1;side+=2){
+        memset(&djf,0,sizeof djf);
+        djf.mode=side;djf.w=4096;djf.cut=djf_cut(side*18);
+        djf.k=djf_k(djf.cut,side>0);djf_coef(djf.a,djf.cut,djf.k);
+        for(unsigned i=0;i<CTL;i++){
+            mix_l[i]=383*(int)i-3300;mix_r[i]=820-250*(int)i;wet[i]=18;
+        }
+        mix_r[CTL-1]=DJF_MAX;
+        assert(!djf_settled(CTL));
+        for(unsigned i=0;i<4;i++)assert(!djf.ic[i]);
+        for(unsigned i=0;i<CTL;i++){
+            assert(mix_l[i]==383*(int)i-3300 && wet[i]==18);
+            assert(mix_r[i]==(i==CTL-1?DJF_MAX:820-250*(int)i));
+        }
+        mix_r[CTL-1]=0;
+        assert(djf_settled(CTL));
+        assert(djf.ic[0] && djf.ic[2]);
+        for(unsigned i=0;i<CTL;i++)assert(!wet[i]);
+    }
+    for(unsigned i=0;i<CTL;i++){
+        mix_l[i]=i;mix_r[i]=3*i;
+        c1_mix.l[i]=-5;c1_mix.r[i]=11;
+        fx_sl[i]=12;fx_sr[i]=-23;fx_wet[i]=9;
+        send_c[i]=23;send_d[i]=-17;send_r[i]=19;
+        c1_mix.c[i]=14;c1_mix.d[i]=22;c1_mix.rv[i]=-3;
+    }
+    mc_return_mix(CTL);
+    for(int i=0;i<CTL;i++){
+        assert(wet[i]==9 && mix_l[i]==i+7 && mix_r[i]==3*i-12);
+        assert(fxq_c[i]==37 && fxq_d[i]==5 && fxq_r[i]==16);
+    }
+    puts("Settled filter, saturation fallback and stereo return sums PASS");
+}
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();fm6_init();
@@ -53,4 +90,5 @@ int main(void)
     ambr.solo=-1;
     for(unsigned k=0;k<4;k++)assert(amb_knob_card(&amb.layer[0],k)==H_bono_deck+k);
     puts("Stop, recall, empty kit PASS");
+    check_live_mix();
 }

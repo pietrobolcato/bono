@@ -3,6 +3,7 @@
 - On HOME, SELECT a layer for live knobs. Drums, bass, short replies, sustained parts and the printed break use their own banks. The fourth knob cues a single bar. HOME + EDIT shows the controls for the current part.
 - Turn held HOME + K2 for Density on a performance layer. Use EDIT → MODE for the underlying macros. Saved slots and Flow keep their format. Recall clears the live offsets.
 - Splice opens with four moving pieces of vinyl and a short cue. Animation off holds the final frame. Recovery skips the cue.
+- The mixer shares work from recorded breaks across both cores and reduces repeated calculations when the Master filter holds steady. The load guard can still shorten tails under heavy use.
 
 # Bono 0.3-opt
 

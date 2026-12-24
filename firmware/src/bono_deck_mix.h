@@ -18,7 +18,12 @@ static __attribute__((noinline)) void deck_lift(unsigned k,int32_t *b,int32_t *s
     for(unsigned j=0;j<=(side!=0);j++){
         int32_t *p=j?side:b;
         int32_t lo=deck.pole[k][j];
-        for(unsigned i=0;i<n;i++){
+        if(start==end){
+            for(unsigned i=0;i<n;i++){
+                lo+=(p[i]-lo)>>4;
+                p[i]-=(lo*end)>>8;
+            }
+        }else for(unsigned i=0;i<n;i++){
             lo+=(p[i]-lo)>>4;
             int w=start+(int)i*(end-start)/(int)CTL;
             p[i]-=(lo*w)>>8;
@@ -53,6 +58,12 @@ static __attribute__((noinline)) void deck_reply(unsigned n)
     unsigned count=dub?8:3;
     static const uint8_t weight[]={244,187,144,106,81,62,45,33};
     unsigned next=(deck.tap+1)*deck.interval;
+    /* Nothing to sum between taps. Preserve the final sample that
+     * releases the gesture, and the first half-rate sample of each tap. */
+    if(age+n<=next && (!deck.tap || (deck.tap<count && age+deck.interval-next>=deck.len*2))){
+        deck.echo+=n;
+        return;
+    }
     for(unsigned i=0;i<n;i++,age++){
         if(age>=next){deck.tap++;deck.tone=0;next+=deck.interval;}
         if(!deck.tap)continue;

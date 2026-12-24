@@ -395,6 +395,41 @@ static int32_t djf_v(void)
 #endif
     return perf_djf ? perf_djf : song.g[G_DJF];
 }
+#if AMBPLUS
+/* A settled DJ sweep has constant coefficients and no dry share.
+ * Run a full block without saturation branches, checking the bounds
+ * together. If any sample could have clipped, the original stereo
+ * ramp below replays the block from untouched inputs and state. */
+static __attribute__((noinline)) int djf_settled(uint32_t n)
+{
+    int32_t dst[2][CTL],ic[4];
+    const int32_t a1=djf.a[0],a2=djf.a[1],a3=djf.a[2],k=djf.k;
+    uint32_t range=0;
+    if(n>CTL)return 0;
+    for(unsigned ch=0;ch<2;ch++){
+        const int32_t *src=ch?mix_r:mix_l;
+        int32_t l1=djf.ic[2*ch],l2=djf.ic[2*ch+1];
+        for(unsigned i=0;i<n;i++){
+            int32_t x=src[i]+wet[i];
+            if((uint32_t)x+(DJF_MAX>>DJF_SL)>=2u*(DJF_MAX>>DJF_SL))return 0;
+            int32_t s=x*(1<<DJF_SL),v3=(uint32_t)s-l2;
+            int32_t v1=(int32_t)(((int64_t)a1*l1+(int64_t)a2*v3)>>28);
+            int32_t v2=(uint32_t)l2+(int32_t)(((int64_t)a2*l1+(int64_t)a3*v3)>>28);
+            l1=2u*v1-l1;l2=2u*v2-l2;
+            int32_t y=djf.mode>0?(unsigned)s-v2-(int32_t)(((int64_t)k*v1)>>12):v2;
+            range|=((uint32_t)l1+DJF_MAX)|((uint32_t)l2+DJF_MAX)|((uint32_t)y+DJF_MAX);
+            dst[ch][i]=y>>DJF_SL;
+        }
+        if(range>=2u*DJF_MAX)return 0;
+        ic[2*ch]=l1;ic[2*ch+1]=l2;
+    }
+    for(unsigned i=0;i<n;i++){
+        mix_l[i]=dst[0][i];mix_r[i]=dst[1][i];wet[i]=0;
+    }
+    for(unsigned i=0;i<4;i++)djf.ic[i]=ic[i];
+    return 1;
+}
+#endif
 static __attribute__((noinline)) void djf_block(uint32_t n)
 {
     int32_t v = djf_v(), dm = v < 0 ? -1 : v > 0 ? 1 : 0, w0, w1, dw, k, c[3], d[3];
@@ -412,6 +447,9 @@ static __attribute__((noinline)) void djf_block(uint32_t n)
     w0 = djf.w;
     if (dm == djf.mode) {                               /* its side: the filter in, the cutoff toward the knob's */
         int32_t e = djf_cut(v) - djf.cut;
+#if AMBPLUS
+        if(!e && w0==4096 && djf_settled(n))return;
+#endif
         djf.cut += e / 8 ? e / 8 : e;                   /* (an eighth a block: ~6 ms) */
         w1 = w0 + 4096 / DJF_XB > 4096 ? 4096 : w0 + 4096 / DJF_XB;
     } else {                                            /* the middle, or the other side: out first (then in, there) */
@@ -2661,15 +2699,29 @@ static __attribute__((noinline)) void fx_run0(uint32_t n) { fx_run_t(n); }
 #define fx_run0 fx_run
 #endif
 
-static __attribute__((noinline)) void mc_join(uint32_t n)   /* core 1's parts into the mix */
+/* The normal two-core path adds both cores and the previous wet
+ * return in one pass. The performance and slicer paths still need
+ * their dry channels and sends separately. */
+static __attribute__((noinline)) void mc_return_mix(uint32_t n)
 {
-    uint32_t i;
-    for (i = 0; i < n; i++) {
+    for(uint32_t i=0;i<n;i++){
+        wet[i]=fx_wet[i];
+        mix_l[i]+=c1_mix.l[i]+fx_sl[i];
+        mix_r[i]+=c1_mix.r[i]+fx_sr[i];
+        fxq_c[i]=send_c[i]+c1_mix.c[i];
+        fxq_d[i]=send_d[i]+c1_mix.d[i];
+        fxq_r[i]=send_r[i]+c1_mix.rv[i];
+    }
+}
+static __attribute__((noinline)) void mc_join(uint32_t n)
+{
+    for (uint32_t i = 0; i < n; i++) {
         mix_l[i] += c1_mix.l[i];
         mix_r[i] += c1_mix.r[i];
         send_c[i] += c1_mix.c[i];
         send_d[i] += c1_mix.d[i];
         send_r[i] += c1_mix.rv[i];
+
         sl_l[i] += c1_mix.sl[i];
         sl_r[i] += c1_mix.sr[i];
     }
@@ -2806,7 +2858,7 @@ static __attribute__((noinline)) void mix_silent(int32_t *out, uint32_t n, uint3
 static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (0.6.71: kept out of the ISR's
                                                                                * body, as before: target_budget.py) */
 {
-    uint32_t i, c1m = 0, c1j = 0, t0 = MC_TICKS(), t1;
+    uint32_t i, c1m = 0, c1j = 0, combine = 0, t0 = MC_TICKS(), t1;
     int perf;
     int32_t mg = fx_usb_fixed ? MASTER_FULL : (int32_t)song.master_q12;   /* (USB LEVEL FIXED: MASTER after) */
 #if AMBPLUS
@@ -2859,7 +2911,8 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
         prf_blk[PRF_WAIT] = MC_TICKS() - t0;             /* (core 0 idle: core 1 still at its parts or the buses) */
         if (!i) {
             if (c1m) {
-                mc_join(n);
+                combine=!perf && !slicer_on() && !fx_stems;
+                if(!combine)mc_join(n);
 #if AMBPLUS
                 amb_monitor_core1=1;
 #endif
@@ -2879,7 +2932,8 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
         pfx_end();                                      /* (DEC- / DEC+ back) */
     if (perf)
         perf_pre(mix_l, mix_r, sl_l, sl_r, send_d, send_r, n);   /* (THROW: the SLICER's bus too) */
-    for (i = 0; i < n; i++) {                           /* (0.6.75) the buses' return and sides (the block before's sends); */
+    if(combine)mc_return_mix(n);
+    else for (i = 0; i < n; i++) {                      /* (0.6.75) the buses' return and sides (the block before's sends); */
         wet[i] = fx_wet[i];                             /* this block's sends for the next */
         mix_l[i] += fx_sl[i];
         mix_r[i] += fx_sr[i];
