@@ -97,6 +97,8 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
         amb_layer_t *l=p->layer+2;
         amb_fill_patch(l,p->key,2,7,1);
         l->speed=0;l->base[P_TRANS]=0;
+        /* Short percussion leaves space for the rolling Acid line. */
+        p->layer[0].base[P_E3]=38;
         p->layer[0].level=106;p->layer[1].level=93;l->level=95;p->layer[3].level=88;
         l->macro[0]=70;l->macro[1]=82;l->macro[2]=77;l->macro[3]=54;
         l->base[P_DLY]=41;l->base[P_REV]=49;l->base[P_PAN]=-7;
