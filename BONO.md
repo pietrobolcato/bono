@@ -57,12 +57,27 @@ Repeat the link on the same layer to use the other slot. A chain with **1+2** me
 ## Make a piece
 
 1. Pick a layer with SELECT on HOME. Open EDIT to choose its role and sound. Press SEQ to open the layer pattern.
-2. In the pattern page, turn PRESETS to assign a part. Any layer can play any phrase. A useful first combination is Broken kit, Dub sub and Tine reply, with a fourth layer left for your own keys. Pick Conductor to use Bono’s global Rhythm, Phrase and Interplay controls.
+2. In the pattern page, turn PRESETS to assign a part. Any layer can borrow a scored phrase. Bass and Lead also offer Acid. A useful first combination is Broken kit, Dub sub and Tine reply, with a fourth layer left for your own keys. Pick Conductor to use Bono’s global Rhythm, Phrase and Interplay controls.
 3. For a written part, enter notes or drum hits in Manual. PRESETS one click left from Conductor selects My grid. The drum generator can add ghost hits to empty steps around your beat. Pitched parts can throw notes into echo. SEQ switches back to the editable grid. When using a factory phrase, REC captures its current bar on the 16-step grid for step entry.
 4. With a groove selected, the four knobs on SEQ control Groove, Section, Swing and Motion. Section offers Take, Body or Break. On My grid the second knob sets pitched-note speed. Drum grids use sixteenth-note steps. Swing can be added to the written timing.
 5. The six scored takes open at Motion 45. Each plays its written arrangement once. Glass Buoy and Sluice then choose eight-bar phrases. The other four use four-bar phrases. Zero Motion repeats the score. A different positive Motion setting starts varying from the first phrase. K4 on SEQ controls Motion for this part. HOME’s ALGORITHM knob travels across unlocked parts. Use the layer lock to keep one part steady. Use SAVE to store the combination in a user slot.
 
 Silt Return, Switchyard and Night Relay run for 24 bars before the first handoff. Slip Cut runs for 36. Its Cut break groove plays an original stereo Dust Steps recording in slices with short overlaps and pitch changes. Choose another kit and the same rhythm triggers that kit’s drum voices. The long factory event lists retain their substep timing and chord voicings. A captured manual bar has the resolution of the step editor and one written pitch per melodic step.
+
+## Play an Acid line
+
+Start Glass Buoy, select L2 on HOME and press **SEQ**. Turn **PRESETS** seven clicks right from Tide sub to **Acid**. From Conductor, turn two clicks left. Try this on a Lead with Acid Ribbon or a Bass with Acid Undertow. The other parts keep playing. On these two sounds the HOME knobs control Cutoff, Resonance, Env Mod and Decay. Hold HOME and turn K2 for saved layer density.
+
+| SEQ | What to try |
+|---|---|
+| K1 Phrase | Move from 2 to 3 for a different contour. The seven choices follow the song scale. |
+| K2 Density | Go from 8 to 13 hits. The new notes fill gaps between the old ones. |
+| K3 Accent | Raise 24% to 65% to make more attacks stand out. Look for orange marks. |
+| K4 Slide | Raise 0% to 76% to join nearby notes. A rest breaks a slide. |
+
+The graph previews your edits. **Next bar** means they land together on the downbeat. Returning all four knobs to their live settings cancels a pending change. **REC** copies the sounding bar to **My grid** and opens Manual. If the grid already contains notes, press REC again within four seconds to replace them. Leave the page to cancel. **SEQ** switches between Manual and the selected source without copying.
+
+For a fixed line leave Flow Auto off and Interplay Free. With Auto on, return HOME and let Flow vary the line under Groove or Both. Space thins it, Peak brings stronger accents and Return brings your phrase back. A layer lock holds the line in place. SAVE keeps your chosen phrase and settings. Use REC before saving to keep a particular Flow variation as written notes.
 
 ## Save and recognise a song
 

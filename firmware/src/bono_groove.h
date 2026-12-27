@@ -243,7 +243,7 @@ static void bono_reader_open(struct bono_bar_reader *r,unsigned k,unsigned sourc
 static int bono_can_fill(unsigned k,unsigned patch)
 {
     unsigned source=bono_source(k);
-    if(!patch || amb.layer[k].role!=4 || !source || source==BONO_GRID || (source-1)%4)return 0;
+    if(!patch || amb.layer[k].role!=4 || !source || source>=BONO_GRID || (source-1)%4)return 0;
     unsigned lane=source-1;
     int shift=bono_score_shift(0,amb_controls.groove_shift[k]);
     if(shift>=16){
@@ -475,6 +475,7 @@ static unsigned bono_drum_grid(unsigned k,unsigned step)
 static int bono_anchor_hit(unsigned k,unsigned source,unsigned step)
 {
     const amb_layer_t *l=&amb.layer[k];
+    if(source==BONO_ACID)return acid_rank(step)<acid_current(k).density;
     if(source && source!=BONO_GRID)return (bono_score_hits(k,source,step/16)>>(step&15))&1u;
     if(!l->generated || source==BONO_GRID){
         if(l->role==4)return bono_drum_grid(k,step)!=0;
@@ -575,7 +576,7 @@ static void bono_tick(unsigned frames)
         struct bono_cursor *c=&bono_cursor[k];
         if(ride[k].kind && (bono_time.boundary || ride[k].slot!=(straight>>12)))ride_clock(k,straight);
         unsigned source=bono_source(k);
-        if(source==BONO_GRID)source=0;
+        if(source>=BONO_GRID)source=0;
         unsigned style=source && bono_follows(k)?amb_layer_score(k)->policy.active[2]:0;
         unsigned delay=style==AMB_STAGGER?k*3u:0;
         unsigned bar=bono_time.bar;
@@ -721,7 +722,7 @@ static int bono_capture(unsigned k)
 {
     unsigned source=bono_source(k);
     if(!source)return 0;
-    if(source==BONO_GRID)return 1;
+    if(source>=BONO_GRID)return 1;
     struct bono_bar_reader r;bono_reader_open(&r,k,source,bono_time.bar);
     r.printed=0;unsigned bank;int i;
     amb_layer_t *l=&amb.layer[k];
@@ -774,7 +775,7 @@ static __attribute__((noinline)) void bono_begin_block(unsigned frames)
 static unsigned bono_grid_bits(unsigned k,unsigned drum_lane)
 {
     unsigned source=bono_source(k),bits=0;
-    if(!source || source==BONO_GRID)return 0;
+    if(!source || source>=BONO_GRID)return 0;
     unsigned reply=bono_reply_mask(k,source,bono_time.bar);
     if(reply && bono_reply_pitch(k,source,bono_time.bar,0))return reply;
     struct bono_bar_reader r;bono_reader_open(&r,k,source,bono_time.bar);

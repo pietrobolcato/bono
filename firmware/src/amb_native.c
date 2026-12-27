@@ -85,6 +85,7 @@ typedef struct {
     uint8_t groove[4], motion[4], section[4]; /* section also stores the groove Interplay switch */
     int8_t groove_shift[4]; /* The audible, non-destructive score offset. */
     uint8_t swap[4]; /* Per-layer kit fill and incoming bass calibration. */
+    uint16_t acid[4]; /* schema 16, see bono_acid.h */
 } amb_song_controls_t;
 static const amb_song_controls_t amb_factory_controls={
     .tag='T',.schema=1,.flags=1, /* Train Ride */
@@ -546,9 +547,11 @@ static void amb_apply_patch(unsigned k)
     ambr.dirty=1;
 }
 static void bono_new_sound(unsigned k);
+static void acid_role_change(unsigned k,unsigned role);
 static void amb_patch(unsigned k,unsigned role,unsigned patch)
 {
-    unsigned loading=ambr.loading;ambr.loading=1;bono_new_sound(k);amb_fresh_sound(k);memset(ambr.recent[k],0,16);ambr.recent_valid[k]=0;
+    unsigned loading=ambr.loading;ambr.loading=1;acid_role_change(k,role);
+    bono_new_sound(k);amb_fresh_sound(k);memset(ambr.recent[k],0,16);ambr.recent_valid[k]=0;
     amb_layer_t *layer=&amb.layer[k];
     int same_role=layer->role==role,mode=layer->mode,density=layer->density;
     int muted=layer->base[P_MUTE];
@@ -641,6 +644,13 @@ static volatile uint8_t recall_bars,recall_bar,recall_mask;
 #include "amb_first_ferry.h"
 enum {AMB_PIANO_PHRASING=0x71,AMB_BERLIN_PHRASING=0x72};
 #include "bono_factory.h"
+#include "bono_acid.h"
+static void acid_role_change(unsigned k,unsigned role)
+{
+    if(amb_controls.groove[k]==BONO_ACID && role!=3 && role!=7){
+        amb_controls.groove[k]=0;acid_clear(k);
+    }
+}
 #include "bono_travel.h"
 static volatile uint8_t amb_pending_ready;
 #include "bono_flow.h"
@@ -666,7 +676,7 @@ typedef struct {
     };
     amb_song_controls_t extended;
 } amb_song_record_t;
-_Static_assert(sizeof(amb_song_controls_t)==184 && sizeof(amb_take_song_t)==3648 &&
+_Static_assert(sizeof(amb_song_controls_t)==192 && sizeof(amb_take_song_t)==3648 &&
                sizeof(amb_song_record_t)<=ST_PAYLOAD_MAX,"preserve full-length takes and old wire offsets");
 static amb_song_record_t amb_pending_song __attribute__((section(".pool")));
 #define amb_pending amb_pending_song.piece
@@ -741,6 +751,7 @@ static void amb_install(const amb_piece_t *p)
     amb_reset_controls=*incoming;
     for(k=0;k<4;k++)if(!(arrived&(1u<<k))){memset(&melody_pass[k],0,sizeof melody_pass[k]);manual_run[k].left=0;}
     amb_controls=*incoming;
+    memset(acid_part,0,sizeof acid_part);acid_confirm=0;
     memset(&bono_mix,0,sizeof bono_mix);
     amb_notices.head=amb_notices.tail=amb_notices.showing=amb_notices.travel=0;
     if(arrived!=15)memset(amb_second,0,sizeof amb_second);
@@ -1169,7 +1180,7 @@ static __attribute__((noinline)) void amb_prepare(void)
         t->p[P_DLY]=(int16_t)amb_macro_span(clamp(l->base[P_DLY]+bono_offset[k][0]+bono_throw_send(k),0,104),space,104);
         t->p[P_CHOR]=(int16_t)clamp(l->base[P_CHOR]+motion/2,0,100);
         amb_engine_macros(l,t,tone,movement,warm,bloom,motion);
-        t->p[P_VOICE]=(l->generated && l->mode==3 && l->role!=4 && l->role!=5)?V_POLY:l->base[P_VOICE];
+        t->p[P_VOICE]=(l->generated && !acid_active(k) && l->mode==3 && l->role!=4 && l->role!=5)?V_POLY:l->base[P_VOICE];
         if(l->role==3 || l->role==7) t->p[P_GLIDE]=(int16_t)clamp(l->base[P_GLIDE]+bloom/2,0,127);
         /* At centre these additions are transparent. Increase body by driving
          * into a darker tone, and place distant layers deeper in both returns. */
@@ -1185,7 +1196,7 @@ static __attribute__((noinline)) void amb_prepare(void)
         t->p[P_CHOR]=clamp(t->p[P_CHOR]+ambr.master_offset[2]/512+space/4,0,127);
         if(l->role!=6)t->p[P_ATK]=clamp(l->base[P_ATK]+tone/(l->role==3 || l->role==4?6:3),0,127);
         if(l->role<3)t->p[P_DEC]=clamp(l->base[P_DEC]+bloom/2,0,127);
-        if(song.playing && l->generated) {
+        if(song.playing && l->generated && !acid_active(k)) {
             int off=(int)(amb_hash(amb.policy.seed+ambr.step/64+k*31)%17)-8;
             if(amb_walk_value(0))ambr.evolve_smooth[k]+=(off*65536-ambr.evolve_smooth[k])/(stagger?512:2048);
             off=ambr.evolve_smooth[k]/65536;
@@ -1270,6 +1281,7 @@ static void amb_set_generated(unsigned k,unsigned on)
     manual_run[k].left=0;
     memset(&melody_pass[k],0,sizeof melody_pass[k]);
     ambr.bank=0;
+    acid_clear(k);
     amb.layer[k].generated=(uint8_t)!!on;memset(bono_offset[k],0,3);
     ambr.grid_cue[k]=(amb_grid_cue_t){0};ambr.recording=0;ambr.loading=0;
     amb_say(on?"AUTO RESUMED / MANUAL NOTES KEPT":"MANUAL PATTERN");
@@ -1504,10 +1516,11 @@ static void amb_melody_advance(unsigned k)
 }
 #include "bono_break.h"
 #include "bono_groove.h"
+#include "bono_acid_play.h"
 static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
 {
     unsigned groove=bono_source(k);
-    if(groove && groove!=BONO_GRID)return;
+    if(groove && groove<BONO_GRID)return;
     const amb_piece_t *score=amb_layer_score(k);
     amb_layer_t *l=&amb.layer[k];unsigned i,tick=step%16,bar=step/16,gate=FS/2,n;uint8_t notes[2];
     unsigned speed=amb_routed(k,ROUTE_SPEED,l->speed,0,3);
@@ -1521,6 +1534,7 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
         if(!l->generated && (l->role==5 || amb_mono_role(l)))amb_release(k);
         return;
     }
+    if(groove==BONO_ACID){acid_play(k,step);return;}
     int shift=amb_controls.groove_shift[k];
     if(shift && l->generated && !groove){
         unsigned part=bono_part(k),pulse=bono_grid_slot(shift,part,42,step);
@@ -1705,6 +1719,7 @@ static void amb_copy_layer_controls(unsigned k,const amb_song_controls_t *c)
     amb_controls.melody[k]=c->melody[k];
     memset(&melody_pass[k],0,sizeof melody_pass[k]);
     amb_controls.swap[k]=c->swap[k];
+    amb_controls.acid[k]=c->acid[k];acid_clear(k);
     amb_controls.groove_shift[k]=c->groove_shift[k];
     amb_controls.groove[k]=c->groove[k];amb_controls.motion[k]=c->motion[k];amb_controls.section[k]=c->section[k];
     amb_controls.trem[k]=c->trem[k];amb_controls.second[k]=c->second[k];
@@ -1821,6 +1836,7 @@ static void amb_step(void)
 {
     amb_participation_t part[4]; uint8_t mask; unsigned k,bar=ambr.step/16;
     if(ambr.step%16==0) {
+        for(k=0;k<4;k++)if(acid_active(k))acid_boundary(k);
         amb_octave_boundary();
         if(amb_pending_ready)amb_recall_downbeat();
         else if(ambr.chord_q!=255) { amb.chord=ambr.chord_q;ambr.chord_q=255;amb_revoice(); }
@@ -1878,7 +1894,10 @@ static __attribute__((noinline)) void amb_clock(uint32_t n)
     }
     for(k=0;k<4;k++)garden_advance(k,n);
     if(!song.playing) {
-        if(ambr.last_play)bono_reset();
+        if(ambr.last_play){
+            for(k=0;k<4;k++)if(acid_active(k))acid_boundary(k);
+            bono_reset();
+        }
         if(!amb_pending_ready && travel.ready && (ambr.last_play || bono_mix.retry))bono_mix_boundary(1);
         if(recall_bar){amb_install(&amb_pending);amb_pending_ready=0;}
         amb_commit_generate();
@@ -2250,7 +2269,7 @@ static int amb_loadable(const amb_piece_t *p,int n)
 }
 /* Song controls are append-only. A record may use the earliest revision
  * which can represent its settings. Missing controls start at zero. */
-static const uint8_t amb_trailer_bytes[]={20,24,32,56,64,80,84,88,92,96,148,164,176,180,sizeof(amb_song_controls_t)};
+static const uint8_t amb_trailer_bytes[]={20,24,32,56,64,80,84,88,92,96,148,164,176,180,184,sizeof(amb_song_controls_t)};
 static unsigned amb_trailer_index(unsigned used)
 {
     unsigned index=0;
@@ -2282,8 +2301,13 @@ static int amb_read_slot(unsigned slot)
             const amb_arp_t *a=&c->arp[k];
             if(c->swap[k]&~(BONO_KIT_FILL|BONO_SUB_TRIM))return -1;
             if(c->groove_shift[k]<-2)return -1;
-            if(c->groove[k]>=NELEM(bono_patterns) || c->motion[k]>100 || (c->section[k]&~BONO_FOLLOW)>2)return -1;
-            if(c->groove[k]>=BONO_WIRE_GRID)
+            if(c->groove[k]>=NELEM(bono_patterns) || c->motion[k]>100 || (c->section[k]&3)>2)return -1;
+            acid_line_t p=acid_read(c,k);
+            if((c->schema<16 && c->section[k]>7) || p.accent>100 || p.slide>100 ||
+               (!p.phrase && ((c->section[k]>>3) || c->acid[k])))return -1;
+            if(c->groove[k]==BONO_ACID){
+                if(!p.phrase || !amb_mono_role(amb_pending.layer+k))return -1;
+            }else if(c->groove[k]>=BONO_WIRE_GRID)
                 c->groove[k]=c->groove[k]==BONO_WIRE_GRID?BONO_GRID:c->groove[k]-1;
             if(a->source>2 || a->order>=ARP_ORDERS || a->spread>2 || a->layer_time>1 || a->gate>10)return -1;
             for(unsigned i=0;i<sizeof a->latched;i++)if(a->latched[i]>127)return -1;
@@ -2381,6 +2405,9 @@ static void amb_save(void)
     unsigned used=sizeof *saved_controls;
     const uint8_t *wire=(const uint8_t*)saved_controls;
     while(used>amb_trailer_bytes[0] && !wire[used-1])used--;
+    /* Zero Accent and Slide at low density may leave all eight appended
+     * bytes clear. The section bits still require the new schema. */
+    for(unsigned k=0;k<4;k++)if(saved_controls->section[k]>7)used=sizeof *saved_controls;
     unsigned index=amb_trailer_index(used);
     saved_controls->schema=(uint8_t)(index+1);
     amb_save_bytes-=sizeof *saved_controls-amb_trailer_bytes[index];
@@ -2683,6 +2710,12 @@ static int amb_home_echo(void)
 {
     return !ambr.help && ((fm1_in.buttons>>panel.btn[B_HOME])&1u);
 }
+/* Acid patches keep the four filter controls together. Density moves
+ * to held HOME, just as it does for the live performance controls. */
+static int amb_home_density(unsigned k,int held)
+{
+    return held?(ride_kind(k) || amb_acid(&amb.layer[k])):!amb_acid(&amb.layer[k]);
+}
 /* Held HOME edits the same saved values as the detailed pages. A zero
  * delta reads the display without claiming a gesture or an LFO target. */
 static int amb_home_low_eq(const amb_layer_t *l)
@@ -2824,7 +2857,18 @@ static void bono_pick_source(unsigned k,int delta)
     unsigned on=ambr.loading;ambr.loading=1;
     flow_edit(k);
     memset(ride+k,0,sizeof *ride);
-    amb_controls.groove[k]=amb_wrap((int)amb_controls.groove[k]+delta,NELEM(bono_patterns));
+    /* Acid has its own appended ID. Keep My grid one click left of
+     * Conductor on every role, including Bass and Lead. */
+    int pitched=amb_mono_role(&amb.layer[k]);
+    unsigned g=amb_controls.groove[k];
+    if(pitched && g>=BONO_GRID)g=BONO_GRID+BONO_ACID-g;
+    g=amb_wrap((int)g+delta,NELEM(bono_patterns)-!pitched);
+    if(pitched && g>=BONO_GRID)g=BONO_GRID+BONO_ACID-g;
+    if(g==BONO_ACID || amb_controls.groove[k]==BONO_ACID){
+        acid_clear(k);ambr.last_edit_route[k]=0;
+    }
+    if(g==BONO_ACID && !acid_read(&amb_controls,k).phrase)acid_store(&amb_controls,k,acid_open);
+    amb_controls.groove[k]=g;
     memset(bono_offset[k],0,3);
     if(amb_controls.groove[k]){
         amb_set_generated(k,1);
@@ -2867,14 +2911,14 @@ static void amb_knob(unsigned knob,int delta)
             if(p){ride_turn(k,p,knob,delta);return;}
         }
         if(!ambr.view && knob==1){
-            if(!ambr.target || !amb_home_echo() || ride_kind(ambr.target-1)){
+            if(!ambr.target || amb_home_density(ambr.target-1,amb_home_echo())){
                 if(amb_home_echo())ambr.home_used=1;
                 uint8_t *thin=amb_home_thinning();
                 *thin=(uint8_t)clamp(*thin-delta*2,0,100);
                 if(ambr.target)ambr.last_edit_route[ambr.target-1]=ROUTE_HOME_DENSITY+1;
                 ambr.dirty=1;return;
             }
-            ambr.home_used=1;
+            if(amb_home_echo())ambr.home_used=1;
         }
         if(ambr.view==0){
             unsigned layer=ambr.target-1;
@@ -2939,13 +2983,16 @@ static void amb_knob(unsigned knob,int delta)
             }
             else *amb_dest_ptr(l)=amb_route_turn(l,delta);
         } else if(ambr.page==4) {
+            if(acid_active(ambr.edit_layer)){
+                acid_turn(ambr.edit_layer,knob,delta);flow_edit(ambr.edit_layer);return;
+            }
             if(bono_source(ambr.edit_layer)){
                 unsigned k=ambr.edit_layer;
                 amb_remember_edit(knob==1 && bono_source(k)==BONO_GRID && l->role!=4?ROUTE_SPEED:ROUTE_COUNT);
                 if(!knob)bono_pick_source(k,delta);
                 else if(knob==1){
                     if(amb_controls.groove[k]==BONO_GRID)l->speed=clamp((int)l->speed+delta,0,3);
-                    else amb_controls.section[k]=(amb_controls.section[k]&BONO_FOLLOW)|amb_wrap((int)bono_section(k)+delta,3);
+                    else amb_controls.section[k]=(amb_controls.section[k]&~3u)|amb_wrap((int)bono_section(k)+delta,3);
                 }else if(knob==2)l->swing=clamp((int)l->swing+delta*2,0,100);
                 else amb_controls.motion[k]=clamp((int)amb_controls.motion[k]+delta*5,0,100);
                 ambr.dirty=1;return;
@@ -3156,6 +3203,7 @@ static void amb_rec(void)
     if(ambr.view==3) {amb_save();return;}
     if(ambr.view==1 && ambr.page==4) {
         amb_layer_t *l=&amb.layer[ambr.edit_layer];
+        if(acid_active(ambr.edit_layer)){acid_capture(ambr.edit_layer);return;}
         if(!ambr.recording && l->generated && (l->role!=4 || bono_source(ambr.edit_layer))){
             ambr.loading=1;amb_capture_generated(ambr.edit_layer);
             if(amb_arp_active(l)){
@@ -3410,6 +3458,7 @@ static void amb_input(void)
             ambr.home_used=1;amb_monitor_requested^=1;
             amb_say(amb_monitor_requested?"ALL FX BYPASSED":"EFFECTS ON");
         }else if(home && b==B_LFO && (ambr.view==1 || (ambr.view==0 && ambr.target))){
+            if(ambr.view==1 && ambr.page==4 && acid_active(ambr.edit_layer))ambr.last_edit_route[ambr.edit_layer]=0;
             if(ambr.view==0){ambr.edit_layer=ambr.target-1;ambr.view=1;}
             unsigned saved=ambr.last_edit_route[ambr.edit_layer];
             amb_layer_t *l=&amb.layer[ambr.edit_layer];
@@ -3556,6 +3605,7 @@ static void amb_input(void)
         ambr.proposal=255;ambr.recording=0;ambr.view=0;ambr.dirty=1;
     }
     for(k=0;k<4;k++)if(deltas[k])amb_knob(k,deltas[k]);
+    if(ambr.view!=1 || ambr.page!=4 || ambr.edit_layer+1!=acid_confirm || ambr.help)acid_confirm=0;
     amb_arp_keyboard(notes);
     kb_mask=0;perf_mask=0;perf_solo=0;
     if(ambr.view==0 && ambr.piece_preview==255 && ambr.proposal==255){
@@ -3626,7 +3676,7 @@ static void amb_leds(void)
         if(action) led_put(lit,panel.btn[b],1);
     }
     if(!ambr.help && ambr.recording) led_put(lit,panel.btn[B_REC],1);
-    else if(!ambr.help && amb_rec_action() && (ambr.local_preset || amb_pending_ready || ambr.proposal!=255 || ambr.chord_q!=255 || ambr.piece_preview!=255 || ambr.overwrite || ambr.reset_pending)) {led_clear(lit,panel.btn[B_REC]);led_put(breath,panel.btn[B_REC],1);}
+    else if(!ambr.help && amb_rec_action() && (ambr.local_preset || amb_pending_ready || ambr.proposal!=255 || ambr.chord_q!=255 || ambr.piece_preview!=255 || ambr.overwrite || ambr.reset_pending || acid_overwrite(ambr.edit_layer))) {led_clear(lit,panel.btn[B_REC]);led_put(breath,panel.btn[B_REC],1);}
     for(k=0;k<27;k++) {
         if(ambr.help)break;
         unsigned pc=(53+k+12-amb.key)%12;
@@ -3751,7 +3801,7 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
                 return 0;
             }
         }
-        if(ambr.view==0 && knob==1 && (!ambr.target || !amb_home_echo() || ride_kind(ambr.target-1))){
+        if(ambr.view==0 && knob==1 && (!ambr.target || amb_home_density(ambr.target-1,amb_home_echo()))){
             str_cpy(label,"DENSITY",16);
             amb_home_meter=100-*amb_home_thinning();
             fmt_int(value,amb_home_meter);
@@ -3798,6 +3848,14 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
             else {str_cpy(label,knob==2?"DEPTH":"DEST",16);if(knob==2){v=second?amb_edit_second()->depth:l->lfo_depth;if(!v){str_cpy(value,"Off",24);return 0;}}else {str_cpy(value,dest?dest:"INACTIVE",24);return 0;}}
         }
         else if(ambr.page==4) {
+            if(acid_active(ambr.edit_layer)){
+                static const char *const labels[]={"PHRASE","DENSITY","ACCENT","SLIDE"};
+                acid_line_t p=acid_shown(ambr.edit_layer);
+                str_cpy(label,labels[knob],16);
+                fmt_int(value,knob==0?p.phrase:knob==1?p.density:knob==2?p.accent:p.slide);
+                if(knob>1)str_cpy(value+str_len(value),"%",2);
+                return 0;
+            }
             if(bono_source(ambr.edit_layer)){
                 static const char *const labels[]={"GROOVE","SECTION","SWING","MOTION"};
                 static const char *const sections[]={"Take","Body","Break"};
@@ -4019,6 +4077,7 @@ static const char *const amb_layer_fx_names[]={"DRIVE","CHORUS / PAN","DELAY SEN
 static const char *const amb_master_fx_names[]={"REVERB","DELAY / TAPE","MOTION","WARMTH","LIMITER"};
 static const char *amb_edit_title(const amb_layer_t *l)
 {
+    if(ambr.page==4 && acid_active(ambr.edit_layer))return "ACID";
     if(ambr.page==4 && amb_arp_active(l))return ambr.bank?"ARP SETTINGS":"ARPEGGIATOR";
     if(amb_melody_editor())return "Evolve melody";
     return ambr.page==1 && ambr.bank?(l->role==6?(ambr.bank==1?"Sound / Playback":"Sound / Character"):ambr.detail==2?"Sound / Play":ambr.detail==1?"Sound / Filter":"Sound / Engine"):ambr.page==2 && l->role==4?"HIT SHAPE":ambr.page==3?(amb_second_editor()?(ambr.bank?"LFO 2 / Rate":"LFO 2"):(ambr.bank?"LFO 1 / Rate":"LFO 1")):AMB_EDIT[ambr.page];
@@ -4065,7 +4124,8 @@ static unsigned amb_screen_card(const amb_layer_t *l)
         return H_sound+(ambr.bank?1+ambr.detail+(ambr.detail==2 && l->role==4):0);
     case 2:return H_env+(l->role==4?1:l->role==6 && l->base[P_E1]==3?2:0);
     case 3:return H_lfo+!!ambr.bank;
-    case 4:if(bono_source(ambr.edit_layer))return H_bono_groove;
+    case 4:if(acid_active(ambr.edit_layer))return H_acid_line;
+        if(bono_source(ambr.edit_layer))return H_bono_groove;
         if(amb_arp_active(l))return ambr.bank?H_arp_settings:H_arpeggiator;
         if(amb_melody_editor())return amb_controls.manual_arp[ambr.edit_layer].enabled?H_manual_arp:H_evolve_melody;return H_pattern+(l->generated?(l->role==4?1:l->role==5?2:0):3+(l->role==4));
     case 5:return ambr.fx==7?H_tremolo:H_fx+ambr.fx%7;
@@ -4083,6 +4143,7 @@ static void amb_display(int top,int height)
     cv_rect(8,top,3,height,amb_primary_accent());
 }
 
+#include "bono_acid_view.h"
 /* All time and response plots share the same 200-pixel plotting area. */
 static void amb_scope(int reference_y)
 {
@@ -4709,6 +4770,8 @@ static void amb_draw(void)
             amb_draw_arp(ambr.edit_layer);
         } else if(amb_melody_editor()){
             amb_draw_melody(ambr.edit_layer);
+        } else if(ambr.view==1 && ambr.page==4 && acid_active(ambr.edit_layer)) {
+            acid_draw(ambr.edit_layer);
         } else if(ambr.view==1 && ambr.page==4) {
             amb_display(49,75);
             unsigned source=bono_source(ambr.edit_layer);

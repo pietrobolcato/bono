@@ -18,13 +18,13 @@ static const char *const bono_patterns[]={
     "Half-time kit","Half-time sub","Tine reply","Slow pad",
     "Cut break","Cut sub","Cut stabs","Cut bed",
     "Tide kit","Tide sub","Clay FM","Tide pad",
-    "Hush kit","Twin sub","Dub gate","Tape air","My grid"
+    "Hush kit","Twin sub","Dub gate","Tape air","My grid","Acid"
 };
-enum { BONO_GRID=NELEM(bono_patterns)-1, BONO_WIRE_GRID=17 };
+enum { BONO_GRID=25, BONO_ACID, BONO_WIRE_GRID=17 };
 /* Keep My grid last in the picker but retain its 0.1 slot ID and route seed. */
 static unsigned bono_wire_source(unsigned g)
 {
-    return g==BONO_GRID?BONO_WIRE_GRID:g+(g>=BONO_WIRE_GRID);
+    return g==BONO_ACID?g:g==BONO_GRID?BONO_WIRE_GRID:g+(g>=BONO_WIRE_GRID);
 }
 static unsigned bono_take_bank(unsigned scene)
 {

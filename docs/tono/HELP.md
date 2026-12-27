@@ -55,7 +55,9 @@ On HOME, browse to Glass Buoy or Sluice with PRESETS. Press REC and then PLAY. B
 
 Select a layer on HOME, open SEQ and turn PRESETS to borrow a part. Glass Buoy offers Tide kit, Tide sub, Clay FM and Tide pad. Sluice offers Hush kit, Twin sub, Dub gate and Tape air. K2 chooses the whole Take, Body (bars 33–36) or Break (bars 53–56). K4 changes Motion. REC in SEQ copies one bar to the grid for editing, with one written pitch per melodic step. HOME + EDIT opens the guide.
 
-HOME PRESETS previews a song. REC recalls it. In a layer’s SEQ page PRESETS chooses an independent phrase, Conductor or My grid. The four groove knobs set source, section, swing and motion. REC captures a scored bar. HOME ALGORITHM adjusts unlocked grooves. Open GLO → Generate. Conductor counts layers using the global generator. Follow counts grooves using Interplay. Press EDIT and turn the corresponding layer knob right for Follow or left for Free. Factory grooves start Free. Manual parts retain their timing. The song stores each switch. [Play and save your own piece](../../BONO.md).
+HOME PRESETS previews a song. REC recalls it. In a layer’s SEQ page PRESETS chooses an independent phrase, Conductor, My grid or Acid on Bass and Lead. The four groove knobs set source, section, swing and motion. REC captures a scored bar. HOME ALGORITHM adjusts unlocked grooves. Open GLO → Generate. Conductor counts layers using the global generator. Follow counts grooves using Interplay. Press EDIT and turn the corresponding layer knob right for Follow or left for Free. Factory grooves start Free. Manual parts retain their timing. The song stores each switch. [Play and save your own piece](../../BONO.md).
+
+**SEQ → Acid** is two PRESETS clicks left of Conductor on Bass and Lead. K1 picks a scale phrase (1–7), K2 sets the number of hits (1–16), K3 adds accents and K4 joins notes with slides (0–100%). Edits land on the next bar while playing. REC copies the live line to My grid and enters Manual. For a written grid, confirm with REC again within four seconds or leave the page to cancel. In Flow, Auto with Groove or Both can vary an unlocked line after you leave the editor. Return restores the chosen phrase. On Acid Ribbon and Acid Undertow, HOME K2 adjusts resonance. Hold HOME and turn K2 for saved layer density.
 
 Hold **HOME** and press **EDIT** from the screen you want to learn. Turn **SELECT** to move through its guide. Press **HOME** to close Help and return to the same screen. The guide uses the same button and knob caps as the footer.
 
@@ -74,6 +76,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | EDIT / Envelope | Attack, decay, sustain and release, with separate explanations for drum hits and sample one-shots |
 | EDIT / LFO | One cycle, its phase marker, estimated target limits, live value, speed, depth and destination |
 | EDIT / LFO Rate | Fixed or random timing, rate limits and beat-synced durations |
+| EDIT / Acid | Pitch, rests, accents, slides, next-bar edits and REC capture |
 | EDIT / Pattern / Arp | Play the current song chord or use Held or Latch. The pitch display follows the source. Choose note order and octave range on the main page. Press ARP for source, timing, gate and order. Up/Dn and Dn/Up turn around without repeating the ends. Random chooses a chord tone at each onset |
 | EDIT / Pattern | Automatic generation and manual steps, with pitched, drum, texture and mono editing behavior |
 | EDIT / FX | Drive, chorus and pan, delay send, reverb send, spatial controls, granular processing and layer filter |

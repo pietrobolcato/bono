@@ -10,7 +10,7 @@ static unsigned amb_knob_route(unsigned k,unsigned n)
         if(!ambr.view){
             int live=ride_kind(k);
             if(live && !amb_home_echo())return ROUTE_COUNT;
-            if(n==1 && (live || !amb_home_echo()))return ROUTE_HOME_DENSITY;
+            if(n==1 && amb_home_density(k,amb_home_echo()))return ROUTE_HOME_DENSITY;
         }
         return amb_home_glide(l,n)?amb_param_route(P_GLIDE):ROUTE_MACRO+n;
     }

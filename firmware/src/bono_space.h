@@ -11,7 +11,7 @@ static unsigned space_eligible(void)
 {
     unsigned mask=flow_protected();
     for(unsigned k=0;k<4;k++)
-        if(!bono_source(k) || bono_source(k)==BONO_GRID || bono_section(k) ||
+        if(!bono_source(k) || bono_source(k)>=BONO_GRID || bono_section(k) ||
            ambr.handoff[k] || bono_follows(k))mask|=1u<<k;
     return 15u&~mask;
 }

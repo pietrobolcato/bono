@@ -443,7 +443,7 @@ static int bono_role_free(unsigned k)
 {
     const amb_layer_t *l=&amb.layer[k];
     return l->generated && l->mode!=AMB_ARP && l->mode!=AMB_CHANT &&
-           amb_controls.groove[k]!=BONO_GRID && l->role!=3 && l->role!=4 &&
+           amb_controls.groove[k]<BONO_GRID && l->role!=3 && l->role!=4 &&
            l->role!=6 && !amb_acid(l) && bono_part(k)>=2;
 }
 

@@ -61,6 +61,7 @@ static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
 {
     if(ambr.view==3)return H_slot_label+knob;
     if(bono_layers_page())return H_bono_layers+1;
+    if(ambr.view==1 && ambr.page==4 && acid_active(ambr.edit_layer))return H_acid_line+1+knob;
     if(ambr.view==1 && ambr.page==4 && bono_source(ambr.edit_layer))return H_bono_groove+1+knob;
     static const uint16_t manual[]={H_select_an_edit_slot,H_layer_step_interval,H_pitch_of_this_slot,H_strength_of_this_slot};
     static const uint16_t manual_drum[]={H_select_an_edit_slot,H_choose_a_drum_voice,H_enable_this_slot,H_delay_offbeat_hits};
@@ -71,7 +72,7 @@ static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
             if(!ambr.target)return H_bono_deck+knob;
             unsigned p=ride_kind(ambr.target-1);
             if(p)return H_bono_ride+(p-1)*4+knob;
-            if(knob==1 && !amb_home_echo())return H_fewer_notes_home_macro;
+            if(knob==1 && amb_home_density(ambr.target-1,amb_home_echo()))return H_fewer_notes_home_macro;
             l=&amb.layer[ambr.target-1];
             if(amb_home_glide(l,knob))return H_time_to_slide_to_a_note;
         }

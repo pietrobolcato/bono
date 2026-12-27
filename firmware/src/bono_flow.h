@@ -162,7 +162,7 @@ static unsigned flow_protected(void)
     unsigned mask=amb_travel_guard()|ensemble_stop_mask;
     for(unsigned k=0;k<4;k++){
         const amb_layer_t *l=amb.layer+k;
-        if(l->base[P_MUTE] || !l->level || !l->generated || l->role==6 ||
+        if(l->base[P_MUTE] || !l->level || !l->generated || l->role==6 || acid_active(k) ||
            l->mode==AMB_ARP || l->mode==AMB_CHANT || flow.cool[k] ||
            (amb_controls.groove[k] && !amb_controls.motion[k]) ||
            ((amb_controls.walk[5]&4) && amb_controls.groove[k]==BONO_GRID))mask|=1u<<k;
@@ -224,6 +224,27 @@ static void flow_orchestrate(const flow_point_t *p,unsigned scope)
         break;
     }
 }
+/* Acid follows the chapter without replacing its source or taking part
+ * in sound lotteries. Return plays the player's own phrase again. */
+static void acid_chapter(unsigned k,const flow_point_t *p,unsigned depth)
+{
+    acid_line_t base=acid_read(&amb_controls,k),line=base;
+    if(p->phase==FLOW_SPACE){
+        line.density=(base.density+1)/2;
+        line.accent=base.accent/2;line.slide=base.slide/2;
+    }else if(p->phase!=FLOW_RETURN && p->phase!=FLOW_LAND){
+        unsigned lead=amb.layer[k].role==7,seed=lead?p->hook:p->sub;
+        if(depth>1 && (lead || p->phase==FLOW_PEAK))
+            line.phrase=1+(base.phrase+seed%6)%7;
+        if(p->phase==FLOW_PEAK){
+            line.density=clamp(base.density+depth+1,1,16);
+            line.slide=clamp(base.slide+depth*15,0,100);
+        }
+        if(p->phase==FLOW_RISE || p->phase==FLOW_PEAK)
+            line.accent=clamp(base.accent+depth*12,0,100);
+    }
+    acid_part[k].live=line;
+}
 static void flow_apply(int stopped)
 {
     if(!flow.stage)return;
@@ -245,6 +266,13 @@ static void flow_apply(int stopped)
         }
     }
     for(unsigned k=0;k<4;k++){
+        if(acid_active(k)){
+            if(stage==1 && depth && scope!=BONO_SOUNDS && amb_walk_value(0) &&
+               !acid_part[k].next.phrase && !flow.cool[k] &&
+               !((amb_travel_guard()|ensemble_stop_mask)&(1u<<k)))
+                acid_chapter(k,p,depth);
+            continue;
+        }
         if(flow.blocked&(1u<<k))continue;
         unsigned g=amb_controls.groove[k],part=bono_part(k);
         if(g && depth>=2 && scope!=BONO_SOUNDS && !(amb_controls.section[k]&3)){

@@ -71,7 +71,7 @@ Preview a new role before replacing this layer's instrument and automatic patter
 Auto suggests a sound from the travel palette. On a sliced break, turn SELECT right for a kit fill every fourth bar, left to replace the break. REC applies the choice. HOME cancels.
 [acid]
 Open the resonant low-pass filter.
-Emphasize the tone around the cutoff.
+Raise resonance near the cutoff. On HOME hold HOME and turn K2 for layer density.
 Let the note envelope sweep the filter.
 Set how long the filter sweep rings.
 [grain]
@@ -598,8 +598,14 @@ Phrase uses your pitches and rhythm. Chord starts each written note and adds rep
 Choose Phrase or Chord. Rests and velocities follow your steps. Off plays the written melody.
 [manual_hits]
 Choose two to four notes inside each written step, including the original attack.
+[acid_line]
+Bars show pitch. Orange accents, lines slide. Edits wait for the next bar. REC copies the live bar. Confirm to replace a grid.
+Phrase 1 to 7 changes pitches in your scale. Flow can vary this line and bring it back. Keep Auto off for a fixed loop.
+One to sixteen hits. Adding a hit keeps the others in place. Follow can leave extra gaps around the other layers.
+Raise Accent for more strong attacks. At 100% every note is accented. Return to HOME to shape the sound.
+Raise Slide to join more neighbours. A rest always breaks the slide. Try Acid Ribbon or Acid Undertow.
 [bono_groove]
-PRESETS picks a groove. REC copies this bar to the grid. SEQ switches between your grid and Auto.
+PRESETS picks a groove. On Bass or Lead try Acid. REC copies a bar. SEQ swaps your grid and Auto.
 Groove picks any part independently of its sound or layer. Pick My grid to evolve notes or hits you wrote. Conductor uses the Rhythm, Phrase and Interplay settings.
 Section picks the whole Take, a four-bar Body or a Break. My grid uses Speed for pitched notes.
 Swing delays the middle of each pair of steps. At zero the written timing plays as recorded.

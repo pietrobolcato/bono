@@ -78,7 +78,10 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         case 3:control=B_EDIT;verb=ambr.bank?"Exit rate":"Rate";lit=!!ambr.bank;
             if(!ambr.bank){secondary=NC_SELECT;action="Group";}break;
         case 4:
-            if(amb_arp_active(l)){
+            if(acid_active(ambr.edit_layer)){
+                control=NC_PRESETS;verb="Source";secondary=B_REC;
+                action=acid_overwrite(ambr.edit_layer)?"Confirm":"Capture";
+            }else if(amb_arp_active(l)){
                 control=B_ARP;verb=ambr.bank?"Back":"Settings";secondary=B_SEQ;action="Manual";
             }else if(amb_melody_editor()){
                 control=B_EDIT;verb="Back";
@@ -177,7 +180,7 @@ static void amb_help_actions(int lower)
             for(unsigned k=0;k<4;k++){
                 char cap[]="1";cap[0]+=(char)k;
                 const char *name;
-                if(k==1)name=ambr.target && !ride_kind(ambr.target-1)?(amb_acid(l)?acid_macro[1]:AMB_MACRO[l->role][1]):"DENSITY";
+                if(k==1)name=ambr.target && !amb_home_density(ambr.target-1,1)?AMB_MACRO[l->role][1]:"DENSITY";
                 else amb_home_alt(k,0,&name,0);
                 amb_help_shortcut(58+18*k,cap,name,1,1);
             }
@@ -200,6 +203,9 @@ static void amb_help_actions(int lower)
         if(lower){
             amb_help_shortcut(5,"SELECT","Change edited layer",1,1);
             amb_help_shortcut(23,"OCT-","Mute edited layer",1,0);
+        }else if(ambr.page==4 && acid_active(ambr.edit_layer)){
+            amb_help_shortcut(111,"PRESETS","Change source",0,1);
+            amb_help_shortcut(130,"REC","Capture to My grid",0,0);
         }else{
             amb_help_shortcut(111,"LFO","Link to next LFO",1,0);
             if(!ambr.page)amb_help_shortcut(130,"SAVE","Restore this layer",1,0);

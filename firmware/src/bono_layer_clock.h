@@ -23,7 +23,7 @@ static __attribute__((noinline)) void ride_clock(unsigned k,unsigned phase)
         r->heard=r->pitch=r->hits=r->extras=0;
         if((p==R_KIT || p==R_REPLY || p==R_SUB) && !fixed &&
            (r->shot || (p==R_KIT && r->v[0]>0))){
-            if(g && g!=BONO_GRID)r->hits=bono_score_hits(k,g,bono_time.bar);
+            if(g && g<BONO_GRID)r->hits=bono_score_hits(k,g,bono_time.bar);
             else for(unsigned j=0;j<16;j++)
                 if(bono_anchor_hit(k,g,bono_time.bar*16+j))r->hits|=1u<<j;
             if(p==R_KIT && r->v[0]>0){
@@ -40,7 +40,7 @@ static __attribute__((noinline)) void ride_clock(unsigned k,unsigned phase)
     if(fixed || !r->heard || (p!=R_KIT && p!=R_REPLY) ||
        (!r->shot && !r->extras) || !ride_allowed(k,bono_time.bar*16+slot))return;
     if(p==R_KIT){
-        if(deck.fill || (bono_cursor[k].score.printed && g && g!=BONO_GRID &&
+        if(deck.fill || (bono_cursor[k].score.printed && g && g<BONO_GRID &&
             bono_lanes[(g-1)/4*4].sliced))return;
         if(r->shot && slot>=12){
             if(r->shot>0 && (slot==12 || slot==15) && !(r->hits&(1u<<slot)))
