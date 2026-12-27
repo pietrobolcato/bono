@@ -31,7 +31,7 @@ static void port_cut(port_site_t site)
     port_run.site=site;port_run.cam=site.cam;port_run.bar=0;
 }
 /* Follow the transport through a long written intro or with Auto off. */
-static void port_bar(void)
+static __attribute__((noinline)) void port_bar(void)
 {
     unsigned n=++port_run.bar;
     port_site_t s=port_run.site;
