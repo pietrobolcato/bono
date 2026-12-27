@@ -1,3 +1,11 @@
+# Local preview after 0.4-opt
+
+- Break Grid replaces Contour. Open Zen with HOME + ARP and use SCL to alternate between Train Ride and Break Grid. Each sixteenth listens to the live mix.
+- Link a supported control with HOME + LFO. The chain shows which slots move the value. The LFO page shows the estimated range.
+- MASTER starts at the lower of the physical position and 15%. Turning it during a recall updates the listening limit.
+- SAVE has 32 slots with optional seven-character names and 48 coloured icons. K4 can rename an occupied slot without replacing its music. Slots 1–8 retain their previous addresses.
+- Drop the unused sung-word dictionary from the image. Keep the wordless voices, put the shared bus mixers in fast RAM and avoid recalculating inactive insert filters.
+
 # Bono 0.4-opt
 
 - On HOME, SELECT a layer for live knobs. Drums, bass, short replies, sustained parts and the printed break use their own banks. The fourth knob cues a single bar. HOME + EDIT shows the controls for the current part.

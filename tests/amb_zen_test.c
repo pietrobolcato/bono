@@ -1,4 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#define BONO_HARNESS_ONLY 1
+#define AMB_TEST_PRODUCTION_LIBRARY 1
 #define AMB_MAIN unused_amb_main
 #include "amb_native_test.c"
 
@@ -323,21 +325,15 @@ int main(void)
     turn(EN_ALGO,4);assert(travel.wanted==4);
     press(B_SCL);assert(!ambr.zen_train && ambr.zen);
     press(B_SCL);assert(ambr.zen_train && ambr.zen);
-    amb_prepare();trk[0].engine=trk[0].eng_req;trk[0].xf_on=0;
-    trk_note_on(&trk[0],60,88);
-    zen_layer_t layer=zen_read_layer(0);
-    assert(layer.hit && layer.note==60);
-    fm1_ms+=600;assert(!zen_read_layer(0).hit);
-    trk[0].p[P_MUTE]=1;trk_note_on(&trk[0],65,96);
-    assert(!zen_read_layer(0).hit);
-    trk[0].p[P_MUTE]=0;
-    for(unsigned scene=0;scene<11;scene++){
-        fm1_ms+=600;
-        uint32_t idle=zen_image(scene,0);
-        trk_note_on(&trk[0],61,91);
-        assert((zen_image(scene,0)!=idle)==(scene<4));
+    grid_live=(grid_frame_t){.step=16};
+    uint32_t idle=zen_image(0,0);
+    grid_live.tile[0][1]=255;
+    assert(zen_image(0,0)!=idle);
+    uint32_t bass=zen_image(0,0);
+    grid_live.frac=3800;
+    assert(zen_image(0,0)!=bass);
+    for(unsigned scene=4;scene<11;scene++)
         assert(zen_image(scene,16)!=zen_image(scene,-16));
-    }
     /* Slide through each route boundary. A one-tick crossing must not
      * repaint a whole town, sea, or a forest in a single step. */
     static uint16_t previous[240*240];
@@ -360,6 +356,6 @@ int main(void)
     press(B_HOME);assert(!ambr.zen && !ambr.view);
     amb_leds();
     assert(fm1_led[panel.btn[B_PLAY]>>3] & (1u<<(panel.btn[B_PLAY]&7)));
-    puts("Zen LED blackout and restore, HOME controls, actual onset, decay, muted voice and exit PASS");
+    puts("Zen LED blackout and restore, HOME controls, live grid, decay and exit PASS");
     return 0;
 }

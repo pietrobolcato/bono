@@ -8,12 +8,20 @@ typedef struct {
     uint8_t high,pad,tile[16][2];
 } grid_frame_t;
 static volatile grid_frame_t grid_live;
+static uint8_t grid_active;
 static __attribute__((noinline)) void grid_audio(const int32_t *out,unsigned n)
 {
     static struct {
         int lp[3];
         unsigned sum[4],prior[4],ref[4],env[4],count;
     } g;
+    /* The display can hold the last frame on pause. On entry, do not
+     * reuse attacks or filter levels from an earlier song or view. */
+    if(!grid_active){
+        memset(&g,0,sizeof g);
+        grid_live=(grid_frame_t){0};
+        grid_active=1;
+    }
     /* 11 kHz envelope follower. Split lows, low mids, mids and the high
      * residual. Read the actual stereo master, including break slices. */
     unsigned pos=bono_bar_fraction(bono_time.phase);

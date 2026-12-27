@@ -210,9 +210,10 @@ HOT_FNS = ("mix_block", "mix_part_m0", "fx_run0", "perf_begin", "perf_pre", "per
 
 if os.environ.get("AMBPLUS") == "1":
     # BONO layers can stack a drum fill, FM6 reply and master filter.
-    # Reserve fast code for those loops within the existing SRAM margin.
+    # Keep core assignment and the shared return mix in fast RAM, even
+    # when the layer EQ is flat. Keep the control curve reserve intact.
     HOT_FNS = ("mix_block", "mix_part_m0", "events_block", "sf_render", "amb_output",
-               "amb_prepare", "dx_run", "amb_eq_channel",
+               "amb_prepare", "dx_run", "mc_split", "mc_return_mix",
                "fm6_op_run", "fm6_op_fb", "djf_settled", "deck_lift")
 
 

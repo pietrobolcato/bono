@@ -2079,6 +2079,7 @@ static __attribute__((noinline)) void amb_output(int32_t *out,uint32_t n)
     }
     if(amb_monitor_active)amb_monitor_output(out,n);
     if(ambr.zen && !ambr.zen_train && song.playing)grid_audio(out,n);
+    else grid_active=0;
     if(amb_scope_target==AMB_SCOPE_MASTER && amb_scope_fill<AMB_SCOPE_N)amb_scope_sound(out,n*2);
 }
 /* Three broad bands per layer before dry mix and shared sends. Flat EQ is
@@ -2132,7 +2133,13 @@ static __attribute__((noinline)) void amb_layer_process(unsigned k,int32_t *b,ui
     unsigned j,c,flat=1;if(k>=4 && !ambr.handoff[k])return;
     if(amb_grain_controls[k][0] || amb_grain[k].mix || amb_grain[k].valid)
         amb_grain_process(k,b,n);
-    unsigned setting=ambr.handoff[k]?amb_tail_filter[k]:amb_layer_filter_setting(k);
+    /* A disabled insert has no filter setting to rebuild. A routed mode
+     * switch, the scope and a running fade still take the full path. */
+    unsigned setting=ambr.handoff[k]?amb_tail_filter[k]:0;
+    if(!ambr.handoff[k] && (amb_controls.filter[k]>=16 ||
+        (amb.layer[k].lfo_depth && amb.layer[k].lfo_dest==ROUTE_FX_TYPE) ||
+        (amb_controls.second[k].depth && amb_controls.second[k].dest==ROUTE_FX_TYPE)))
+        setting=amb_layer_filter_setting(k);
     if((setting&48) || amb_filter_previous[k] || (amb_scope_target==k+1 && amb_scope_page==5 && amb_scope_fill<AMB_SCOPE_N))
         amb_filter_process(k,b,n,setting);
     if(k<4 && (ride[k].tint || ride[k].shelf) && !ambr.handoff[k])

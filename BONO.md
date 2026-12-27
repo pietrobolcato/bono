@@ -6,6 +6,12 @@ Bono is a four-layer dub, ambient techno and breaks instrument derived from Tono
 
 Splice plays as the four sections of the record slide into place. The arm settles and HOME opens with the original Silt Return sounds ready. With animation off, the record starts in its final position. A recovery start skips the cue.
 
+On HOME, **SELECT** chooses the mix or a layer. **MASTER** starts at the lower of the physical position and 15%. A recall can play quieter but cannot raise your listening limit. Turn MASTER on the mix to set a new limit. Hold HOME to reposition the knob silently. Both ends of the dial remain reachable.
+
+## Zen
+
+Hold **HOME** and tap **ARP** to open Zen. Press **SCL** to switch between Train Ride and Break Grid. Tap **HOME** to exit. **HOME + EDIT** opens Help. Train Ride opens first unless you saved another choice. Break Grid replaces Contour in existing saves. Each row is a beat and the gold mark follows the sixteenths from left to right. The loudest fresh attack in each step shapes a tile. Low sounds make discs. Higher bands make arcs, wedges and stripes. A new bar writes over the previous bar as you play.
+
 ## Play the mix
 
 Open HOME and turn SELECT to Master. Press PLAY. The four knobs affect the mix you hear while the song and Flow keep running.

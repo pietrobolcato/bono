@@ -2,6 +2,8 @@
 
 ## HOME Master
 
+On HOME, **SELECT** chooses the mix or a layer. **MASTER** starts at the lower of the physical position and 15%. A recall can play quieter but cannot raise your listening limit. Turn MASTER on the mix to set a new limit. Hold HOME to reposition the knob silently. Both ends of the dial remain reachable.
+
 Press HOME + EDIT and turn SELECT. The overview explains song recall and travel. The next two pages show the held knobs and shortcuts. Pages 4–7 show the live value and both directions of Floor, Filter, Throw and Break. Press HOME to close Help.
 
 Floor and Filter stay set until you turn them back or recall a song. Full and Open are the centre positions. During playback, Throw waits for the next melodic attack and plays three short or eight dotted echoes. Break leaves a gap or rolls the kit into a downbeat. Both return to Ready. [Playing guide](../../BONO.md#play-the-mix)
@@ -64,7 +66,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | HOME / Master | Floor, Filter, Throw and Break. Hold HOME for Low EQ, Density, Mid EQ and Tempo |
 | HOME / Layer | Layer shortcuts for mute, solo, sound lock, LFO linking, evolution and HOME + REC to stop or restart the selected layer. The second bank depends on the selected role |
 | Ensemble | Layer gains, generator and effects CPU use, shared FX and REC to stop or restart the selected layer |
-| Zen | Train Ride is the default Zen view. SCL toggles Contour. Saved songs recall their chosen view. The first PLAY after power-up gives each session a fresh route through the song’s landscape, tempo sets the pace, the sun starts high and follows a 64-bar day/night cycle, Travel shapes the atmosphere and cloud cover; clouds cross the sun before rain, heavy showers can show distant lightning, some mountain stretches bring snow, and sunset gives way to a moon phase chosen for the night. Cacti dot the desert. Gulls sometimes cross in a loose V. Occasional inland starling flocks fold, stretch and wheel across the sky. Dune faces, treelines, buildings, shoreline and bridge spans mark the passage between regions. Most tunnels have arched windows. About one in eight is enclosed. SCL changes the view and HOME exits |
+| Zen | HOME + ARP enters. SCL switches Train Ride and Break Grid. Gold marks the current sixteenth. HOME exits. |
 | EDIT / Mode | Layer roles, sound editing, source replacement and layer macros |
 | EDIT / Sound | Factory sounds, patch previews, texture family members and voicings for the selected sound |
 | EDIT / Sample | Source, Playback, Character and USB capture |

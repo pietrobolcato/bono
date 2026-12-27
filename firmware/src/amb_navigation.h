@@ -65,7 +65,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         cancel=1;control=ambr.local_preset || ambr.piece_preview!=255?NC_PRESETS:NC_ALGO;verb=ambr.evolve_open?"Choose":ambr.local_preset?"Pick":"Browse";secondary=B_REC;action=ambr.evolve_open?"Trigger":ambr.piece_preview!=255?"Recall":"Apply";
         if(ambr.evolve_open && ambr.evolve_role==255){secondary=B_HOME;action="Cancel";cancel=0;}
         if(amb_generate_page() && ambr.local_preset>AMB_FACTORY_GENERATE && !amb_recipe_used(amb_user_recipe(ambr.local_preset-1-AMB_FACTORY_GENERATE))){secondary=B_HOME;action="Cancel";cancel=0;}
-    }else if(ambr.view==0){control=NC_SELECT;verb="Target";secondary=B_EDIT;action=ambr.target?"Open":"FX";}
+    }else if(ambr.view==0){control=NC_SELECT;verb="Mix/layer";secondary=B_EDIT;action=ambr.target?"Open":"FX";}
     else if(ambr.view==4){control=NC_SELECT;verb="Layer";secondary=B_REC;action=(ensemble_stop_mask&(1u<<ensemble_row))?"Resume":"Stop";}
     else if(ambr.view==1){
         switch(ambr.page){

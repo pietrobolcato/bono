@@ -22,11 +22,16 @@ int main(int argc,char**argv){
     fm1_in.buttons&=~(1u<<panel.btn[B_HOME]);frame();
     assert(ambr.zen && ambr.zen_train);
     press(B_SCL);assert(ambr.zen && !ambr.zen_train);
+    /* Compare the whole output stream with and without the observer active. */
+    int dry=argc==2 && !strcmp(argv[1],"dry");
+    int pcm=dry || (argc==2 && !strcmp(argv[1],"wet"));
+    if(dry)press(B_HOME);
     for(unsigned i=0;i<32;i++)amb_prepare();amb_render(FS/2);seq_start();
     int32_t out[2*CTL];unsigned seen=0,kind[4]={0};
     for(unsigned i=0;i<FS*20;i+=CTL){
         if(i%(CTL*3)==0)amb_auto_tick();
         mix_block(out,CTL);amb_output(out,CTL);
+        if(pcm){fwrite(out,sizeof out,1,stdout);continue;}
         if(!(i%(CTL*64))){
             grid_frame_t f=grid_snapshot();
             assert(f.step>=seen);seen=f.step;
@@ -35,6 +40,7 @@ int main(int argc,char**argv){
             if(argc==2 && !strcmp(argv[1],"stream"))fwrite(&f,sizeof f,1,stdout);
         }
     }
+    if(pcm)return ferror(stdout)!=0;
     fprintf(stderr,"steps %u / bass %u arcs %u wedges %u hats %u\n",seen,kind[0],kind[1],kind[2],kind[3]);
     assert(seen>=168 && seen<=171);
     for(unsigned i=0;i<4;i++)assert(kind[i]);

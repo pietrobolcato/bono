@@ -1,13 +1,13 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-PRESETS picks a song. REC recalls. ALGORITHM mixes one step per bar. Hold HOME and turn ALGORITHM to aim freely. GLO opens Flow. Hold HOME for Low EQ, Density, Mid EQ and Tempo.
+SELECT picks mix or layer. MASTER starts at 15% or lower. Recall cannot raise your limit. Hold HOME to reposition MASTER. PRESETS picks a song. REC recalls. ALGORITHM travels. HOME + ALGORITHM opens Explore. GLO opens Flow.
 HOME + PLAY locks this layer during Travel. HOME + REC stops or resumes it. HOME held gives four more knobs. ALGORITHM travels across unlocked layers.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
 [zen]
-Train Ride is the default. First PLAY seeds the ride. Tempo sets speed. 64 bars per day. ALGORITHM shapes the weather. Watch for cacti, gulls in a V and large flocks folding over the hills, lightning, snow and tunnels. Most have arched windows. SCL switches to Contour.
+SCL switches Train Ride and Break Grid. Gold tracks the beat across 16 tiles. Bass draws discs. Higher sounds draw arcs, wedges and stripes. PLAY starts the ride. HOME exits.
 [mode]
-Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
+ALGO previews a role. REC changes the sound. A scored groove keeps playing. To change what it plays, choose a groove on SEQ.
 [sound]
 ALGO browses. Auto suggests a sound for this mix. Bass includes A22 Analog Acid. Lead starts with Amber Glide, Acid Ribbon, Aether Chiff and Muted Cornet. REC applies. PRESETS selects a voicing or texture member. On a Cut break kit, SELECT picks Replace or a fourth-bar Fill. HOME cancels.
 Shape oscillators before the filter and FX. Lower Choir and Upper Choir are synthesized ensembles in Pad and Sample.
@@ -59,8 +59,8 @@ IN and OUT show peaks before and after limiting. GR shows gain reduction on both
 Choose the shortest and longest wait after the opening. Equal values give a fixed wait. Change sets how far the mix can go. SELECT opens Handoffs.
 Set tails, handoffs and My grid. Auto FX can also thin a part or let it rest in Endless. SELECT returns to Movement. EDIT closes Timing.
 [modal]
-Choose HANDOFF and LENGTH. REC queues the next bar. Try Solar A to Solar B by layer over 8 bars. Gradual recalls change harmony midway. HOME cancels before the start.
-SELECT picks a slot. REC saves music and label. Name only keeps the saved music. During play, STOP writes the save.
+Choose HANDOFF and LENGTH. REC queues the next bar. Try Glass Buoy to Sluice by layer over 8 bars. Gradual recalls change harmony midway. HOME cancels before the start.
+SELECT picks a slot. REC saves music and label. Name only keeps the saved music. While playing, tap PLAY to stop and write.
 The slot already has a save. Confirm to replace it, or cancel to keep its contents.
 Restore this layer's sound, mix and pattern from the last loaded piece. Other layers keep playing.
 Keep the role to change its sound, or replace the role and start an automatic pattern. During play the change lands next bar.
