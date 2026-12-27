@@ -1,19 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only
- * Render from actual voice allocations and envelopes. The audio ISR only
- * timestamps the note; muted, stolen and delayed notes follow the shared engine. */
-typedef struct {unsigned hit,body,note;} zen_layer_t;
-static zen_layer_t zen_read_layer(unsigned k)
-{
-    unsigned body=0;
-    for(unsigned i=0;i<NVOICE;i++){
-        const voice_t *v=&trk[k].v[i];
-        if(v->active && v->env_out>0 && (unsigned)v->env_out>body)body=v->env_out;
-    }
-    unsigned dt=fm1_ms-zen_event[k].ms;
-    unsigned hit=dt<480?zen_event[k].velocity*(480-dt)/480:0;
-    if(trk[k].p[P_MUTE] || !amb.layer[k].level)hit=body=0;
-    return (zen_layer_t){hit,clamp(body>>10,0,31),zen_event[k].note};
-}
+/* SPDX-License-Identifier: GPL-3.0-only */
 static int zen_sin(unsigned phase){return SINE[phase&1023u]>>8;}
 static int zen_abs(int x){return x<0?-x:x;}
 typedef struct {uint16_t sky,ink,far,near,accent,light;} zen_colour_t;
@@ -604,50 +589,7 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
     zen_tunnel(time,seed);
 
 }
-static void zen_contour(unsigned time,int open,zen_layer_t l[4],zen_colour_t p)
-{
-    int cx[4],cy[4],inverse_radius[4],weight[4];unsigned ph=time/2;
-    unsigned scale=65536u/(14+open/3);
-    for(unsigned k=0;k<4;k++){
-        cx[k]=60+zen_sin(ph+k*229)*(34+open/2)/128;
-        cy[k]=60+zen_sin(ph/2+k*347)*(38+open/2)/128;
-        inverse_radius[k]=65536/(19+(int)l[k].body/3+(int)l[k].hit/8);
-        weight[k]=(int)l[k].note%12;
-    }
-    /* Each layer owns a spatial band. Even the folded and spiralling fields
-     * bend around a struck note and keep widening with its sounding envelope. */
-    int bend[120];
-    for(int x=0;x<120;x++){
-        int displacement=0;
-        for(unsigned k=0;k<4;k++){
-            int center=12+(int)k*26+weight[k]-5;
-            int distance=zen_abs(x-center);
-            if(distance<24)displacement+=(24-distance)*((int)l[k].hit/3+(int)l[k].body/2)/32;
-        }
-        bend[x]=displacement;
-    }
-    unsigned mode=(time>>9)&3,fade=clamp((int)(time&511)-384,0,127);
-    uint16_t tones[6]={p.sky,p.ink,p.far,p.near,p.accent,p.light};
-    for(int y=-cv_oy/2;y<(120-cv_oy)/2;y++){
-        uint16_t *row=cv_px+(cv_oy+2*y)*240;
-        int sy=zen_sin(y*9+ph);
-        for(int x=0;x<120;x++){
-            int field=1000;
-            for(unsigned k=0;k<4;k++){
-                int dx=x-cx[k],dy=y-cy[k];
-                int d=((dx*dx+dy*dy)*inverse_radius[k]>>16)-weight[k]/3;
-                if(d<field)field=d;
-            }
-            int sx=zen_sin(x*8+ph+3*bend[x]),r=zen_abs(x-60)+zen_abs(y-60)+bend[x];
-            int shape[4]={field,2*y+sx/5+bend[x]+zen_sin(x*17+y*6+ph)/12,
-                          r+zen_sin(sy+3*r+sx+ph)/5,sy/4+zen_sin(x*12+sy/2+ph+4*bend[x])/3};
-            int value=shape[mode]+(shape[(mode+1)&3]-shape[mode])*(int)fade/128;
-            unsigned band=(unsigned)(value+512)*scale>>12;
-            uint16_t pixel=swap16(tones[(band&15)<3?(band&32?1:4):((band>>4)%4==2?3:(band>>4)%4==1?2:0)]);
-            row[0]=row[1]=row[240]=row[241]=pixel;row+=2;
-        }
-    }
-}
+#include "bono_grid_draw.h"
 /* Preserve the actual scenery through the counters. Use spare space beyond
  * this 120-row strip for a tiny copy, never a second framebuffer. */
 static void zen_wordmark(void)
@@ -668,7 +610,7 @@ static void zen_wordmark(void)
 }
 static void amb_draw_zen(void)
 {
-    zen_layer_t l[4];for(unsigned k=0;k<4;k++)l[k]=zen_read_layer(k);
+    const grid_frame_t frame=grid_snapshot();
     int open=clamp(travel.colour/4,-18,18);
     int darkness=clamp(35-3*open,0,96);
     zen_colour_t p={ux_mix(TE_DARK?RGB(64,86,88):ABG,RGB(20,26,32),darkness),
@@ -677,10 +619,10 @@ static void amb_draw_zen(void)
         amb_theme()?amb_accent(0):TONO_ORANGE,TONO_PAPER};
     unsigned clock=ambr.step?((ambr.step-1)*16+ambr.phase*16/(FS*60u/(unsigned)(amb.global[G_BPM]*4))):0;
     for(int top=0;top<240;top+=120){
-        cv_begin(240,120,p.sky);cv_oy=-top;
-        if(ambr.zen_train)zen_train(clock,open,p);else zen_contour(clock,open,l,p);
+        cv_begin(240,120,ambr.zen_train?p.sky:0);cv_oy=-top;
+        if(ambr.zen_train)zen_train(clock,open,p);else grid_paint(&frame,top);
         cv_oy=0;
-        if(!top)zen_wordmark();
+        if(!top && ambr.zen_train)zen_wordmark();
         cv_blit_cells(0,top);
     }
 }

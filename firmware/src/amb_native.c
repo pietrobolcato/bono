@@ -2004,6 +2004,7 @@ static __attribute__((noinline)) void amb_master_eq_output(int32_t *out,uint32_t
     }
 }
 #include "bono_splice.h"
+#include "bono_grid.h"
 static __attribute__((noinline)) void amb_output(int32_t *out,uint32_t n)
 {
     amb_master_eq_output(out,n);
@@ -2020,6 +2021,7 @@ static __attribute__((noinline)) void amb_output(int32_t *out,uint32_t n)
         }
     }
     if(amb_monitor_active)amb_monitor_output(out,n);
+    if(ambr.zen && !ambr.zen_train && song.playing)grid_audio(out,n);
     if(amb_scope_target==AMB_SCOPE_MASTER && amb_scope_fill<AMB_SCOPE_N)amb_scope_sound(out,n*2);
 }
 /* Three broad bands per layer before dry mix and shared sends. Flat EQ is
@@ -4316,7 +4318,7 @@ static void amb_draw(void)
     lim_meter_on=ambr.view==2 && ambr.page==3 && ambr.fx%5==4 && !ambr.help && !amb_proposing();
     ensemble_metering=(ambr.view==4 && !ambr.help);
     if(!flow_page() || ambr.help)compass_motion.valid=0;
-    if(!ambr.dirty && fm1_ms-ambr.last_draw<(flow_page()?((compass_motion.moving || flow.explore || flow_moving())?40u:80u):((scope || lim_meter_on || ambr.zen || (!ambr.view && !ambr.target && (deck.fill || deck.throwing)))?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u)))return;
+    if(!ambr.dirty && fm1_ms-ambr.last_draw<(flow_page()?((compass_motion.moving || flow.explore || flow_moving())?40u:80u):(ambr.zen && !ambr.zen_train?33u:(scope || lim_meter_on || ambr.zen || (!ambr.view && !ambr.target && (deck.fill || deck.throwing)))?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u)))return;
     ambr.last_draw=fm1_ms;ambr.dirty=0;
     tono_frame_inks=&tono_inks[amb_theme()];
     /* Tono supplies RGB inks independently of the upstream palette. */
@@ -4384,7 +4386,7 @@ static void amb_draw(void)
         amb_number(188,8,amb.global[G_BPM],ADIM);amb_text(211,8,"BPM",ADIM,3);
     }else if(proposal)cv_text(60,5,&AF_M,ambr.evolve_open?"Layer evolution":"Preview",AINK);
     else{
-    amb_text(60,8,ambr.help?"HELP":ambr.view==4?"ENSEMBLE":ambr.view==0?(ambr.zen?(ambr.zen_train?"TRAIN RIDE":"CONTOUR"):"HOME"):ambr.view==1?"EDIT":ambr.view==2?"GLOBAL":"SAVE",ADIM,10);
+    amb_text(60,8,ambr.help?"HELP":ambr.view==4?"ENSEMBLE":ambr.view==0?(ambr.zen?(ambr.zen_train?"TRAIN RIDE":"BREAK GRID"):"HOME"):ambr.view==1?"EDIT":ambr.view==2?"GLOBAL":"SAVE",ADIM,10);
     int home_header=!ambr.view && !ambr.help;
     if(!ambr.help && (ambr.view==0 || ambr.view==1 || ambr.view==4)){
         unsigned target=ambr.view==1?ambr.edit_layer+1:ambr.target;

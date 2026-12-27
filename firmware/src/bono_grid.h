@@ -1,0 +1,60 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Break Grid. Publish the loudest fresh attack in each sixteenth of the bar.
+ * No audio storage, allocation, FFT, or lookahead. The display takes one
+ * snapshot for both strips. The analyser never writes to the mix. */
+typedef struct {
+    uint32_t step;
+    uint16_t frac;
+    uint8_t high,pad,tile[16][2];
+} grid_frame_t;
+static volatile grid_frame_t grid_live;
+static __attribute__((noinline)) void grid_audio(const int32_t *out,unsigned n)
+{
+    static struct {
+        int lp[3];
+        unsigned sum[4],prior[4],ref[4],env[4],count;
+    } g;
+    /* 11 kHz envelope follower. Split lows, low mids, mids and the high
+     * residual. Read the actual stereo master, including break slices. */
+    unsigned pos=bono_bar_fraction(bono_time.phase);
+    unsigned step=bono_time.bar*16+(pos>>12),slot=step&15;
+    if(step!=grid_live.step){
+        grid_live.tile[slot][0]=0;
+        grid_live.tile[slot][1]=0;
+        grid_live.step=step;
+    }
+    grid_live.frac=pos&4095;
+    for(unsigned j=0;j<n;j+=4){
+        int x=(out[2*j]+out[2*j+1])>>1;
+        int a=g.lp[0]+((x-g.lp[0])>>4);
+        int b=g.lp[1]+((x-g.lp[1])*5>>5);
+        int c=g.lp[2]+((x-g.lp[2])*3>>2);
+        g.lp[0]=a;g.lp[1]=b;g.lp[2]=c;
+        g.sum[0]+=__builtin_abs(a);g.sum[1]+=__builtin_abs(b-a);
+        g.sum[2]+=__builtin_abs(c-b);g.sum[3]+=__builtin_abs(x-c);
+    }
+    if((g.count+=n)<896)return;
+    g.count=0;
+    static const uint8_t decay[]={216,226,234,192};
+    unsigned best=0,kind=0;
+    for(unsigned k=0;k<4;k++){
+        unsigned x=g.sum[k]>>8;
+        g.sum[k]=0;
+        unsigned ref=g.ref[k]-(g.ref[k]>>7);
+        if(x>ref)ref=x;
+        g.ref[k]=ref;
+        unsigned h=g.env[k]*decay[k]>>8;
+        if(x>g.prior[k] && x>16){
+            unsigned amp=(x-g.prior[k])*280/(ref+20)+x*115/(ref+20);
+            if(amp>h)h=amp>255?255:amp;
+        }
+        g.prior[k]=x;g.env[k]=h;
+        if(h>best){best=h;kind=k;}
+    }
+    if(best>grid_live.tile[slot][1]){
+        grid_live.tile[slot][0]=kind;
+        grid_live.tile[slot][1]=best;
+    }
+    grid_live.high=g.env[3];
+}
+static grid_frame_t grid_snapshot(void){return grid_live;}
