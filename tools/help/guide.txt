@@ -1,11 +1,11 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-SELECT picks mix or layer. MASTER starts at 15% or lower. Recall cannot raise your limit. Hold HOME to reposition MASTER. PRESETS picks a song. REC recalls. ALGORITHM travels. HOME + ALGORITHM opens Explore. GLO opens Flow.
+SELECT picks mix or layer. MASTER starts at 15% or lower. Set your own level to keep it on recall. Hold HOME to reposition MASTER. PRESETS picks a song. REC recalls. ALGORITHM travels. HOME + ALGORITHM opens Explore. GLO opens Flow.
 HOME + PLAY locks this layer during Travel. HOME + REC stops or resumes it. HOME held gives four more knobs. ALGORITHM travels across unlocked layers.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
 [zen]
-SCL switches Train Ride and Break Grid. A gold edge marks the current tile. Bass draws discs. Higher sounds draw arcs, wedges and stripes. PLAY starts the ride. HOME exits.
+SCL cycles Train Ride, Break Grid and Port of Echoes. Gold marks the live tile. Bass draws discs. Highs draw stripes. Port lights follow the mix. Flow returns to a past shot. PLAY starts. HOME exits.
 [mode]
 ALGO previews a role. REC changes the sound. A scored groove keeps playing. To change what it plays, choose a groove on SEQ.
 [sound]
@@ -59,7 +59,7 @@ IN and OUT show peaks before and after limiting. GR shows gain reduction on both
 Choose the shortest and longest wait after the opening. Equal values give a fixed wait. Change sets how far the mix can go. SELECT opens Handoffs.
 Set tails, handoffs and My grid. Auto FX can also thin a part or let it rest in Endless. SELECT returns to Movement. EDIT closes Timing.
 [modal]
-Choose HANDOFF and LENGTH. REC queues the next bar. Try Glass Buoy to Sluice by layer over 8 bars. Gradual recalls change harmony midway. HOME cancels before the start.
+Choose HANDOFF and LENGTH. REC queues the next bar. Quicksilver offers 80% at rest until you set MASTER. Gradual recalls change harmony midway. HOME cancels before the start.
 SELECT picks a slot. REC saves music and label. Name only keeps the saved music. While playing, tap PLAY to stop and write.
 The slot already has a save. Confirm to replace it, or cancel to keep its contents.
 Restore this layer's sound, mix and pattern from the last loaded piece. Other layers keep playing.

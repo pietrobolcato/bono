@@ -2,7 +2,7 @@
 
 ## HOME Master
 
-On HOME, **SELECT** chooses the mix or a layer. **MASTER** starts at the lower of the physical position and 15%. A recall can play quieter but cannot raise your listening limit. Turn MASTER on the mix to set a new limit. Hold HOME to reposition the knob silently. Both ends of the dial remain reachable.
+On HOME, **SELECT** chooses the mix or a layer. **MASTER** starts at the lower of the physical position and 15%. If the 15% startup limit is untouched, browsing to Quicksilver while stopped can show **MASTER 80% ON RECALL**. Press REC to accept that level for Quicksilver. Turn MASTER on the mix before recall to keep your own level. Live recalls, user slots and mute respect your limit. Hold HOME to reposition the knob silently. Both ends of the dial remain reachable.
 
 Press HOME + EDIT and turn SELECT. The overview explains song recall and travel. The next two pages show the held knobs and shortcuts. Pages 4–7 show the live value and both directions of Floor, Filter, Throw and Break. Press HOME to close Help.
 
@@ -70,7 +70,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | HOME / Master | Floor, Filter, Throw and Break. Hold HOME for Low EQ, Density, Mid EQ and Tempo |
 | HOME / Layer | Layer shortcuts for mute, solo, sound lock, LFO linking, evolution and HOME + REC to stop or restart the selected layer. The second bank depends on the selected role |
 | Ensemble | Layer gains, generator and effects CPU use, shared FX and REC to stop or restart the selected layer |
-| Zen | HOME + ARP enters. SCL switches Train Ride and Break Grid. A gold edge marks the current tile. HOME exits. |
+| Zen | HOME + ARP enters. SCL cycles Train Ride, Break Grid and Port of Echoes. Gold marks the current tile in Break Grid. Port lights follow the mix and Flow recalls the original shot. HOME exits. |
 | EDIT / Mode | Layer roles, sound editing, source replacement and layer macros |
 | EDIT / Sound | Factory sounds, patch previews, texture family members and voicings for the selected sound |
 | EDIT / Sample | Source, Playback, Character and USB capture |

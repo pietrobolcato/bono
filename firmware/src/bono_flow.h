@@ -5,7 +5,9 @@ enum { FLOW_AIM=1, FLOW_LIVE };
 enum { FLOW_FIRST_SPAN=13 };
 enum { FLOW_TAKE,FLOW_RISE,FLOW_PEAK,FLOW_SPACE,FLOW_LAND,FLOW_RETURN };
 enum { FLOW_ECHO,FLOW_FILTER,FLOW_SWAP,FLOW_DIP,FLOW_CUT };
+#include "bono_port_route.h"
 typedef struct {
+    port_site_t film; /* Runtime only. Follows a phrase through trail and album. */
     int8_t x,y;
     uint8_t kit,sub,hook,bed,phase,fx,voice,window,span,age,colour,seat,role,sound;
 } flow_point_t;
@@ -63,6 +65,8 @@ static void flow_reset(void)
     memset(&flow,0,sizeof flow);
     memset(&space,0,sizeof space);
     flow.now.span=FLOW_FIRST_SPAN;
+    flow.now.film=(port_site_t){.key=amb.policy.seed,.cam=1};
+    port_cut(flow.now.film);
     flow.opening=flow_opening();
     flow.echo=4;
     for(unsigned k=0;k<4;k++){
@@ -128,6 +132,7 @@ static flow_point_t flow_forecast(int ahead)
         p.fx=p.phase==FLOW_SPACE?FLOW_ECHO:p.kit!=old.kit?((!p.age && (d&7)==0)?FLOW_CUT:FLOW_SWAP):
              p.phase==FLOW_PEAK?FLOW_FILTER:(d&1?FLOW_DIP:FLOW_ECHO);
         if((p.age&1)==0)p.voice=1+(d>>18)%9;
+        p.film=port_next(i==1?port_run.site:old.film,d,p.y);
         if(++since>=4 && count>=3 && p.age && left>2 && (!set || (p.age>=4 && p.age!=5)) && (d>>5)%60<flow_memory()){
             unsigned a=p.age,b=p.span;
             p=hist[2+(d>>17)%(count-2)];
@@ -138,7 +143,7 @@ static flow_point_t flow_forecast(int ahead)
                 flow_point_t *h=&flow.album[((serial>>3)-2-((d>>15)&1))&3];
                 p.seat=0;
                 if(h->seat && (a==4 || a>=9) && (a==4 || (d&3))){
-                    p=old;p.hook=h->hook;p.fx=h->fx;p.window=h->window;
+                    p=old;p.film=h->film;p.hook=h->hook;p.fx=h->fx;p.window=h->window;
                     p.seat=h->seat;p.role=h->role;p.sound=h->sound;
                 }
                 p.colour=old.colour;
@@ -191,7 +196,7 @@ static void flow_step(flow_point_t next)
     flow.serial++;
     flow.echo=next.phase==FLOW_RETURN?0:clamp(flow.echo+1,0,9);
     flow.glide=flow.pending==2 && flow.explore==FLOW_LIVE;
-    flow.now=next;
+    flow.now=next;port_cut(next.film);
     flow.stage=1;flow.blocked=flow_protected();flow.age=0;
     for(unsigned k=0;k<4;k++)if(flow.cool[k])flow.cool[k]--;
     ambr.dirty=1;
@@ -316,7 +321,10 @@ static void flow_jump(void)
 {
     if((flow.explore!=FLOW_AIM && !flow.pick) || flow.pending==2)return;
     flow.queued=flow.explore?flow.aim:flow_forecast(flow.pick);
-    if(flow.explore)flow_aim(&flow.queued);
+    if(flow.explore){
+        flow_aim(&flow.queued);
+        flow.queued.film=port_next(port_run.site,amb_hash(amb.policy.seed+flow.serial),flow.queued.y);
+    }
     if(flow.explore)flow.explore=FLOW_LIVE;
     flow.pick=0;
     /* Until the downbeat, cancelling Explore must preserve the scored

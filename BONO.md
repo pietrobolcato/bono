@@ -6,11 +6,15 @@ Bono is a four-layer dub, ambient techno and breaks instrument derived from Tono
 
 Splice plays as the four sections of the record slide into place. The arm settles and HOME opens with the original Silt Return sounds ready. With animation off, the record starts in its final position. A recovery start skips the cue.
 
-On HOME, **SELECT** chooses the mix or a layer. **MASTER** starts at the lower of the physical position and 15%. A recall can play quieter but cannot raise your listening limit. Turn MASTER on the mix to set a new limit. Hold HOME to reposition the knob silently. Both ends of the dial remain reachable.
+On HOME, **SELECT** chooses the mix or a layer. **MASTER** starts at the lower of the physical position and 15%. If the 15% startup limit is untouched, browsing to Quicksilver while stopped can show **MASTER 80% ON RECALL**. Press REC to accept that level for Quicksilver. Turn MASTER on the mix before recall to keep your own level. Live recalls, user slots and mute respect your limit. Hold HOME to reposition the knob silently. Both ends of the dial remain reachable.
 
 ## Zen
 
-Hold **HOME** and tap **ARP** to open Zen. Press **SCL** to switch between Train Ride and Break Grid. Tap **HOME** to exit. **HOME + EDIT** opens Help. Train Ride opens first unless you saved another choice. Break Grid replaces Contour in existing saves. Each row is one beat. A gold edge marks the current tile. The loudest fresh attack in each step shapes a tile. Low sounds make discs. Higher bands make arcs, wedges and stripes. A new bar writes over the previous bar as you play.
+Hold **HOME** and tap **ARP** to open Zen. Tap **SCL** to cycle through Train Ride, Break Grid and Port of Echoes. Tap **HOME** to exit. **HOME + EDIT** opens Help. Train Ride opens first unless you saved another choice. Break Grid replaces Contour in existing saves. Each row is one beat. A gold edge marks the current tile. The loudest fresh attack in each step shapes a tile. Low sounds make discs. Higher bands make arcs, wedges and stripes. A new bar writes over the previous bar as you play.
+
+**Port of Echoes** follows the music through the city, bridge, harbour and echo chamber. Watch from the cab, behind the vehicle, overhead or from the side. Lights follow the live mix. When Flow brings back a musical memory, the film cuts straight to the original place and camera, even if you were on a different screen earlier. With Auto off, the camera still follows the bars of your own arrangement.
+
+SAVE remembers your Zen choice. If you plan to load that slot on an older build, select Train Ride or Break Grid before saving. Older builds may reject a slot saved with Port of Echoes selected.
 
 ## Play the mix
 

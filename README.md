@@ -20,6 +20,10 @@ At power-on, Splice plays as the record slides together. Press PLAY for Silt Ret
 
 After power-on, the first recall of each song plays the audition seed. A second recall can vary the journey. Blank Session gives you four empty grids. In every song, each layer can follow the Conductor, borrow a scored part or play a pattern you write. [Playing guide](BONO.md)
 
+While stopped, check the Quicksilver preview before pressing REC. If it shows **MASTER 80% ON RECALL**, turn MASTER first to choose a quieter level.
+
+Hold HOME and tap ARP to open Zen. Tap SCL to cycle through Train Ride, Break Grid and Port of Echoes. In Port, each musical return brings its original camera shot back. Press HOME to leave Zen.
+
 ## Play the mix on HOME
 
 Select **Master**. Try Glass Buoy. Turn K3 right once to echo the next stab, then turn K1 left to lift out the bass. Return K1 to **Full** on the downbeat. K2 sweeps the filter and K4 drops a beat or rolls the kit. Hold HOME for global Density on K2. [All four controls](BONO.md#play-the-mix)

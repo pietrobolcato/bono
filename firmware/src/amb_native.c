@@ -67,7 +67,7 @@ typedef struct {
     uint8_t tag, schema;
     uint8_t walk[6], lanes[6];
     int8_t octave[4];
-    uint8_t flags, thinning; /* bit 0 train scenery, bit 1 dry monitor */
+    uint8_t flags, thinning; /* bit 0 Train, bit 1 dry monitor, bit 2 Port */
     uint8_t layer_thinning[4]; /* Optional song trailer extension, zero preserves the score. */
     int8_t ceiling, release; /* offsets from the 0.69 limiter defaults */
     uint8_t filter[4]; /* mode in the high nibble, cutoff index in the low */
@@ -178,7 +178,7 @@ static struct {
     int16_t macro_smooth[4][4];
     int32_t master_smooth;
     uint16_t master_raw, gain_origin, pot_origin, last_gain;
-    uint8_t gain_target, master_clutch;
+    uint8_t gain_target, master_clutch, startup_cap, silver_gain;
     uint16_t master_steps, master_limit; /* Session listening level, never restored from a slot. */
     uint32_t control_until, control_activity;
     char notice[38];
@@ -719,7 +719,8 @@ static void amb_stage_take(void)
  * listening limit. Apply it before smoothing, including on outgoing tails. */
 static unsigned amb_capped_master(unsigned gain)
 {
-    return gain>ambr.master_limit?ambr.master_limit:gain;
+    unsigned limit=ambr.silver_gain?819:ambr.master_limit;
+    return gain>limit?limit:gain;
 }
 static unsigned amb_master_goal(void)
 {
@@ -759,7 +760,8 @@ static void amb_install(const amb_piece_t *p)
     amb_limiter_settings(amb_controls.ceiling,amb_controls.release);amb_load_controls=0;
     for(k=0;k<4;k++)amb_bar_octave[k]=amb_controls.octave[k];
     memcpy(ambr.octave_seen,(const void *)ambr.octave_taps,sizeof ambr.octave_seen);
-    ambr.zen_train=amb_controls.flags&1u;
+    ambr.silver_gain=0;
+    ambr.zen_train=(amb_controls.flags&4u)?2:amb_controls.flags&1u;
     amb_monitor_requested=(amb_controls.flags>>1)&1u;
     ambr.generate_queued=0;
     role_serial=role_pending=0;
@@ -805,6 +807,13 @@ static void amb_stage_factory(unsigned scene)
     }
     if(scene==BONO_COUNTERWEIGHT || scene==BONO_GHOST_SIDING)
         bono_stage_grid(&amb_pending,&amb_pending_song.compact,scene);
+}
+/* The 80% audition belongs only to an explicit, stopped factory recall.
+ * Never lift a player-set ceiling, an ADC failure, mute or a live handoff. */
+static int silver_offer(unsigned scene)
+{
+    return scene==BONO_QUICKSILVER && ambr.startup_cap && !song.playing && !ambr.panic &&
+           !amb_monitor_requested && !amb_tail_any() && ambr.master_raw && ambr.master_raw<=991;
 }
 static void amb_start_factory(unsigned scene)
 {
@@ -1975,6 +1984,8 @@ static void amb_master(int32_t raw,int boot)
             /* Respect a low pot, cap a high one at 15%. If the ADC failed,
              * the first valid sample only anchors the knob at silence. */
             ambr.master_limit=clamp((raw*1023+TRAVEL/2)/TRAVEL,0,154);
+            ambr.startup_cap=ambr.master_limit==154;
+            ambr.silver_gain=0;
             ambr.master_steps=0;
             unsigned gain=amb_master_goal();
             ambr.master_smooth=gain*256;
@@ -2025,6 +2036,7 @@ static void amb_master(int32_t raw,int boot)
         uint32_t flags=irq_save();
 #endif
         ambr.master_steps=0;
+        ambr.silver_gain=ambr.startup_cap=0;
         ambr.master_limit=amb.master=(uint16_t)level;
         if(ambr.piece_transition)ambr.piece_master=(uint16_t)level;
         if(amb_pending_ready){
@@ -2105,7 +2117,7 @@ static __attribute__((noinline)) void amb_output(int32_t *out,uint32_t n)
         }
     }
     if(amb_monitor_active)amb_monitor_output(out,n);
-    if(ambr.zen && !ambr.zen_train && song.playing)grid_audio(out,n);
+    if(ambr.zen && ambr.zen_train!=1 && song.playing)grid_audio(out,n);
     else grid_active=0;
     if(amb_scope_target==AMB_SCOPE_MASTER && amb_scope_fill<AMB_SCOPE_N)amb_scope_sound(out,n*2);
 }
@@ -2334,7 +2346,7 @@ static int amb_read_slot(unsigned slot)
         if((c->breaks[1]?c->breaks[1]:4)>(c->breaks[2]?c->breaks[2]:8))return -1;
         for(unsigned k=0;k<4;k++)if(((c->freq_bank[k>>1]>>((k&1)*4))&15)>10 || c->filter[k]>=80 || c->bell_gain[k]<-6 || c->bell_gain[k]>6 || ((c->fx_shape[k]>>4)>6 && (c->fx_shape[k]>>4)<10))return -1;
         for(unsigned i=0;i<4;i++)if(c->layer_thinning[i]>100)return -1;
-        if(c->tag!='T' || c->thinning>100 || c->flags>3 ||
+        if(c->tag!='T' || c->thinning>100 || (c->flags>6 || c->flags==5) ||
            c->walk[0]>7 || c->walk[1]>((c->walk[0]<=1)?218:120) || c->walk[2]>((c->walk[0]<=1)?218:120) || c->walk[3]>80 ||
            c->walk[4]>24 || (c->walk[5]>>5)>BONO_SOUNDS)return -1;
         for(unsigned i=0;i<4;i++)if(c->octave[i]<-3 || c->octave[i]>3)return -1;
@@ -2419,7 +2431,7 @@ static void amb_save(void)
     unsigned index=amb_trailer_index(used);
     saved_controls->schema=(uint8_t)(index+1);
     amb_save_bytes-=sizeof *saved_controls-amb_trailer_bytes[index];
-    saved_controls->flags=(uint8_t)(ambr.zen_train|(amb_monitor_requested?2u:0u));
+    saved_controls->flags=(uint8_t)((ambr.zen_train==2?4:ambr.zen_train)|(amb_monitor_requested?2u:0u));
     for(unsigned k=0;k<4;k++)saved_controls->octave[k]=(int8_t)amb_bar_octave[k];
 #if FELUCCA_FLASH
     irq_restore(flags);
@@ -3235,7 +3247,11 @@ static void amb_rec(void)
                 amb_pending.policy.seed=amb_hash(amb_pending.policy.seed+fm1_ms+0x9e3779b9u*(++ambr.factory_take));
             heard|=1u<<p;
             if(song.playing)amb_queue_recall();
-            else amb_start_factory(p);
+            else {
+                int audition=silver_offer(p);
+                amb_start_factory(p);
+                ambr.silver_gain=audition;
+            }
         }else amb_recall(p-AMB_SCENE_COUNT);
         ambr.piece_preview=255;return;
     }
@@ -3457,7 +3473,7 @@ static void amb_input(void)
             ambr.home_used=1;ambr.zen=!ambr.zen;ambr.view=0;ambr.proposal=ambr.piece_preview=255;
             ambr.recording=ambr.reset_pending=ambr.overwrite=0;ambr.dirty=1;
         }else if(ambr.zen && b==B_SCL && !home){
-            ambr.zen_train^=1;ambr.dirty=1;
+            ambr.zen_train=ambr.zen_train?ambr.zen_train-1:2;ambr.dirty=1;
         }else if(home && b==B_GLO && !ambr.view){
             ambr.home_used=1;
             amb_walk_clock(amb_walk_unit(),!amb_walk_value(0));
@@ -4545,7 +4561,7 @@ static void amb_draw(void)
     lim_meter_on=ambr.view==2 && ambr.page==3 && ambr.fx%5==4 && !ambr.help && !amb_proposing();
     ensemble_metering=(ambr.view==4 && !ambr.help);
     if(!flow_page() || ambr.help)compass_motion.valid=0;
-    if(!ambr.dirty && fm1_ms-ambr.last_draw<(flow_page()?((compass_motion.moving || flow.explore || flow_moving())?40u:80u):(ambr.zen && !ambr.zen_train?33u:(scope || lim_meter_on || ambr.zen || (!ambr.view && !ambr.target && (deck.fill || deck.throwing)))?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u)))return;
+    if(!ambr.dirty && fm1_ms-ambr.last_draw<(flow_page()?((compass_motion.moving || flow.explore || flow_moving())?40u:80u):(ambr.zen && ambr.zen_train!=1?(ambr.zen_train?50u:33u):(scope || lim_meter_on || ambr.zen || (!ambr.view && !ambr.target && (deck.fill || deck.throwing)))?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u)))return;
     ambr.last_draw=fm1_ms;ambr.dirty=0;
     tono_frame_inks=&tono_inks[amb_theme()];
     /* Tono supplies RGB inks independently of the upstream palette. */
@@ -4613,7 +4629,7 @@ static void amb_draw(void)
         amb_number(188,8,amb.global[G_BPM],ADIM);amb_text(211,8,"BPM",ADIM,3);
     }else if(proposal)cv_text(60,5,&AF_M,ambr.evolve_open?"Layer evolution":"Preview",AINK);
     else{
-    amb_text(60,8,ambr.help?"HELP":ambr.view==4?"ENSEMBLE":ambr.view==0?(ambr.zen?(ambr.zen_train?"TRAIN RIDE":"BREAK GRID"):"HOME"):ambr.view==1?"EDIT":ambr.view==2?"GLOBAL":"SAVE",ADIM,10);
+    amb_text(60,8,ambr.help?"HELP":ambr.view==4?"ENSEMBLE":ambr.view==0?(ambr.zen?(ambr.zen_train==2?"PORT":ambr.zen_train?"TRAIN RIDE":"BREAK GRID"):"HOME"):ambr.view==1?"EDIT":ambr.view==2?"GLOBAL":"SAVE",ADIM,10);
     int home_header=!ambr.view && !ambr.help;
     if(!ambr.help && (ambr.view==0 || ambr.view==1 || ambr.view==4)){
         unsigned target=ambr.view==1?ambr.edit_layer+1:ambr.target;
@@ -5021,6 +5037,7 @@ static void amb_draw(void)
             amb_text(16,96,line,ADIM,39);
             while(*line++){}
             amb_text(16,112,line,ADIM,39);
+            if(silver_offer(preview))amb_text(16,130,"MASTER 80% ON RECALL",amb_accent_text(0),26);
         }else{
             cv_text(16,64,&AF_M,"USER SLOT",AINK);
             amb_number(113,69,preview-AMB_SCENE_COUNT+1,AINK);

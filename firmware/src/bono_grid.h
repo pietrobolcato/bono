@@ -64,5 +64,6 @@ static __attribute__((noinline)) void grid_audio(const int32_t *out,unsigned n)
         grid_live.tile[slot][1]=best;
     }
     grid_live.high=g.env[3];
+    for(unsigned k=0;k<4;k++)port_light[k]=g.env[k];
 }
 static grid_frame_t grid_snapshot(void){return grid_live;}

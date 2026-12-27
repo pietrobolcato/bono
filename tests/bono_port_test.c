@@ -1,0 +1,120 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Exercise the actual controller, note renderer, Flow history and RGB565 display. */
+#define BONO_TEST_MAIN bono_port_suite
+#include "bono_test.c"
+#undef main
+static unsigned frame_crc(void)
+{
+    unsigned hash=2166136261u;
+    for(unsigned i=0;i<240*240;i++)hash=(hash^host_screen[i])*16777619u;
+    return hash;
+}
+static int same_site(port_site_t a,port_site_t b)
+{
+    return a.key==b.key && a.kind==b.kind && a.cam==b.cam && a.from==b.from && a.fast==b.fast;
+}
+static void test_memories(void)
+{
+    unsigned returns=0,album=0,nested=0,skips=0;
+    for(unsigned scene=0;scene<=AMB_SCENE_COUNT;scene++){
+        if(scene==AMB_SCENE_COUNT)custom_session();else amb_fixture_scene(scene);
+        ambr.view=0;amb_controls.walk[3]=16;amb_controls.walk[4]=24;
+        /* Never require Zen to have been visible when a source was heard. */
+        ambr.zen=0;flow_reset();
+        unsigned prior[256];
+        for(unsigned i=0;i<256;i++){
+            port_draw();
+            prior[i]=frame_crc();
+            for(unsigned n=0;n<4;n++)port_light[n]=(uint8_t)(i*13+n*19);
+            ambr.step+=128;
+            flow_point_t p=flow_forecast(1);
+            if(p.phase==FLOW_RETURN){
+                unsigned source=0;
+                if(p.seat){
+                    for(unsigned j=0;j<4;j++){
+                        flow_point_t h=flow.album[j];
+                        if(h.seat && h.seat==p.seat && h.hook==p.hook && h.sound==p.sound &&
+                           same_site(p.film,h.film))source=1;
+                    }
+                    album++;
+                }else{
+                    unsigned d=amb_hash(amb.policy.seed+(flow.serial+1)*19333u);
+                    flow_point_t original=flow.trail[2+(d>>17)%(flow.count-2)];
+                    source=same_site(p.film,original.film);
+                    nested+=original.phase==FLOW_RETURN;
+                }
+                assert(source);
+                skips+=p.film.from!=flow.now.film.kind;
+                returns++;
+            }
+            for(int n=0;n<8;n++)port_bar();
+            flow_step(p);flow_apply(1);
+            assert(same_site(port_run.site,p.film) && port_run.cam==p.film.cam && !port_run.bar);
+            if(p.phase==FLOW_RETURN){
+                port_draw();
+                unsigned crc=frame_crc(),found=0;
+                for(unsigned j=0;j<=i;j++)found|=crc==prior[j];
+                assert(found);
+            }
+        }
+    }
+    assert(album && nested && skips);
+    printf("Exact opening frame on %u Flow returns, %u album, %u nested, %u outside route\n",returns,album,nested,skips);
+}
+static void test_port_screen(void)
+{
+    amb_fixture_scene(0);ambr.view=0;amb_target(0);
+    btn_down(B_HOME);press(B_ARP);btn_up(B_HOME);frame();
+    assert(ambr.zen && ambr.zen_train==1);
+    press(B_SCL);assert(ambr.zen && !ambr.zen_train);
+    press(B_SCL);assert(ambr.zen && ambr.zen_train==2);
+    press(B_SCL);assert(ambr.zen && ambr.zen_train==1);
+    press(B_SCL);press(B_SCL);
+    btn_down(B_HOME);press(B_EDIT);btn_up(B_HOME);frame();assert(ambr.help);
+    press(B_HOME);assert(ambr.zen && !ambr.help);
+    press(B_HOME);assert(!ambr.zen);
+    for(unsigned mode=0;mode<=2;mode++)for(unsigned mon=0;mon<2;mon++){
+        ambr.zen_train=mode;amb_monitor_requested=mon;
+        ambr.slot=9+mode*2+mon;ambr.overwrite=0;amb_save();
+        assert(amb_occupied(ambr.slot));
+        ambr.zen_train=0;amb_monitor_requested=0;
+        assert(amb_recall(ambr.slot));
+        assert(ambr.zen_train==mode && amb_monitor_requested==mon);
+    }
+    puts("Train / Grid / Port, Help, exit and save with independent monitor PASS");
+}
+static void test_cameras(void)
+{
+    unsigned seen=0;
+    for(int song_id=0;song_id<=AMB_SCENE_COUNT;song_id++){
+        if(song_id==AMB_SCENE_COUNT)custom_session();else amb_fixture_scene(song_id);
+        amb_walk_clock(WALK_BARS,0);
+        unsigned places=0;
+        for(int j=0;j<180;j++){
+            port_draw();
+            int k=port_run.site.kind;
+            places|=1<<k;seen|=1<<(k*4+port_run.cam);
+            if(!(j%12)){
+                unsigned crc=frame_crc();
+                bono_time.phase=FS*120u;port_draw();
+                assert(crc!=frame_crc());bono_time.phase=0;
+            }
+            port_bar();
+        }
+        if(places!=15)fprintf(stderr,"scene %d places %x\n",song_id,places);
+        assert(places==15);
+    }
+    fprintf(stderr,"cameras %04x\n",seen);assert(seen==65535);
+    printf("%d factory arrangements and a custom session, all districts and cameras with Auto off PASS\n",AMB_SCENE_COUNT);
+    for(int i=0;i<640;i++){
+        unsigned r=amb_hash(i+43);
+        port_cut((port_site_t){.key=r,.kind=i&3,.cam=(i>>2)&3});
+        port_run.bar=i%12;amb.global[G_BPM]=i%2?40:240;
+        bono_time.phase=r%(FS*240u);port_draw();
+    }
+}
+int main(void)
+{
+    memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();fm6_init();
+    test_port_screen();test_memories();test_cameras();
+}

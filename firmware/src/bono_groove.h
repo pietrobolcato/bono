@@ -556,7 +556,10 @@ static void bono_tick(unsigned frames)
      * in-block ownership change must not cancel the rest of a sweep. */
     if(deck.active || deck.floor || deck.request || deck.send || deck.armed)
         deck_clock(straight);
-    if(bono_time.boundary)space_boundary();
+    if(bono_time.boundary){
+        space_boundary();
+        if(bono_time.bar)port_bar();
+    }
     if(space.mode)space_shape(straight);
     if(bono_time.boundary){
         /* Snapshot the finished phrase before the score readers clear it. */

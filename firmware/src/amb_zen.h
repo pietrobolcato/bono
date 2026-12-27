@@ -590,6 +590,7 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
 
 }
 #include "bono_grid_draw.h"
+#include "bono_port.h"
 /* Preserve the actual scenery through the counters. Use spare space beyond
  * this 120-row strip for a tiny copy, never a second framebuffer. */
 static void zen_wordmark(void)
@@ -610,6 +611,7 @@ static void zen_wordmark(void)
 }
 static void amb_draw_zen(void)
 {
+    if(ambr.zen_train==2){port_draw();return;}
     const grid_frame_t frame=grid_snapshot();
     int open=clamp(travel.colour/4,-18,18);
     int darkness=clamp(35-3*open,0,96);
