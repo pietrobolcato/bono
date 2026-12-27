@@ -68,7 +68,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | HOME / Master | Floor, Filter, Throw and Break. Hold HOME for Low EQ, Density, Mid EQ and Tempo |
 | HOME / Layer | Layer shortcuts for mute, solo, sound lock, LFO linking, evolution and HOME + REC to stop or restart the selected layer. The second bank depends on the selected role |
 | Ensemble | Layer gains, generator and effects CPU use, shared FX and REC to stop or restart the selected layer |
-| Zen | HOME + ARP enters. SCL switches Train Ride and Break Grid. Gold marks the current sixteenth. HOME exits. |
+| Zen | HOME + ARP enters. SCL switches Train Ride and Break Grid. A gold edge marks the current tile. HOME exits. |
 | EDIT / Mode | Layer roles, sound editing, source replacement and layer macros |
 | EDIT / Sound | Factory sounds, patch previews, texture family members and voicings for the selected sound |
 | EDIT / Sample | Source, Playback, Character and USB capture |

@@ -74,10 +74,6 @@ static void grid_paint(const grid_frame_t *f,unsigned top)
         if(off>0)for(int j=start;j<end;j++)cv_px[j]=j+off<28800?cv_px[j+off]:0;
         else if(off)for(int j=end-1;j>=start;j--)cv_px[j]=j+off>=0?cv_px[j+off]:0;
     }
-    if(top){
-        int len=(227*((b&15)*4096+frac)+32768)>>16;
-        for(int j=0;j<len;j++)cv_px[116*240+6+j]=RUST;
-    }
     /* Paper grain is registered to the screen, after the horizontal cuts.
      * Convert the six sub-levels to the display's wire order once per strip. */
     uint16_t pal[6][6];

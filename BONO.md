@@ -10,7 +10,7 @@ On HOME, **SELECT** chooses the mix or a layer. **MASTER** starts at the lower o
 
 ## Zen
 
-Hold **HOME** and tap **ARP** to open Zen. Press **SCL** to switch between Train Ride and Break Grid. Tap **HOME** to exit. **HOME + EDIT** opens Help. Train Ride opens first unless you saved another choice. Break Grid replaces Contour in existing saves. Each row is a beat and the gold mark follows the sixteenths from left to right. The loudest fresh attack in each step shapes a tile. Low sounds make discs. Higher bands make arcs, wedges and stripes. A new bar writes over the previous bar as you play.
+Hold **HOME** and tap **ARP** to open Zen. Press **SCL** to switch between Train Ride and Break Grid. Tap **HOME** to exit. **HOME + EDIT** opens Help. Train Ride opens first unless you saved another choice. Break Grid replaces Contour in existing saves. Each row is one beat. A gold edge marks the current tile. The loudest fresh attack in each step shapes a tile. Low sounds make discs. Higher bands make arcs, wedges and stripes. A new bar writes over the previous bar as you play.
 
 ## Play the mix
 
