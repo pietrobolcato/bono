@@ -42,6 +42,12 @@ On HOME, turn **SELECT** from Master to a layer. Its four controls follow the pa
 - **Hold** protects notes or timing. Manual steps, arps, locked parts, fixed takes and protected grids keep their written attacks. Intensity on a protected kit adjusts accents. Push needs a scored groove. Sample, acid and voice patches keep their specialist controls.
 - Hold HOME and turn K2 for saved Density on these performance layers. Open **EDIT → MODE** for the underlying sound macros. **HOME + EDIT** opens the guide. Live offsets do not save. A song recall clears them.
 
+## Follow an LFO
+
+On a layer, turn FREQ in FX → Layer Filter and press **HOME + LFO**. Raise **K3 Depth**. The dot traces one cycle of the selected wave. **MIN** and **MAX** estimate how far both LFOs can move the target. **NOW** shows where it is. Return to the filter and look for the chain. The small value is the base you edit and the large value follows the sweep.
+
+Repeat the link on the same layer to use the other slot. A chain with **1+2** means both are moving that knob. Press **LFO** on the LFO page to switch between slots. Turn each slot’s depth to Off to hear the base alone. The live performance gestures on HOME stay under your control.
+
 ## Make a piece
 
 1. Pick a layer with SELECT on HOME. Open EDIT to choose its role and sound. Press SEQ to open the layer pattern.

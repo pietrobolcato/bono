@@ -24,7 +24,7 @@ Shape a note from its first attack to the tail after release. Try a longer attac
 Shape each percussion hit. Short hits leave room between steps.
 Trim the sample and soften its edges to avoid abrupt starts or stops.
 [lfo]
-HOME + LFO links the last control to LFO 1, then 2, in turn per layer. Press LFO to switch lanes. Raise depth to hear a link.
+HOME + LFO links a knob. LFO switches 1 and 2. The chain shows active slots and base. The large value moves live.
 Set a steady cycle or pick a new rate each cycle for this LFO. Press LFO to switch between LFO 1 and 2.
 [pattern]
 Build phrases from the chord and scale. Set how often notes arrive and how densely the layer plays.
@@ -427,9 +427,9 @@ Set the time to fade after the note ends.
 [modulation_waveform]
 SIN rounds off each turn. TRI rises and falls evenly. SAW ramps then resets. SQR jumps between two levels. S&H holds a new random value each cycle.
 [cycles_per_second]
-Beat divisions follow tempo. Free rates use Hz: 1 Hz takes one second per cycle. Slower rates give a gradual sweep.
+The dot traces one cycle. Beat divisions follow tempo. At 1 Hz the dot crosses once a second.
 [amount_of_modulation]
-Off stops this LFO. Raise depth to increase its effect on the destination.
+MIN and MAX estimate the range of both LFOs. NOW shows the target. Raise depth for more movement. Off stops this LFO.
 [patch_fx_or_pattern]
 SELECT picks Basic, Instrument, Envelope, Filter, Drive, Space, Play, LFO, Macros, EQ, Pattern or Grain. Knob 4 picks a target within that group.
 [generated_hit_density]

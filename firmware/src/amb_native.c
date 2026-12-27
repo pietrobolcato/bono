@@ -2486,7 +2486,7 @@ static void amb_remember_edit(unsigned route)
 static void amb_manual_knob(amb_layer_t *l,unsigned knob,int delta)
 {
     unsigned at=ambr.cursor;
-    if(knob==0){if(amb_mono_role(l)){unsigned bit=1u<<at;if(delta>0)l->drums[3]|=bit;else l->drums[3]&=~bit;}else if(l->role==4)ambr.cursor=(uint8_t)amb_wrap(at+delta,16);}
+    if(knob==0){if(amb_mono_role(l)){amb_remember_edit(ROUTE_COUNT);unsigned bit=1u<<at;if(delta>0)l->drums[3]|=bit;else l->drums[3]&=~bit;}else if(l->role==4)ambr.cursor=(uint8_t)amb_wrap(at+delta,16);}
     else if(l->role==4){
         if(knob==1)ambr.lane=(uint8_t)amb_wrap(ambr.lane+delta,4);
         if(knob==2){
@@ -2692,7 +2692,7 @@ static int amb_filter_editor(const amb_layer_t *l)
 }
 /* Both filter editors use the same physical controls and display units.
  * The synth retains its native 128-step cutoff and legacy modes. */
-static void amb_filter_control(unsigned knob,int delta,char *label,char *value)
+static unsigned amb_filter_control(unsigned knob,int delta,char *label,char *value)
 {
     unsigned k=ambr.edit_layer;amb_layer_t *l=&amb.layer[k];
     int fx=ambr.page==5;
@@ -2739,9 +2739,10 @@ static void amb_filter_control(unsigned knob,int delta,char *label,char *value)
         unsigned order=amb_slope_order(slope);
         if(delta){order=clamp((int)order+delta,1,4);amb_set_slope(k,fx,order==3?5:order==4?3:order);}
         route=fx?ROUTE_FX_SLOPE:ROUTE_SYN_SLOPE;name="SLOPE";unit="dB/oct";v=6*order;id=0;
-    }else {if(label)label[0]=value[0]=0;return;}
-    if(delta){if(!fx)amb_base_revision[k]++;amb_remember_edit(!fx && id?amb_param_route(id):route);return;}
-    if(!label)return;
+    }else {if(label)label[0]=value[0]=0;return ROUTE_COUNT;}
+    if(!fx && id)route=amb_param_route(id);
+    if(delta){if(!fx)amb_base_revision[k]++;amb_remember_edit(route);return route;}
+    if(!label)return route;
     str_cpy(label,name,16);
     if(text)str_cpy(value,text,24);
     else if(knob==1 && v>=1000){
@@ -2750,6 +2751,7 @@ static void amb_filter_control(unsigned knob,int delta,char *label,char *value)
         else fmt_int(value,(v+500)/1000);
         str_cpy(value+str_len(value),"kHz",4);
     }else {if(v<0){value[0]='-';fmt_int(value+1,-v);}else fmt_int(value,v);str_cpy(value+str_len(value),unit,8);}
+    return route;
 }
 static void amb_eq_control(unsigned knob,int delta,char *label,char *value)
 {
@@ -2869,8 +2871,9 @@ static void amb_knob(unsigned knob,int delta)
                 else hi=clamp(hi+delta,lo,limit);
                 *stored_rate=(bars?AMB_RANDOM_BARS:AMB_RANDOM_HZ)|(lo<<7)|hi;
                 amb_base_revision[ambr.edit_layer]++;
-                amb_remember_edit(amb_param_route(P_LRATE));
+                amb_remember_edit(second?ROUTE_COUNT:amb_param_route(P_LRATE));
             }else if(second && knob<2){
+                amb_remember_edit(ROUTE_COUNT);
                 unsigned param=knob?P_LRATE:P_LWAVE;
                 int changed=param_turn(amb_param_desc(l,param),knob?rate:amb_edit_second()->wave,delta);
                 if(knob)*stored_rate=changed;else amb_edit_second()->wave=changed;
@@ -2885,6 +2888,7 @@ static void amb_knob(unsigned knob,int delta)
         } else if(ambr.page==4) {
             if(bono_source(ambr.edit_layer)){
                 unsigned k=ambr.edit_layer;
+                amb_remember_edit(knob==1 && bono_source(k)==BONO_GRID && l->role!=4?ROUTE_SPEED:ROUTE_COUNT);
                 if(!knob)bono_pick_source(k,delta);
                 else if(knob==1){
                     if(amb_controls.groove[k]==BONO_GRID)l->speed=clamp((int)l->speed+delta,0,3);
@@ -3638,6 +3642,8 @@ static void amb_number(int x,int y,int n,uint16_t color)
     amb_text(x,y,b,color,10);
 }
 /* The HOME meter uses the same value snapshot as its numeric readout. */
+static const char *const amb_play_modes[]={"UP","DOWN","WALK","CHORD","SPARSE","CHANT","Arp"};
+static const char *const amb_noise_modes[]={"STEADY","PULSE","DRIFT","BURSTS","SPARSE"};
 static int amb_home_meter;
 static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
 {
@@ -3771,8 +3777,6 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
                 return 0;
             }
             static const char *const pitched[4]={"MODE","SPEED","DENSITY","FOLLOW"};
-            static const char *const modes[]={"UP","DOWN","WALK","CHORD","SPARSE","CHANT"};
-            static const char *const texture[5]={"STEADY","PULSE","DRIFT","BURSTS","SPARSE"};
             id=amb_pattern_param(l,knob);
             if(!l->generated){
                 if(!knob && amb_mono_role(l)){str_cpy(label,"SLIDE IN",16);str_cpy(value,(l->drums[3]>>ambr.cursor)&1?"ON":"OFF",24);return 0;}
@@ -3788,7 +3792,7 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
             }else if(!id){
                 str_cpy(label,l->role==4?drums[knob]:pitched[knob],16);
                 if(l->role==4) v=knob==0?l->density:knob==1?l->swing:knob==2?l->fill:l->mutation;
-                else if(knob==0) {str_cpy(value,l->role==5 && !amb_legacy_texture(l)?texture[l->mode]:modes[l->mode],24);return 0;}
+                else if(knob==0) {str_cpy(value,l->role==5 && !amb_legacy_texture(l)?amb_noise_modes[l->mode]:amb_play_modes[l->mode],24);return 0;}
                 else if(knob==1) {str_cpy(value,amb_speeds[l->speed],24);return 0;}
                 else v=knob==2?l->density:l->follow;
             }
@@ -3843,6 +3847,7 @@ static void amb_chord_label(unsigned degree,char *text)
     str_cpy(text,N_NOTE[pcs[0]],16);
     str_cpy(text+str_len(text),fifth==6?(n>3?"m7b5":"dim"):third==3?(n>3?"m7":"m"):n>3?(seventh==11?"maj7":"7"):"",16-str_len(text));
 }
+#include "amb_lfo_display.h"
 static uint32_t amb_lfo_phase(unsigned k){return amb_lfo_page[k]?amb_second[k].phase:trk[k].lfo_ph;}
 /* Compare the programmed destination to the current edited baseline. */
 
@@ -4589,15 +4594,15 @@ static void amb_draw(void)
             cv_bg=ABG;
         } else if(ambr.view==1 && ambr.page==3) {
             unsigned shape=amb_second_editor()?amb_edit_second()->wave:trk[ambr.edit_layer].p[P_LWAVE];uint32_t rnd=amb_edit_random();uint32_t ph=amb_lfo_phase(ambr.edit_layer);int last=0;
-            amb_scope(82);
+            amb_scope(75);
             for(i=0;i<=200;i++){
-                int y=82-lfo_shape(shape,rnd,i*21474836u)*22/32768;
+                int y=75-lfo_shape(shape,rnd,i*21474836u)*17/32768;
                 if(i){cv_line(18+i,last,19+i,y,DISPLAY_TRACE);cv_rect(19+i,y+1,1,1,DISPLAY_TRACE);}
                 last=y;
             }
-            int x=19+(int)((ph>>16)*200u/65536u),y=82-lfo_shape(shape,rnd,ph)*22/32768;
-            cv_line(x,56,x,107,TONO_ORANGE);tono_disc(x,y,3,TONO_ORANGE);
-            amb_text(17,112,"0",SCOPE_INK,1);amb_text(178,112,"1 CYCLE",SCOPE_INK,8);cv_bg=ABG;
+            int x=19+(int)((ph>>16)*200u/65536u),y=75-lfo_shape(shape,rnd,ph)*17/32768;
+            cv_line(x,55,x,95,TONO_ORANGE);tono_disc(x,y,3,TONO_ORANGE);
+            amb_lfo_range(ambr.edit_layer,amb_edit_dest(l));cv_bg=ABG;
             if(!ambr.bank){char label[16],dest[24];amb_knob_value(3,label,dest);
             amb_text(10,133,amb_route_groups[amb_route_group(amb_edit_dest(l))],ADIM,12);amb_text(84,133,dest,AINK,18);}
         } else if(ambr.view==1 && ambr.page==4 && amb_arp_active(l)){
@@ -4908,7 +4913,8 @@ static void amb_draw(void)
         int left=9+k*width;
         if(k)cv_rect(left-4,4,1,39,ALINE);
         uint16_t accent=amb_theme()?amb_accent(k):TONO_ORANGE;
-        amb_text(left,5,label,amb_theme()?amb_accent_text(k):ADIM,9);cv_rect(left,19,17,2,accent);
+        amb_text(left,5,label,amb_theme()?amb_accent_text(k):ADIM,9);
+        if(!amb_link_card(k,left,value,amb_theme()?amb_accent_text(k):accent))cv_rect(left,19,17,2,accent);
         if(text_w(&AF_M,value)<=width-3)cv_text(left,24,&AF_M,value,AINK);
         else amb_text(left,27,value,AINK,width==114?18:width==76?12:9);
         if(amb_theme() && ambr.view==0){

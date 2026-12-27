@@ -70,7 +70,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | EDIT / Sample | Source, Playback, Character and USB capture |
 | EDIT / Sound detail | Engine, Filter and Play controls. Drum kits also explain their individual voice levels |
 | EDIT / Envelope | Attack, decay, sustain and release, with separate explanations for drum hits and sample one-shots |
-| EDIT / LFO | Waveform, speed, depth and modulation destination |
+| EDIT / LFO | One cycle, its phase marker, estimated target limits, live value, speed, depth and destination |
 | EDIT / LFO Rate | Fixed or random timing, rate limits and beat-synced durations |
 | EDIT / Pattern / Arp | Play the current song chord or use Held or Latch. The pitch display follows the source. Choose note order and octave range on the main page. Press ARP for source, timing, gate and order. Up/Dn and Dn/Up turn around without repeating the ends. Random chooses a chord tone at each onset |
 | EDIT / Pattern | Automatic generation and manual steps, with pitched, drum, texture and mono editing behavior |
@@ -110,7 +110,7 @@ Select a pitched layer, open SEQ, switch to Manual and enter your phrase in the 
 
 **Manual Arp** plays a recorded melody in either of two ways. Turn STYLE to **Phrase** to cycle through its distinct pitches on the written rhythm. ORDER sets the direction and RANGE spans one to three octaves. Choose **Chord** to start on each written pitch and fit two to four HITS inside its step, using the current song chord for the replies. Rests and step velocities follow the recording in both styles. The grid shows the written notes in grey and the arp in the layer colour. Turn MODE to Off to hear the original. EDIT returns to the step editor.
 
-Turn an Arp knob and press **HOME + LFO** to assign it. In Auto this works for Mode, Speed (Steady timing), Order, Range, Source, Timing and Gate. In Manual it works for Mode, Style, Order, Range and Hits. Assignments alternate between the layer’s two LFOs. Raise DEPTH above Off and adjust RATE to hear the movement. The knob shows the saved centre value. Press LFO on its page to switch slots, or set a slot’s DEPTH to Off to bypass it.
+Turn an Arp knob and press **HOME + LFO** to assign it. In Auto this works for Mode, Speed (Steady timing), Order, Range, Source, Timing and Gate. In Manual it works for Mode, Style, Order, Range and Hits. Assignments alternate between the layer’s two LFOs. Raise DEPTH above Off and adjust RATE to hear the movement. A chain shows the active LFOs as 1, 2 or 1+2. The small value is your base setting. The large value follows modulation. On LFO, the dot traces one waveform cycle. MIN and MAX estimate the range from both depths. NOW follows the current target. The two waves may cancel or reinforce each other. Your base setting stays intact. Press LFO on its page to switch slots, or set a slot’s DEPTH to Off to bypass it.
 
 Lower Choir and Upper Choir are original synthesized ensembles. Choose them from Pad for sustained notes or Sample to change the loop and trim.
 

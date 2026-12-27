@@ -172,6 +172,8 @@ Hold HOME on Master for **Low EQ**, **Density**, **Mid EQ** and **Tempo**. The t
 
 On EDIT → LFO, SELECT jumps between categories and knob 4 browses destinations inside the selected category. For Open Aah choose Instrument → BREATH. For grain amount choose Grain → MIX. Both controls route immediately. Raise DEPTH to hear the movement. Continuous parameters move around the edited value. Pattern changes take effect at their next scheduled event, and note modulation preserves rests. Each layer stores a route for each LFO. Changing patch loads the new patch’s default route.
 
+The plot shows one cycle of the selected LFO. Its dot follows the current phase. **MIN** and **MAX** estimate the target’s limits with both depths combined. **NOW** follows the live target. Pattern changes are heard on the next relevant step. A chain beside the control shows **1**, **2** or **1+2** for the active LFOs. The small number is the base you edit. The large value follows modulation. Turn K3 DEPTH to Off on both LFOs to remove the chain.
+
 While editing a layer, turn a parameter knob and then hold **HOME** and tap **LFO** to open LFO with that parameter linked. For example, turn FREQ in Layer FX → Layer Filter, then press HOME + LFO to sweep that filter. Its frequency knob moves in 100 Hz steps above the 80 Hz minimum. Successful links alternate between LFO 1 and LFO 2 on that layer. The editor opens the assigned lane. Both lanes keep their waveform, rate and depth. Each layer remembers its own last knob edit until its sound is replaced or restored. If the last edited control has no LFO destination, the current destination stays selected and the screen shows a notice.
 
 On HOME, hold HOME and tap GLO to toggle Auto. EDIT on Flow opens Movement. SELECT opens Handoffs. K1 sets Tail from 0.25 to 30 seconds in quarter-second steps. K2 selects Crossfade or Release.
@@ -230,12 +232,7 @@ The twelve Generate recipes are Loose Pulse, Night Circuit, Acid Hocket, Slipstr
 
 On GLO → Generate, SAVE opens four global user generator slots. SELECT or PRESETS chooses a slot. REC stores the four displayed generator settings. An occupied slot asks for REC again. HOME cancels. During playback the captured settings persist when playback stops. Recall a user slot after the factory recipes with PRESETS, then REC. A playing song applies the recall on the next four-bar boundary.
 
-On HOME, hold HOME and turn K2 on Master to set global Density. On a layer,
-K2 alone thins new attacks. At 100% the authored rhythm plays in full.
-Existing notes and effect tails finish naturally. Hold HOME and turn K2
-on a layer to reach its original sound macro. To assign a layer control,
-turn any HOME knob, then press HOME + LFO to link that control. Set DEPTH
-on the LFO page to hear modulation. Each song saves its four layer densities.
+On HOME, hold HOME and turn K2 on Master for global Density. With a layer’s live controls showing, hold HOME and turn K2 to thin the layer. At 100% the authored rhythm plays in full. Existing notes and tails finish naturally. Each song saves its four layer densities. For a linkable layer parameter use EDIT or a held HOME control. The four Master controls and the role-specific live performance knobs stay under your hands.
 
 GLO → Generate shows a miniature score for the pitch-based phrase modes.
 Gaps and slides identify Acid Line (9), three passes of one motif identify
