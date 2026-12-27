@@ -16,6 +16,7 @@ At power-on, Splice plays as the record slides together. Press PLAY for Silt Ret
 | Ghost Siding | Sparse ticks and a written Wood Sub phrase. Its starting layers already carry +13 of Travel. |
 | Glass Buoy | Hollow percussion, a round sub and clipped dub chords at 128 BPM. |
 | Sluice | A faster broken pulse, a twin sub and gated chords at 135 BPM. |
+| Quicksilver | A sliding Acid lead on L3 over broken drums, a round sub and soft strings at 131 BPM. |
 
 After power-on, the first recall of each song plays the audition seed. A second recall can vary the journey. Blank Session gives you four empty grids. In every song, each layer can follow the Conductor, borrow a scored part or play a pattern you write. [Playing guide](BONO.md)
 

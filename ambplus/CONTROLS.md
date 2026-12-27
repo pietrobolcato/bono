@@ -77,6 +77,8 @@ Select a layer on HOME, open SEQ and turn PRESETS to borrow a part. Glass Buoy o
 
 HOME PRESETS previews a song. REC recalls it. In a layer’s SEQ page PRESETS chooses an independent phrase, Conductor, My grid or Acid on Bass and Lead. The four groove knobs set source, section, swing and motion. REC captures a scored bar. HOME ALGORITHM adjusts unlocked grooves. Open GLO → Generate. Conductor counts layers using the global generator. Follow counts grooves using Interplay. Press EDIT and turn the corresponding layer knob right for Follow or left for Free. Factory grooves start Free. Manual parts retain their timing. The song stores each switch. [Play and save your own piece](../BONO.md).
 
+**Try Quicksilver.** On HOME, turn PRESETS to Quicksilver and press REC. Select L3 and press SEQ. Start PLAY. The opening uses Phrase 6 with 11 hits, 48% Accent and 60% Slide. Turn K1 three clicks left to hear Phrase 3 on the next bar. Press HOME to let Flow vary the line and bring it back.
+
 **SEQ → Acid** is two PRESETS clicks left of Conductor on Bass and Lead. K1 picks a scale phrase (1–7), K2 sets the number of hits (1–16), K3 adds accents and K4 joins notes with slides (0–100%). Edits land on the next bar while playing. REC copies the live line to My grid and enters Manual. For a written grid, confirm with REC again within four seconds or leave the page to cancel. In Flow, Auto with Groove or Both can vary an unlocked line after you leave the editor. Return restores the chosen phrase. On Acid Ribbon and Acid Undertow, HOME K2 adjusts resonance. Hold HOME and turn K2 for saved layer density.
 
 The playable instrument is the real `.fwsc` package in Joakim Eriksson's FM1 hardware emulator. The handoff HTML is a visual specification. Use one sounding instance at low volume; preserve unsaved emulator work before switching packages.
@@ -95,7 +97,7 @@ On every screen with a footer, lay out shortcuts from left to right in reading o
 
 With GLO Flow set to Groove or Both, turn HOME ALGORITHM outward to hear a borrowed rhythm develop into a new phrase. Farther out, the scored kit moves the kick and snare, the sub and stabs trade answers, and pitched parts follow an eight-bar contour in your note pool. HOME + PLAY protects a layer.
 
-On HOME, PRESETS browses Silt Return, Switchyard, Night Relay, Slip Cut, Blank Session, Counterweight, Ghost Siding, Glass Buoy and Sluice, followed by occupied user slots. REC recalls the selected arrangement.
+On HOME, PRESETS browses Silt Return, Switchyard, Night Relay, Slip Cut, Blank Session, Counterweight, Ghost Siding, Glass Buoy, Sluice and Quicksilver, followed by occupied user slots. REC recalls the selected arrangement.
 - **REC commits, HOME cancels.** Browsing a proposed change is silent. Numbered knobs are direct performance or parameter edits. Retain dedicated actions such as REC for pattern entry and SAVE for storage. Add contextual help, a pending REC light, and tests for browsing, cancellation and commit with each new proposal.
 
 - On HOME, **SELECT** chooses the mix or a layer. **MASTER** starts at the lower of the physical position and 15%. A recall can play quieter but cannot raise your listening limit. Turn MASTER on the mix to set a new limit. Hold HOME to reposition the knob silently. Both ends of the dial remain reachable. In EDIT → SOUND the pot controls the edited layer. When you adjust layer gain, its level appears on HOME for 1.2 seconds.

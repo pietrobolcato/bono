@@ -28,16 +28,18 @@ static unsigned bono_wire_source(unsigned g)
 }
 static unsigned bono_take_bank(unsigned scene)
 {
+    if(scene==BONO_QUICKSILVER)return 4; /* Revoice the Tide kit, sub and strings. */
     return scene<BONO_BLANK?scene:scene>=BONO_GLASS_BUOY?4+scene-BONO_GLASS_BUOY:0;
 }
 static void amb_make_scene(amb_piece_t *p,unsigned scene)
 {
     unsigned bank=bono_take_bank(scene);
-    static const uint8_t tempo[]={110,134,144,152,124,124,124,128,135};
+    static const uint8_t tempo[]={110,134,144,152,124,124,124,128,135,131};
     memset(p,0,sizeof *p);
     p->magic=AMB_MAGIC;p->version=AMB_VERSION;
     amb_policy_init(&p->policy,0x424f4e00u+scene);
     p->release_ms=1500;p->master=scene==3?797:850;p->key=scene==BONO_BLANK?0:bono_keys[bank];
+    if(scene==BONO_QUICKSILVER)p->key=4;
     p->evolve[0]=100;p->evolve[1]=35;p->evolve[2]=20;p->evolve[3]=15;
     for(unsigned i=0;i<G_COUNT;i++)p->global[i]=GP[i].def;
     p->global[G_BPM]=tempo[scene];p->global[G_RTYPE]=5;p->global[G_RSIZE]=88;
@@ -90,6 +92,16 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
             l->base[P_E5]=46;l->base[P_E6]=73;l->base[P_E7]=41;
         }
         p->grain[k][1]=50;p->grain[k][3]=20;
+    }
+    if(scene==BONO_QUICKSILVER){
+        amb_layer_t *l=p->layer+2;
+        amb_fill_patch(l,p->key,2,7,1);
+        l->speed=0;l->base[P_TRANS]=0;
+        p->layer[0].level=106;p->layer[1].level=93;l->level=95;p->layer[3].level=88;
+        l->macro[0]=70;l->macro[1]=82;l->macro[2]=77;l->macro[3]=54;
+        l->base[P_DLY]=41;l->base[P_REV]=49;l->base[P_PAN]=-7;
+        l->base[P_LRATE]=9;l->lfo_depth=34;
+        p->global[G_DFDBK]=79;
     }
     amb_anchor_master(p);
 }

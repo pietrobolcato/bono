@@ -2,6 +2,7 @@
 
 - Break Grid replaces Contour. Open Zen with HOME + ARP and use SCL to alternate between Train Ride and Break Grid. Each sixteenth listens to the live mix. The active tile keeps its gold edge. The bottom progress line is gone.
 - Bass and Lead offer Acid in SEQ. Phrase, Density, Accent and Slide take effect at the next bar. REC captures the playing line to My grid.
+- Quicksilver adds a 131 BPM Acid arrangement after Sluice. Select L3 and open SEQ to edit the line. Flow can vary the phrase and bring it back.
 - Link a supported control with HOME + LFO. The chain shows which slots move the value. The LFO page shows the estimated range.
 - MASTER starts at the lower of the physical position and 15%. Turning it during a recall updates the listening limit.
 - SAVE has 32 slots with optional seven-character names and 48 coloured icons. K4 can rename an occupied slot without replacing its music. Slots 1–8 retain their previous addresses.

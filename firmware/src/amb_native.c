@@ -197,7 +197,7 @@ static unsigned amb_global_index(unsigned page)
 }
 static const char *const AMB_MOOD[7] = {"homeward","warmer","brighter","suspended","deeper","open","darker"};
 enum { BONO_BLANK=4, BONO_COUNTERWEIGHT, BONO_GHOST_SIDING,
-       BONO_GLASS_BUOY, BONO_SLUICE, AMB_SCENE_COUNT };
+       BONO_GLASS_BUOY, BONO_SLUICE, BONO_QUICKSILVER, AMB_SCENE_COUNT };
 static const char *amb_scene_text(unsigned scene)
 {
     static const char *const names[]={
@@ -209,7 +209,8 @@ static const char *amb_scene_text(unsigned scene)
         "Counterweight\0Locked sub and broken kit\0Linen and tine replies",
         "Ghost Siding\0Wood sub and sparse ticks\0A groove already in motion",
         "Glass Buoy\0Hollow toms and sub\0Bells into rising strings",
-        "Sluice\0Twin pulse and tape hiss\0Gated chords open into dub"
+        "Sluice\0Twin pulse and tape hiss\0Gated chords open into dub",
+        "Quicksilver\0Broken drums and strings\0L3 Acid slides into dub"
     };
     return names[scene<AMB_SCENE_COUNT?scene:BONO_BLANK];
 }
@@ -794,6 +795,13 @@ static void amb_stage_factory(unsigned scene)
     for(unsigned k=0;k<4;k++){
         amb_pending_song.compact.groove[k]=take?1+bono_take_bank(scene)*4+k:0;
         amb_pending_song.compact.motion[k]=45;
+    }
+    if(scene==BONO_QUICKSILVER){
+        amb_song_controls_t *c=&amb_pending_song.compact;
+        c->groove[0]=5;c->groove[1]=6;c->groove[2]=BONO_ACID;c->groove[3]=4;
+        for(unsigned k=0;k<4;k++)c->motion[k]=53;
+        c->walk[1]=2;c->walk[2]=4;
+        acid_store(c,2,(acid_line_t){6,11,48,60});
     }
     if(scene==BONO_COUNTERWEIGHT || scene==BONO_GHOST_SIDING)
         bono_stage_grid(&amb_pending,&amb_pending_song.compact,scene);

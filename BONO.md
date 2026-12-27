@@ -66,6 +66,10 @@ Silt Return, Switchyard and Night Relay run for 24 bars before the first handoff
 
 ## Play an Acid line
 
+**Try Quicksilver.** From Silt Return on HOME, turn PRESETS left once if all user slots are empty. Otherwise browse to Quicksilver by name. Press REC. Select L3 and press SEQ. Start PLAY. The opening uses Phrase 6 with 11 hits, 48% Accent and 60% Slide. Turn K1 three clicks left to hear Phrase 3 on the next bar. Press HOME to let Flow vary the line and bring it back.
+
+Quicksilver starts Flow at Fast, Endless and 85% Memory. It can change every two or four bars. Hollow Perc and Round Sub play the Broken kit and Broken sub parts. Lowpass Strings holds the Dub bed. The Acid Ribbon lead has a slow filter sweep. Try lowering K1 on its HOME page until you can hear the strings between the accents.
+
 Start Glass Buoy, select L2 on HOME and press **SEQ**. Turn **PRESETS** seven clicks right from Tide sub to **Acid**. From Conductor, turn two clicks left. Try this on a Lead with Acid Ribbon or a Bass with Acid Undertow. The other parts keep playing. On these two sounds the HOME knobs control Cutoff, Resonance, Env Mod and Decay. Hold HOME and turn K2 for saved layer density.
 
 | SEQ | What to try |
@@ -89,7 +93,7 @@ Back on HOME, turn **PRESETS** past the factory songs to see your saved names an
 
 ## Tide Pool
 
-From Silt Return with empty user slots, turn PRESETS left twice for **Glass Buoy** or once for **Sluice**, then press REC and PLAY. When slots are occupied, browse by name. Each arrangement runs for 96 bars, then develops in eight-bar phrases with a shared break every sixth phrase. Flow gives those opening bars priority at Motion 45. To repeat the original score, recall the song, turn Auto off in GLO and set Motion to 0 on each layer.
+From Silt Return with empty user slots, turn PRESETS left three clicks for **Glass Buoy** or two for **Sluice**, then press REC and PLAY. When slots are occupied, browse by name. Each arrangement runs for 96 bars, then develops in eight-bar phrases with a shared break every sixth phrase. Flow gives those opening bars priority at Motion 45. To repeat the original score, recall the song, turn Auto off in GLO and set Motion to 0 on each layer.
 
 | Song | Kit | Bass | Pitched part | Atmosphere |
 |---|---|---|---|---|

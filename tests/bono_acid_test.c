@@ -14,6 +14,23 @@ static void elect(unsigned k)
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();fm6_init();amb_init();
+    /* The new song is the last factory stop. It opens directly on an
+     * editable Acid source, including after a normal user slot recall. */
+    assert(BONO_QUICKSILVER==9 && amb_next_piece(0,-1)==BONO_QUICKSILVER);
+    turn(EN_PRESET,-1);assert(ambr.piece_preview==BONO_QUICKSILVER);
+    press(B_REC);assert(amb.global[G_BPM]==131 && amb.key==4 && amb_valid(&amb));
+    assert(!flow.opening && flow_pace()==3 && amb_walk_value(0));
+    assert(amb_controls.groove[0]==5 && amb_controls.groove[1]==6 && amb_controls.groove[3]==4);
+    acid_line_t opening={6,11,48,60},heard=acid_current(2);
+    assert(acid_active(2) && amb_acid(amb.layer+2) && !memcmp(&opening,&heard,sizeof opening));
+    turn(EN_SELECT,3);press(B_SEQ);
+    assert(ambr.edit_layer==2 && ambr.view==1 && ambr.page==4);
+    assert(amb_screen_card(&amb.layer[2])==H_acid_line && amb_help_pages(NULL)==5);
+    for(unsigned k=0;k<4;k++)assert(amb_knob_card(&amb.layer[2],k)==H_acid_line+1+k);
+    press(B_HOME);
+    ambr.view=3;ambr.slot=12;amb_save();assert(amb_occupied(12));
+    amb_fixture_scene(0);assert(amb_recall(12));
+    heard=acid_current(2);assert(acid_active(2) && !memcmp(&opening,&heard,sizeof opening));
     amb_fixture_scene(BONO_GLASS_BUOY);
     elect(0);assert(bono_source(0)==24);
     elect(3);assert(bono_source(3)==24);

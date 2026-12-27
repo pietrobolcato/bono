@@ -593,7 +593,7 @@ static void check_role_travel(void)
 
 static void check_tides(void)
 {
-    assert(AMB_SCENE_COUNT==9);
+    assert(AMB_SCENE_COUNT==10);
     amb_fixture_scene(BONO_COUNTERWEIGHT);
     ambr.view=3;ambr.slot=2;ambr.overwrite=1;amb_save();
     assert(amb_saved_song.compact.groove[2]==17);
