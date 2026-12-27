@@ -86,7 +86,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | GLO / Flow | SELECT previews the route. REC takes a move. PRESETS selects the scope. K1–K4 set Pace, Change, Memory and Auto |
 | Flow / Timing | Movement and Handoffs share the EDIT screen. SELECT switches pages |
 | Explore | HOME + ALGORITHM from Master or Flow, K1 pulse, K2 energy, REC to go, HOME to exit, GLO for Flow |
-| SAVE | Choose a user slot, capture a song and confirm replacement if a song already occupies the slot |
+| SAVE | SELECT picks slot 1–32. K1 selects a position, K2 a character, K3 an icon. On a saved slot K4 chooses Song or Name only. REC saves and a second REC confirms song replacement. PLAY stops playback and writes queued saves. |
 | Song preview | HANDOFF selects Recall, By layer or Thin & build. LENGTH sets the number of bars for the two gradual handoffs. The mix and tempo settle by the last bar, with harmony changing midway. REC confirms and HOME cancels a queued recall before the first downbeat |
 | Preset and Generate dialogs | Browse, apply or store a page preset or Generate recipe |
 | Chord, Role and Sound proposals | Confirm what changes in the harmony, layer role or patch and when it takes effect |

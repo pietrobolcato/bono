@@ -133,19 +133,22 @@ static int st_current(uint32_t obj, st_hdr_t *h)
 }
 
 /* load the whole object into dst; returns its length, or -1 if it does not fit */
-static int st_load(uint32_t obj, void *dst, uint32_t max)
+static int st_load_tag(uint32_t obj, void *dst, uint32_t max, void *tag)
 {
     uint32_t i;
     st_hdr_t h;
     if (obj >= OBJ_COUNT || st_current(obj, &h) < 0 || h.len > max)
         return -1;
+    if (tag) memcpy(tag, h.rsv, sizeof h.rsv);
     for (i = 0; i < h.len; i++)
         ((uint8_t *)dst)[i] = st_buf[i];
     return (int)h.len;
 }
 
+static int st_load(uint32_t obj, void *dst, uint32_t max) { return st_load_tag(obj, dst, max, 0); }
+
 /* save into copy `to` (0 A, 1 B; -1: the one that is not the current copy, as st_save) */
-static int st_save_to(uint32_t obj, const void *src, uint32_t len, int to)
+static int st_save_tag(uint32_t obj, const void *src, uint32_t len, int to, const void *tag)
 {
     uint32_t seq, base, off;
     int cur, rc;
@@ -172,7 +175,10 @@ static int st_save_to(uint32_t obj, const void *src, uint32_t len, int to)
     h.seq = seq + 1u;
     h.len = len;
     h.crc = st_crc32(st_buf, len);
-    h.rsv[0] = h.rsv[1] = 0xFFFFFFFFu;
+    /* Optional eight-byte label shares the selected copy's header CRC.
+     * All ordinary writes retain the original erased reserved words. */
+    if (tag) memcpy(h.rsv, tag, sizeof h.rsv);
+    else h.rsv[0] = h.rsv[1] = 0xFFFFFFFFu;
     h.hcrc = st_crc32(&h, sizeof h - 4u);
     if ((rc = st_prog(base, &h, sizeof h)) != 0)       /* the commit record, last */
         return rc;
@@ -185,4 +191,6 @@ static int st_save_to(uint32_t obj, const void *src, uint32_t len, int to)
     return 0;
 }
 
+static int st_save_to(uint32_t obj, const void *src, uint32_t len, int to)
+{ return st_save_tag(obj, src, len, to, 0); }
 static int st_save(uint32_t obj, const void *src, uint32_t len) { return st_save_to(obj, src, len, -1); }

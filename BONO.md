@@ -58,6 +58,14 @@ Repeat the link on the same layer to use the other slot. A chain with **1+2** me
 
 Silt Return, Switchyard and Night Relay run for 24 bars before the first handoff. Slip Cut runs for 36. Its Cut break groove plays an original stereo Dust Steps recording in slices with short overlaps and pitch changes. Choose another kit and the same rhythm triggers that kit’s drum voices. The long factory event lists retain their substep timing and chord voicings. A captured manual bar has the resolution of the step editor and one written pitch per melodic step.
 
+## Save and recognise a song
+
+From HOME, press **SAVE**. Turn **SELECT** to pick one of 32 slots. K1 moves the cursor, K2 writes a letter, digit, space or dash, and K3 chooses one of 48 coloured icons or Off. The seven-character name and icon are optional. Press **REC** to save. An occupied slot needs a second press of REC to replace it. HOME cancels unconfirmed edits.
+
+To rename a saved song while playing something else, select its slot, turn K4 to **Name only**, edit the name or icon, then press **REC**. The music already in the slot stays intact. During playback, a confirmed save waits for STOP. Wait for **SONG SAVED** or **LABEL SAVED** before powering down.
+
+Back on HOME, turn **PRESETS** past the factory songs to see your saved names and icons. REC recalls the selection. Bono 0.4 songs stay in slots 1–8, ready for a name.
+
 ## Tide Pool
 
 From Silt Return with empty user slots, turn PRESETS left twice for **Glass Buoy** or once for **Sluice**, then press REC and PLAY. When slots are occupied, browse by name. Each arrangement runs for 96 bars, then develops in eight-bar phrases with a shared break every sixth phrase. Flow gives those opening bars priority at Motion 45. To repeat the original score, recall the song, turn Auto off in GLO and set Motion to 0 on each layer.

@@ -24,14 +24,15 @@ static int st_read(uint32_t off,void *dst,uint32_t n)
 { assert(off+n<=sizeof amb_nor);memcpy(dst,amb_nor+off,n);return 0; }
 static int st_erase(uint32_t off)
 {
-    assert((off>=0x97000 && off<0x9f000) || (off>=0xa0000 && off<0xa8000));
+    assert(!(off&4095u));
+    assert((off>=0x97000 && off<0x9f000) || (off>=0xa0000 && off<0xd8000));
     if(amb_flash_fail==0)return -1;if(amb_flash_fail>0)amb_flash_fail--;
     memset(amb_nor+off,255,4096);amb_writes++;return 0;
 }
 static int st_prog(uint32_t off,const void *src,uint32_t n)
 {
     const uint8_t *p=src;unsigned i;
-    assert((off>=0x97000 && off+n<=0x9f000) || (off>=0xa0000 && off+n<=0xa8000));
+    assert((off>=0x97000 && off+n<=0x9f000) || (off>=0xa0000 && off+n<=0xd8000));
     if(amb_flash_fail==0)return -1;if(amb_flash_fail>0)amb_flash_fail--;
     for(i=0;i<n;i++)amb_nor[off+i]&=p[i];return 0;
 }

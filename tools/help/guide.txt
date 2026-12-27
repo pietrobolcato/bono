@@ -60,7 +60,7 @@ Choose the shortest and longest wait after the opening. Equal values give a fixe
 Set tails, handoffs and My grid. Auto FX can also thin a part or let it rest in Endless. SELECT returns to Movement. EDIT closes Timing.
 [modal]
 Choose HANDOFF and LENGTH. REC queues the next bar. Try Solar A to Solar B by layer over 8 bars. Gradual recalls change harmony midway. HOME cancels before the start.
-Save a snapshot of the current song in a user slot. During play the snapshot writes when playback stops.
+SELECT picks a slot. REC saves music and label. Name only keeps the saved music. During play, STOP writes the save.
 The slot already has a save. Confirm to replace it, or cancel to keep its contents.
 Restore this layer's sound, mix and pattern from the last loaded piece. Other layers keep playing.
 Keep the role to change its sound, or replace the role and start an automatic pattern. During play the change lands next bar.
@@ -641,3 +641,9 @@ Take the break out of the room or wash it in reverb.
 Dip or bloom for one bar. The slices keep their timing.
 [bono_ride_home]
 K1 to K3 ride this part. Centre to reset. K4 plays once next bar. Hold protects notes. Live moves clear on recall.
+[slot_label]
+Choose one of seven letters. SELECT changes slots and clears your edits.
+Choose A-Z, 0-9, dash or space. Space clears a letter.
+48 icons in six colours. Left from Off picks a check mark.
+Song saves this mix. Name only changes the saved label and icon.
+PLAY stops and writes the save. HOME leaves it queued.

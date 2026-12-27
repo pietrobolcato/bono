@@ -10,7 +10,7 @@
 #define AMB_LAYERS 4u
 #define AMB_CHANT 5u
 #define AMB_ARP 6u
-#define AMB_SLOTS 8u
+#define AMB_SLOTS 32u
 #define AMB_MAX_TAIL_MS 30000
 #define AMB_SAMPLE_ROLE 6u
 
@@ -2160,10 +2160,15 @@ static __attribute__((noinline)) void amb_layer_process(unsigned k,int32_t *b,ui
         amb_eq_channel(buf,n,&low[k][c],&high[k][c],g[k]);
     }
 }
-/* Uses existing project A/B pairs: 0x97000..0x9efff, 0xa0000..0xa7fff.
+/* Uses existing project A/B pairs: 0x97000..0x9efff, 0xa0000..0xd7fff.
  * No new sector, bootloader or reserved/save-bound change. Legacy payloads
  * are occupied and guarded, never silently migrated or erased. */
-static uint32_t amb_object(unsigned slot) { return slot<4?OBJ_PROJECT0+slot:OBJ_SONG1+slot-4; }
+_Static_assert(AMB_SLOTS==4+OBJ_COUNT-OBJ_SONG1,"use only existing project and song pairs");
+static uint32_t amb_object(unsigned slot)
+{
+    if(slot>=AMB_SLOTS)return OBJ_COUNT;
+    return slot<4?OBJ_PROJECT0+slot:OBJ_SONG1+slot-4;
+}
 static int amb_occupied(unsigned slot)
 {
     st_hdr_t h;
@@ -2213,7 +2218,21 @@ static int amb_valid(const amb_piece_t *p)
     return 1;
 }
 enum { AMB_EMPTY, AMB_SAVED, AMB_UNREADABLE };
+#include "amb_slot_marks.h"
 static uint8_t amb_slot_state[AMB_SLOTS],amb_save_slot;
+/* A label identifies a save destination, never a layer or a factory song.
+ * Keep the on-panel draft independent of a snapshot waiting for STOP. */
+typedef struct { uint8_t ch[7],icon; } amb_tag_t;
+_Static_assert(sizeof(amb_tag_t)==sizeof(((st_hdr_t*)0)->rsv),"label fits commit header");
+static const char amb_letters[]=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
+static amb_tag_t amb_tags[AMB_SLOTS] __attribute__((section(".pool")));
+static amb_tag_t amb_draft,amb_capture_tag;
+static uint8_t amb_letter,amb_name_only;
+static void amb_slot_edit(unsigned slot)
+{
+    ambr.slot=slot;ambr.overwrite=0;amb_letter=amb_name_only=0;
+    amb_draft=amb_save_slot==slot+1?amb_capture_tag:amb_tags[slot];
+}
 static amb_song_record_t amb_saved_song __attribute__((section(".lowbuf")));
 #define amb_snapshot amb_saved_song.piece
 static unsigned amb_save_bytes;
@@ -2233,7 +2252,12 @@ static unsigned amb_trailer_index(unsigned used)
 }
 static int amb_read_slot(unsigned slot)
 {
-    int n=st_load(amb_object(slot),&amb_pending_song,sizeof amb_pending_song);
+    if(slot>=AMB_SLOTS)return -1;
+    amb_tag_t *tag=&amb_tags[slot];
+    int n=st_load_tag(amb_object(slot),&amb_pending_song,sizeof amb_pending_song,tag);
+    if(n<0)memset(tag,0,sizeof *tag);
+    if(tag->icon>AMB_SLOT_ICONS)tag->icon=0;
+    for(unsigned i=0;i<7;i++)if(tag->ch[i]>=sizeof amb_letters-1)tag->ch[i]=0;
     int with_take=n>=(int)sizeof(amb_take_song_t);
     int bytes=n-(int)(with_take?sizeof(amb_take_song_t):sizeof(amb_piece_t));
     amb_load_controls=0;amb_load_take=0;
@@ -2302,10 +2326,23 @@ static unsigned amb_next_piece(unsigned p,int clicks)
 static void amb_commit_snapshot(void)
 {
     unsigned slot=amb_save_slot-1;
-    if(st_save(amb_object(slot),&amb_saved_song,amb_save_bytes))
+    /* Zero length requests a metadata edit. Read only when stopped and
+     * copy the entire verified payload, including any old schema or take. */
+    int n=amb_save_bytes?(int)amb_save_bytes:st_load(amb_object(slot),&amb_saved_song,sizeof amb_saved_song);
+    if(n<=0 || st_save_tag(amb_object(slot),&amb_saved_song,(unsigned)n,-1,&amb_capture_tag)){
         amb_say("SAVE FAILED - OLD COPY KEPT");
-    else {amb_slot_state[slot]=AMB_SAVED;amb_say("SONG SAVED");}
+        if(ambr.view==3 && ambr.slot==slot)amb_draft=amb_tags[slot];
+    }else{
+        amb_tags[slot]=amb_capture_tag;amb_slot_state[slot]=AMB_SAVED;
+        amb_say(amb_save_bytes?"SONG SAVED":"LABEL SAVED");
+    }
     amb_save_slot=0;
+}
+static void amb_queue_save(void)
+{
+    amb_capture_tag=amb_draft;ambr.overwrite=0;amb_save_slot=ambr.slot+1;
+    if(song.playing)amb_say("CAPTURED - WRITES ON STOP");
+    else amb_commit_snapshot();
 }
 static void amb_save(void)
 {
@@ -2314,6 +2351,9 @@ static void amb_save(void)
     if(!flash_ok){amb_say("UNSUPPORTED FLASH - SAVE REFUSED");return;}
 #endif
     if(amb_save_slot){amb_say("SAVE QUEUED UNTIL STOP");return;}
+    if(amb_name_only && amb_slot_state[ambr.slot]==AMB_SAVED){
+        amb_save_bytes=0;amb_queue_save();return;
+    }
     for(unsigned k=0;k<4;k++)if(amb.layer[k].engine==ENGI_AMB_SAMPLE && amb.layer[k].base[P_E0]==AMB_MIC_SOURCE && !amb_current_take()->length){
         amb_say("NO RECORDING TO SAVE");return;
     }
@@ -2343,9 +2383,7 @@ static void amb_save(void)
     irq_restore(flags);
 #endif
     if(!amb_valid(&amb_snapshot)){amb_say("INVALID STATE - SAVE REFUSED");return;}
-    ambr.overwrite=0;amb_save_slot=ambr.slot+1;
-    if(song.playing)amb_say("CAPTURED - WRITES ON STOP");
-    else amb_commit_snapshot();
+    amb_queue_save();
 }
 static int amb_stage_slot(unsigned slot)
 {
@@ -2797,6 +2835,14 @@ static void amb_knob(unsigned knob,int delta)
         ambr.dirty=1;return;
     }
     if(ambr.local_preset || ambr.reset_pending || ambr.help)return;
+    if(ambr.view==3){
+        if(amb_save_slot==ambr.slot+1)return;
+        if(!knob)amb_letter=amb_wrap((int)amb_letter+delta,7);
+        else if(knob==1)amb_draft.ch[amb_letter]=amb_wrap(amb_draft.ch[amb_letter]+delta,sizeof amb_letters-1);
+        else if(knob==2)amb_draft.icon=amb_wrap(amb_draft.icon+delta,AMB_SLOT_ICONS+1);
+        else if(amb_slot_state[ambr.slot]==AMB_SAVED)amb_name_only=delta>0;
+        ambr.overwrite=0;ambr.dirty=1;return;
+    }
     if(amb_home_alt_active(knob)){
         amb_home_alt(knob,delta,0,0);ambr.home_used=ambr.dirty=1;return;
     }
@@ -3405,7 +3451,7 @@ static void amb_input(void)
             if(ambr.view==1 || ambr.view==2) {ambr.reset_pending=0;ambr.page=ambr.view==1?(uint8_t)((ambr.page+1)%7):amb_global_order[(amb_global_index(ambr.page)+1)%NELEM(amb_global_order)];if(ambr.view==2 && ambr.page==3)ambr.fx%=5;ambr.recording=0;ambr.bank=0;ambr.detail=0;ambr.proposal=255;}
         } else if(b==B_SAVE && amb_generate_page()){
             ambr.local_preset=AMB_ALL_GENERATE+1;ambr.overwrite=0;
-        } else if(b==B_SAVE) {ambr.reset_pending=0;ambr.view=3;ambr.slot=0;ambr.overwrite=0;ambr.recording=0;ambr.proposal=ambr.piece_preview=255;}
+        } else if(b==B_SAVE) {ambr.reset_pending=0;ambr.view=3;amb_slot_edit(0);ambr.recording=0;ambr.proposal=ambr.piece_preview=255;}
         else if(home && b==B_REC && !ambr.view && !ambr.zen && !amb_proposing()){
             ambr.home_used=1;
             if(ambr.target)amb_toggle_layer_stop(ambr.target-1);
@@ -3449,7 +3495,7 @@ static void amb_input(void)
         else if(ambr.proposal!=255){ /* ALGORITHM owns this proposal until REC or navigation. */ }
         else if(ambr.view==0) amb_target(amb_wrap(ambr.target+sel,5));
         else if(ambr.view==4)ensemble_row=(uint8_t)amb_wrap(ensemble_row+sel,4);
-        else if(ambr.view==3) {ambr.slot=(uint8_t)amb_wrap(ambr.slot+sel,8);ambr.overwrite=0;}
+        else if(ambr.view==3) amb_slot_edit(amb_wrap(ambr.slot+sel,AMB_SLOTS));
         else if(ambr.view==1) {
             amb_layer_t *l=&amb.layer[ambr.edit_layer];
             if(ambr.page==1) {
@@ -3539,10 +3585,11 @@ static void amb_input(void)
 }
 static int amb_rec_action(void)
 {
+    if(ambr.view==3)return !amb_save_slot;
     if(flow_page())return flow.pick || flow.explore==FLOW_AIM;
     if(ambr.evolve_open || ambr.local_preset || ambr.reset_pending || amb_mic_page())return 1;
     if(ambr.view==2 && ambr.page==2)return 0;
-    return amb_pending_ready || ambr.proposal!=255 || ambr.chord_q!=255 || ambr.piece_preview!=255 || ambr.view==3 || (ambr.view==1 && ambr.page==4);
+    return amb_pending_ready || ambr.proposal!=255 || ambr.chord_q!=255 || ambr.piece_preview!=255 || (ambr.view==1 && ambr.page==4);
 }
 static int amb_zen_fullscreen(void)
 {
@@ -3649,6 +3696,20 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
 {
     amb_layer_t *l=&amb.layer[ambr.edit_layer]; const param_desc_t *d=0;int v=0;unsigned id=0;
     const char *unit=0;
+    if(ambr.view==3){
+        if(amb_save_slot==ambr.slot+1)return 0;
+        if(knob==0){str_cpy(label,"POSITION",16);fmt_int(value,amb_letter+1);}
+        if(knob==1){
+            str_cpy(label,"LETTER",16);
+            if(amb_draft.ch[amb_letter]){value[0]=amb_letters[amb_draft.ch[amb_letter]];value[1]=0;}
+            else str_cpy(value,"Space",24);
+        }
+        if(knob==3 && amb_slot_state[ambr.slot]==AMB_SAVED){
+            str_cpy(label,"SAVE",16);str_cpy(value,amb_name_only?"Name only":"Song",24);
+        }
+        if(knob==2){str_cpy(label,"ICON",16);str_cpy(value,amb_slot_icon_name(amb_draft.icon),24);}
+        return 0;
+    }
     if(amb_home_alt_active(knob)){
         const char *name;
         v=amb_home_alt(knob,0,&name,&amb_home_meter);str_cpy(label,name,16);
@@ -3975,7 +4036,7 @@ static unsigned amb_screen_card(const amb_layer_t *l)
     if(ambr.overwrite && (ambr.view==3 || ambr.local_preset))return H_modal+2;
     if(ambr.local_preset)return H_modal+5+(amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE);
     if(ambr.proposal!=255)return H_modal+7+(ambr.view==1?(ambr.page==0?1:2):0);
-    if(ambr.view==3)return H_modal+1;
+    if(ambr.view==3)return amb_save_slot?H_slot_label+4:H_modal+1;
     if(ambr.view==4)return H_ensemble;
     if(bono_layers_page())return H_bono_layers;
     if(!ambr.view && !ambr.zen && ambr.target && ride_kind(ambr.target-1))return H_bono_ride_home;
@@ -4093,11 +4154,38 @@ static void amb_role_symbol(int x,int y,unsigned role,uint16_t ink)
         {0x180,0x1c0,0x1e0,0x1f0,0x1f8,0x1f0,0x1e0,0x1c0,0x180}, /* sample */
         {0,0x00e,0x012,0x022,0x042,0x082,0xf02,0,0} /* lead */
     };
+    _Static_assert(NELEM(rows)==NELEM(AMB_ROLE),"one symbol per layer role");
+    const uint16_t *bits=role<NELEM(rows)?rows[role]:amb_slot_marks[role-NELEM(rows)].rows;
     for(int row=0;row<9;row++)
         for(int col=0;col<12;col++)
-            if(rows[role][row]&(1u<<(11-col)))cv_rect(x+col,y+row,1,1,ink);
+            if(bits[row]&(1u<<(11-col)))cv_rect(x+col,y+row,1,1,ink);
 }
 
+/* Match the six banks on any of the neutral slot surfaces. The high
+ * red bit distinguishes paper from charcoal, including inverted cells
+ * and Dial's dark title strip. Saved marks store only their symbol. */
+static uint16_t amb_slot_ink(unsigned symbol,uint16_t bg)
+{
+    static const uint16_t inks[][6]={
+        {RGB(237,121,80),RGB(131,189,208),RGB(225,153,188),
+         RGB(240,203,117),RGB(146,201,174),RGB(194,171,217)},
+        {RGB(164,54,15),RGB(8,84,122),RGB(148,37,93),
+         RGB(122,79,0),RGB(20,93,63),RGB(101,57,134)}
+    };
+    _Static_assert(AMB_SLOT_ICONS==8*NELEM(inks[0]),"one colour per song icon family");
+    return inks[bg>>15][symbol/8];
+}
+
+static void amb_slot_title(const amb_tag_t *tag,int y)
+{
+    if(tag->icon)amb_role_symbol(15,y+4,tag->icon-1,amb_slot_ink(tag->icon-1,ambr.view==3?SCOPE_BG:ABG));
+    for(unsigned i=0;i<7;i++){
+        int x=33+16*i;
+        char c[]={amb_letters[tag->ch[i]],0};
+        cv_text(x,y,&AF_M,c,ambr.view==3?SCOPE_INK:AINK);
+        if(ambr.view==3)cv_rect(x,y+17,14,2,i==amb_letter?TONO_ORANGE:DISPLAY_GRID);
+    }
+}
 static void amb_stop_icon(int x,int y)
 {
     cv_rect(x,y,7,7,AQUEUE);
@@ -4238,7 +4326,7 @@ static unsigned amb_help_choices(const param_desc_t *d)
 static unsigned amb_help_pages(unsigned *control)
 {
     unsigned count=1;
-    if(ambr.view==3 || amb_proposing() || (flow_page() && flow.pick) || (ambr.view==2 && ambr.page==5))return count;
+    if(amb_proposing() || (flow_page() && flow.pick) || (ambr.view==2 && ambr.page==5))return count;
     count+=!ambr.view?2+!!ambr.target:ambr.view==1 && !ambr.page?NELEM(AMB_ROLE):0;
     for(unsigned k=0;k<4;k++){
         char label[16]={0},value[24]={0};
@@ -4465,8 +4553,8 @@ static void amb_draw(void)
     if(home_header)amb_draw_home_status();
     else{
         if(ambr.view!=4 && !ambr.help){
-            amb_number(146,8,ambr.view==0?ambr.target+1:ambr.view==3?ambr.slot+1:ambr.view==2?amb_global_index(ambr.page)+1:ambr.page+1,AINK);
-            amb_text(155,8,ambr.view==0?"/5":ambr.view==3?"/8":ambr.view==2?"/6":"/7",AINK,3);
+            amb_number(ambr.view==3?(ambr.slot<9?140:132):146,8,ambr.view==0?ambr.target+1:ambr.view==3?ambr.slot+1:ambr.view==2?amb_global_index(ambr.page)+1:ambr.page+1,AINK);
+            amb_text(ambr.view==3?149:155,8,ambr.view==0?"/5":ambr.view==3?"/32":ambr.view==2?"/6":"/7",AINK,3);
         }
         amb_text(177,8,song.playing?">":"-",song.playing?TONO_ORANGE:ADIM,1);amb_number(188,8,amb.global[G_BPM],AINK);amb_text(211,8,"BPM",ADIM,3);
     }
@@ -4510,7 +4598,12 @@ static void amb_draw(void)
             cv_text(16,30,&AF_M,amb_edit_title(l),SCOPE_INK);
             amb_text(151,35,"L",SCOPE_INK,1);amb_number(158,35,ambr.edit_layer+1,SCOPE_INK);
             amb_text(173,35,AMB_ROLE[l->role],SCOPE_INK,8);
-        }else cv_text(16,30,&AF_M,ambr.view==2?(bono_layers_page()?"LAYERS":AMB_GLO[ambr.page]):"SAVE",SCOPE_INK);
+        }else if(ambr.view==3){
+            unsigned state=amb_slot_state[ambr.slot];
+            amb_slot_title(&amb_draft,29);
+            amb_text(153,34,amb_save_slot==ambr.slot+1?"QUEUED":ambr.overwrite?"REPLACE?":
+                state==AMB_SAVED?(amb_name_only?"RENAME":"SAVED"):state==AMB_EMPTY?"EMPTY":"UNREADABLE",SCOPE_INK,12);
+        }else cv_text(16,30,&AF_M,bono_layers_page()?"LAYERS":AMB_GLO[ambr.page],SCOPE_INK);
         if(ambr.view==2 && ambr.page==2){
             unsigned conductor=0,follow=0;
             for(unsigned i=0;i<4;i++){conductor+=bono_conducted(i);follow+=bono_source(i) && bono_follows(i);}
@@ -4780,10 +4873,18 @@ static void amb_draw(void)
                 amb_text(17,y+6,theme_names[theme],AINK,32);
             }
         } else if(ambr.view==3) {
-            amb_text(12,62,"SLOT",ADIM,6);amb_number(49,62,ambr.slot+1,AINK);
-            cv_text(12,79,&AF_M,amb_slot_state[ambr.slot]==AMB_SAVED?"SAVED":amb_slot_state[ambr.slot]==AMB_EMPTY?"EMPTY":"UNREADABLE",AQUEUE);
-            for(i=0;i<8;i++){int x=13+i*27;cv_rect(x,105,22,6,i==ambr.slot?AQUEUE:amb_slot_state[i]==AMB_SAVED?AINK:ALINE);}
-            amb_text(12,125,amb_save_slot?"CAPTURED - WRITES ON STOP":ambr.overwrite?"OVERWRITE ARMED":"DESTINATION READY",ambr.overwrite?AQUEUE:ADIM,32);
+            for(i=0;i<AMB_SLOTS;i++){
+                int x=9+28*(i%8),y=53+23*(i/8),selected=i==ambr.slot;
+                unsigned state=amb_slot_state[i];
+                cv_bg=selected?AINK:ASEL;
+                cv_rect(x,y,26,20,cv_bg);
+                unsigned icon=selected?amb_draft.icon:i+1==amb_save_slot?amb_capture_tag.icon:amb_tags[i].icon;
+                amb_number(x+(i<9?9:5),y+(icon?0:5),i+1,selected?ABG:state==AMB_EMPTY?ADIM:AINK);
+                if(icon)amb_role_symbol(x+7,y+11,icon-1,amb_slot_ink(icon-1,cv_bg));
+                else if(state!=AMB_EMPTY || i+1==amb_save_slot)
+                    cv_rect(x,y+17,26,3,selected || i+1==amb_save_slot?TONO_ORANGE:state==AMB_SAVED?AINK:AQUEUE);
+            }
+            cv_bg=ABG;
         }
     }
     if(ambr.evolve_open && !ambr.help){
@@ -4845,6 +4946,7 @@ static void amb_draw(void)
         }else{
             cv_text(16,64,&AF_M,"USER SLOT",AINK);
             amb_number(113,69,preview-AMB_SCENE_COUNT+1,AINK);
+            amb_slot_title(&amb_tags[preview-AMB_SCENE_COUNT],94);
         }
     } else if(!ambr.help && ambr.view==0 && ambr.proposal!=255) {
         amb_text(18,58,"NEXT HARMONY",ADIM,24);
@@ -4899,14 +5001,9 @@ static void amb_draw(void)
     }
     if(ambr.help || proposal)goto finish_footer;
     if(flow_page() && flow.pick){flow_detail();goto finish_footer;}
-    if(ambr.view==3) {
-        for(i=0;i<8;i++){
-            int x=11+i*28;unsigned selected=i==ambr.slot;
-            cv_bg=selected?AINK:ASEL;
-            cv_rect(x,15,22,24,cv_bg);
-            amb_number(x+7,23,i+1,selected?ABG:AINK);
-            if(selected)cv_rect(x,41,22,3,TONO_ORANGE);
-        }
+    if(ambr.view==3 && amb_save_slot==ambr.slot+1){
+        amb_text(12,10,amb_save_bytes?"Song and label captured":"Label captured",AINK,30);
+        amb_text(12,28,"Writes when playback stops",ADIM,32);
     }else if(!(ambr.view==2 && ambr.page==5))for(k=0;k<4;k++) {
         char label[16]={0},value[24]={0};amb_knob_value(k,label,value);if(!label[0])continue;cv_bg=ABG;
         int width=flow_page() && flow.explore?114:amb_melody_editor() && !amb_controls.manual_arp[ambr.edit_layer].enabled?76:57;

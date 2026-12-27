@@ -59,6 +59,7 @@ static unsigned amb_macro_card(const amb_layer_t *l,unsigned knob)
 }
 static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
 {
+    if(ambr.view==3)return H_slot_label+knob;
     if(bono_layers_page())return H_bono_layers+1;
     if(ambr.view==1 && ambr.page==4 && bono_source(ambr.edit_layer))return H_bono_groove+1+knob;
     static const uint16_t manual[]={H_select_an_edit_slot,H_layer_step_interval,H_pitch_of_this_slot,H_strength_of_this_slot};

@@ -54,9 +54,12 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
             counter[end]='/';fmt_int(counter+end+1,count);
             control=NC_SELECT;verb=counter;secondary=B_HOME;action="Close";}
     }
+    else if(ambr.view==3 && amb_save_slot){
+        control=B_PLAY;verb="Stop and write";secondary=B_HOME;action="Back";
+    }
     else if(ambr.reset_pending || ambr.view==3 || (amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE)){
         if(ambr.reset_pending || ambr.overwrite){control=B_REC;verb=ambr.reset_pending?"Restore":"Replace";secondary=B_HOME;action="Cancel";}
-        else{control=NC_SELECT;verb="Slot";secondary=B_REC;action="Save";cancel=1;}
+        else{control=NC_SELECT;verb="Slot";secondary=B_REC;action=ambr.view==3 && amb_name_only?"Rename":"Save";cancel=1;}
     }else if(ambr.evolve_open && ambr.evolve_queued){control=B_HOME;verb="Cancel";}
     else if(ambr.local_preset || ambr.piece_preview!=255 || ambr.proposal!=255 || ambr.evolve_open){
         cancel=1;control=ambr.local_preset || ambr.piece_preview!=255?NC_PRESETS:NC_ALGO;verb=ambr.evolve_open?"Choose":ambr.local_preset?"Pick":"Browse";secondary=B_REC;action=ambr.evolve_open?"Trigger":ambr.piece_preview!=255?"Recall":"Apply";
@@ -127,7 +130,8 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
     int lfo_width=(switch_lfo || show_auto)?amb_nav_width(extra_key,extra_action,0):0;
     int end=lfo_width+3+amb_nav_width(key,verb,knob);
     if(second)end+=amb_nav_width(second,action,second_knob);
-    int y=end+cancel_width+page_width+hold_width+help_width>232?61:76;
+    /* SAVE uses the bottom line for status while arming or queuing. */
+    int y=ambr.view==3 || end+cancel_width+page_width+hold_width+help_width>232?61:76;
     cv_rect(8,y-4,224,1,ALINE);
     int x=amb_nav_item(y,8,key,verb,knob,lit || amb_nav_active(control));
     if(second)x=amb_nav_item(y,x,second,action,second_knob,amb_nav_active(secondary));
