@@ -501,7 +501,7 @@ static __attribute__((noinline)) int amb_move_release(unsigned k)
         drw_t[dst]=drw_t[k];memcpy(drw_v[dst],drw_v[k],sizeof drw_v[k]);
     }else if(from->engine==ENGI_DRUM){
         memcpy(drum_kit[dst],drum_kit[k],sizeof drum_kit[k]);
-    }else if(from->engine==ENGI_VOICE){
+    }else if(FELUCCA_WORDS && from->engine==ENGI_VOICE){
         sing[dst]=sing[k];sing_x[dst]=sing_x[k];sing_w[dst]=sing_w[k];lyc[dst]=lyc[k];
         memcpy(lyr_txt[dst],lyr_txt[k],sizeof lyr_txt[k]);lyr_gen[dst]=lyr_gen[k];
     }

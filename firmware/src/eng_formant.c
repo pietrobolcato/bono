@@ -121,7 +121,7 @@ static void fres_coef(fres_t *r, uint32_t f16, uint32_t bw16)
 
 static void formant_note_on(track_t *t, voice_t *v)
 {
-    if (t->p[P_VLANG]) {                                /* WORDS: the next syllable (sing_block); a fresh voice from */
+    if (FELUCCA_WORDS && t->p[P_VLANG]) {               /* WORDS: the next syllable (sing_block); a fresh voice from */
         sing_note(t);                                   /* rest (s[7] unused) */
         if (!v->env && !v->env_out) {
             v->ph[0] = v->ph[1] = v->ph[2] = 0;
@@ -316,7 +316,7 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
     int32_t y1 = v->s[0], y2 = v->s[1], y3 = v->s[2], y4 = v->s[3], y5 = v->s[4], y6 = v->s[5];
     int32_t y7 = (int32_t)v->ph[1], y8 = (int32_t)v->ph[2], lp = v->s[6], nst = formant_nz;
 
-    if (p[P_VLANG]) {                                   /* (0.8.5) WORDS */
+    if (FELUCCA_WORDS && p[P_VLANG]) {                  /* (0.8.5) WORDS */
         formant_word_render(t, v, out, n, m);
         return;
     }
@@ -463,7 +463,7 @@ static const engine_t ENG_FORMANT = {
     .render = formant_render,
     .knob = {P_E0, P_E4, P_E5, P_E2},
     .poly = 4,
-    .desc = formant_desc,
-    .block = formant_block,
-    .amp = formant_amp,
+    .desc = FELUCCA_WORDS ? formant_desc : 0,
+    .block = FELUCCA_WORDS ? formant_block : 0,
+    .amp = FELUCCA_WORDS ? formant_amp : 0,
 };

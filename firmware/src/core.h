@@ -10,6 +10,12 @@
 #ifndef AMBPLUS
 #define AMBPLUS 0
 #endif
+/* Bono only exposes the wordless vowel bank. Keep JIANT's optional singing
+ * dictionary and syllable code out of this build, without renumbering engines,
+ * presets or parameter slots. Verified by tests/bono_formant_test.c. */
+#ifndef FELUCCA_WORDS
+#define FELUCCA_WORDS (!AMBPLUS)
+#endif
 #if AMBPLUS
 enum { CUE_OFF, CUE_PLAYING, CUE_TAIL };
 static volatile uint8_t boot_cue_state;
