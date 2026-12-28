@@ -79,7 +79,7 @@ HOME PRESETS previews a song. REC recalls it. In a layer’s SEQ page PRESETS ch
 
 **New Pad sounds.** On HOME, use SELECT to choose a Pad layer, press EDIT and tap SCL to reach SOUND. Turn ALGORITHM to browse and press REC to apply. Blue Hour and Ochre come from Solar. Moon Glass and Little Idea come from Dream. Veiled Mezzo and Open Aria are wordless singers. On the first Sound page, K1 sets the length of the swell, K2 adds buzz, K3 adds breath and K4 shifts the formants. HOME + EDIT opens Help.
 
-**Five arrangements.** From HOME, choose with PRESETS, press REC, then PLAY. Last Lantern sets Veiled Mezzo against an Open Aria reply. Wire Choir puts a high voice over a cut break and Blue Hour chords. After Image leaves Moon Glass alone with the rhythm as L3 Acid falls silent. Sun Pillar brings a glass loop over a four-on-the-floor beat. Red Horizon slows down to 106 BPM with a broken kick and a swelling Ochre pad.
+**Five arrangements.** On HOME, choose with PRESETS, press REC, then PLAY. On Last Lantern, Moon Glass swells an octave lower beneath Veiled Mezzo and Open Aria. Wire Choir puts a high voice over a cut break and Blue Hour chords. After Image lets Moon Glass take over when L3 Acid rests. Sun Pillar sets a steady glass loop against the broken kicks of Orbit kit. On Red Horizon, Wire Tine picks out the rhythm over Hush kit and a long Ochre swell. Select L3 and press SEQ to edit the notes in My grid.
 
 **Try Quicksilver.** On HOME, turn PRESETS to Quicksilver and press REC. Select L3 and press SEQ. Start PLAY. Silver Acid changes the line over 96 bars. Listen for the drums at 0:15, the exposed chords at 1:29 and the straight kick at 1:59. Press HOME to let Flow continue the set.
 

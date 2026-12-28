@@ -3,15 +3,21 @@
 from tides import cell, kit
 
 def orbit():
-    # The kick doesn't follow the moving accents. A double of the quiet rim
-    # becomes the only pulse as the bass falls away on the second ascent.
-    pulse = [(0,36,110),(4,36,95),(8,36,105),(12,36,95)]
-    taps = [(3.05,45,65),(6.04,42,75),(11.1,37,75),(14.04,42,70)]
-    lift = [(2.03,42,50),(7.08,64,45),(10.05,46,75),(15.1,42,45)]
-    drums = dict(a=kit(*pulse), b=kit(*pulse,*taps), c=kit(*pulse,*taps,*lift),
-                 d=kit(*pulse,*taps,*lift,(13,45,80),(15.53,37,65)),
-                 e=kit(*taps), f=kit(*pulse[:2],*taps[:2],(9.03,45,85)),
-                 g=kit((10.05,46,80),(13,45,85),(14.5,45,55),(15.1,37,70)))
+    # Two interlocking kick patterns. The snare
+    # leans late. The hats break into thirty-seconds before the cut.
+    pulse = [(0,36,110),(6.04,36,85),(10.5,36,95)]
+    skip = [(0,36,105),(3.05,36,70),(9,36,100),(14.04,36,80)]
+    snaps = [(4.04,38,75),(12.04,38,85)]
+    dust = [(2.03,42,50),(5.12,42,45),(7.08,37,45),
+            (10.05,46,60),(11.53,42,45),(15.1,42,45)]
+    drums = dict(a=kit(*pulse,(12.04,37,65)),
+                 b=kit(*skip,*snaps,(7.08,42,50),(11.53,37,45)),
+                 c=kit(*pulse,*snaps,*dust,(8.04,38,45)),
+                 d=kit(*skip,*snaps,*dust,(8.04,38,45),(13.54,38,45)),
+                 e=kit((6.04,42,50),(11.1,37,65),(14.04,42,60)),
+                 f=kit(*pulse[:2],*snaps[:1],(7.08,37,55)),
+                 g=kit((10.05,46,60),(12.04,38,75),(13.54,38,45),
+                       (14.04,36,80),(15.1,37,50),(15.53,38,55)))
     # Bass opens up from a clipped offbeat to longer notes below the voices.
     bass = {k: cell((1.77,n,95,1.82),(5.87,n,75,1.35),
                     (8.94,n+12,60,.71),(10,n,95,2.24),(14.07,31,75,1.46))
@@ -40,7 +46,7 @@ def orbit():
         assert len(rows)==96
         return [bank[c] if c!='-' else () for c in rows]
 
-    return [lane(drums,'aaaabbbb bbbcbbcd cccbcccd cccbcccf cccdcccd bbbbeeee eeee---- -------g cccdcccd cccdbbbf bbbbaaaf eeeegaaa'),
+    return [lane(drums,'aaaeabab abacbcbf cbcdcbcd bcbacbcf cdcdbcdd abafeeee eeee---- -------g cbcdcbcd cddfcabf abaeabab eeeegaaf'),
             lane(bass, 'aaaaaabb ccddaaaa aabbccdd aabbccdd aabbccdd effggghh effggghh -------- aabbccdd aaaabbdd eeffgghh eeee----'),
             lane(voice,'-------a b-cd---- -h-ej--a b-cd-hd- ffijg-hd k---c--d k---c--d ffijg-e- ffijg-hd k---c-d- -h-ej--a b-cd----'),
             lane(pad,  '-------- CCDD---- --BBccdd eefFgghh -------- a-b-ccdd eefFgghh eeffgghh eeffgghh ----BBDD eeffgghh aaAA----')]

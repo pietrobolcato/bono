@@ -595,7 +595,7 @@ static void check_nocturnes(void)
 {
     static const uint8_t parts[][4]={
         {BONO_MEZZO,BONO_ARIA,31,BONO_GRID},{BONO_ARIA,BONO_BLUE,BONO_GRID,32},
-        {1,BONO_MOON,BONO_MOON_ACID,32},{BONO_IDEA,BONO_BLUE,BONO_GRID,32},{BONO_MOON,BONO_OCHRE,23,32}
+        {1,BONO_MOON,BONO_MOON_ACID,32},{BONO_IDEA,BONO_BLUE,BONO_GRID,32},{BONO_WIRE_TINE,BONO_OCHRE,BONO_GRID,32}
     };
     for(unsigned i=0;i<NELEM(parts);i++){
         amb_fixture_scene(BONO_LANTERN+i);
@@ -604,6 +604,32 @@ static void check_nocturnes(void)
             for(int j=0;j<2;j++){
                 assert(amb.layer[2+j].patch==parts[i][j]);
                 assert(bono_source(2+j)==parts[i][2+j]);
+            }
+            if(i==0){
+                assert(amb.layer[1].patch==BONO_MOON && bono_source(1)==32);
+                assert(amb.layer[1].base[P_TRANS]==-12);
+            }
+            if(i==3){
+                unsigned syncopated=0;
+                assert(bono_source(0)==29);
+                for(unsigned bar=0;bar<96;bar++){
+                    struct bono_bar_reader r;
+                    bono_reader_open(&r,0,29,bar);
+                    unsigned bank,quarters=0;
+                    int e;
+                    while((e=bono_reader_next(&r,65535,bar,&bank))>=0){
+                        if(bono_gesture(e).code!=128+36)continue;
+                        if(bono_phase[e]%16384)syncopated++;
+                        else quarters++;
+                    }
+                    assert(quarters<4);
+                }
+                assert(syncopated>96);
+            }
+            if(i==4){
+                assert(bono_source(0)==21 && amb.layer[2].speed==0);
+                assert(amb.layer[2].notes[3]==74 && amb.layer[2].notes[6]==70);
+                assert(amb.layer[3].base[P_ATK]==61 && amb.layer[3].base[P_REL]==92);
             }
             if(i==2)assert(amb.layer[1].patch==BONO_OCHRE && acid_active(2));
             if(i<2){

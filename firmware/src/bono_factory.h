@@ -161,12 +161,14 @@ static void bono_nocturne(amb_piece_t *p,amb_song_controls_t *c,unsigned scene)
         {BONO_ARIA,BONO_BLUE,BONO_GRID,32,88,103},
         {1,BONO_MOON,BONO_MOON_ACID,32,75,65},
         {BONO_IDEA,BONO_BLUE,BONO_GRID,32,75,107},
-        {BONO_MOON,BONO_OCHRE,23,32,83,76}
+        {BONO_WIRE_TINE,BONO_OCHRE,BONO_GRID,32,84,76}
     };
-    static const uint8_t lines[3][16]={
+    static const uint8_t lines[5][16]={
         {0,0,0,0, 0,68,71,0, 0,0,0,0, 0,63,65,0},
         {0,0,66,0,73,76,0,0, 0,0,0,81,0,78,76,0},
-        {60,0,67,0,74,0,0,63,0,67,0,72,0,0,70,0}
+        {0}, /* Moon Acid reads its own score. */
+        {60,0,67,0,74,0,0,63,0,67,0,72,0,0,70,0},
+        {67,0,0,74,0,0,70,0,0,60,0,67,0,0,75,0}
     };
     p->global[G_DTIME]=4;p->global[G_DFDBK]=i==0?86:75;
     p->global[G_DMIX]=108;p->global[G_DCOLOR]=69;
@@ -183,13 +185,23 @@ static void bono_nocturne(amb_piece_t *p,amb_song_controls_t *c,unsigned scene)
             l->base[P_DLY]=j?76:55;l->base[P_REV]=91;l->base[P_PAN]=j?18:-12;
         }
         if(src==BONO_GRID){
-            l->speed=i==3?0:3;
-            memcpy(l->notes,lines[i==3?2:i],16);
+            l->speed=i>=3?0:3;
+            memcpy(l->notes,lines[i],16);
             for(unsigned n=0;n<16;n++)l->velocity[n]=(n*29%47)+64;
         }
     }
     amb_layer_t *lead=p->layer+2,*bed=p->layer+3;
-    if(!i)p->layer[0].level=82;
+    if(!i){
+        /* Lower Moon Glass by an octave so its long notes support the
+         * duet. Sunrise has rests between its chord passages. */
+        amb_layer_t *low=p->layer+1;
+        amb_fill_patch(low,p->key,1,0,BONO_MOON);
+        c->second[1]=solar_motion(BONO_MOON);c->groove[1]=32;
+        low->level=72;low->mode=3;low->base[P_TRANS]=-12;
+        low->base[P_ATK]=58;low->base[P_REV]=83;low->base[P_REL]=73;
+        low->base[P_DLY]=43;low->base[P_E4]=91;
+        p->layer[0].level=97;lead->base[P_REL]=47;bed->base[P_REL]=45;
+    }
     if(i==1){
         p->layer[0].level=104;c->groove[1]=14;
         lead->base[P_DLY]=76;bed->base[P_E4]=111;
@@ -204,10 +216,11 @@ static void bono_nocturne(amb_piece_t *p,amb_song_controls_t *c,unsigned scene)
         lead->base[P_DLY]=68;lead->base[P_REV]=41;
         bed->base[P_E4]=91;bed->base[P_DLY]=54;
     }
-    if(i==3){lead->base[P_DLY]=76;bed->base[P_E4]=115;bed->base[P_REL]=92;}
+    if(i==3){p->layer[0].level=105;lead->base[P_DLY]=76;bed->base[P_E4]=115;bed->base[P_REL]=92;}
     if(i==4){
-        p->layer[0].level=110;c->groove[0]=5;
-        lead->base[P_ATK]=25;lead->base[P_REV]=99;lead->base[P_DLY]=65;
+        p->layer[0].level=110;c->groove[0]=21;
+        lead->base[P_ATK]=7;lead->base[P_REV]=78;lead->base[P_DLY]=89;
+        lead->base[P_PAN]=9;lead->base[P_REL]=42;
         bed->base[P_ATK]=61;bed->base[P_REL]=92;bed->base[P_E4]=83;bed->base[P_REV]=92;
     }
 }

@@ -210,11 +210,11 @@ static const char *amb_scene_text(unsigned scene)
         "Glass Buoy\0Hollow toms and sub\0Bells into rising strings",
         "Sluice\0Twin pulse and tape hiss\0Gated chords open into dub",
         "Quicksilver\0Acid slips through the breaks\0A roll brings the kick back",
-        "Last Lantern\0Two voices trade a line\0Above a half-time beat",
+        "Last Lantern\0Two voices trade a line\0Moon Glass swells below",
         "Wire Choir\0A voice climbs the break\0Blue Hour opens underneath",
         "After Image\0Acid falls silent\0Moon Glass takes the sky",
-        "Sun Pillar\0Four kicks and a glass loop\0The chords outlast the beat",
-        "Red Horizon\0An Ochre swell over ticks\0A high line comes into view"
+        "Sun Pillar\0Broken kicks, glass loop\0The chords outlast the beat",
+        "Red Horizon\0Wire Tine sets the pulse\0Ochre opens into strings"
     };
     return names[scene<AMB_SCENE_COUNT?scene:BONO_BLANK];
 }
