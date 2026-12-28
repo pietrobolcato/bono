@@ -77,7 +77,7 @@ static void sym_colour(unsigned,int16_t *,int16_t *);
 static void sy_receive(const uint8_t *,unsigned);
 static void sy_process(void);
 static uint8_t sy_quiet; /* 1 linked, 2 stopped with a silent tail */
-static void sy_dac(int32_t *,unsigned);
+static int sy_dac(int32_t *,unsigned);
 #endif
 #include "engines.c"             /* dsp.c, the eng_*.c files, the factory patterns */
 #include "params.c"

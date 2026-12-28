@@ -6,20 +6,23 @@ static Wire sy_queue[8];
 /* Local analogue only. USB has already copied the master. A quiet start
  * never leaks the first attack. Live changes ramp over 256 frames. */
 static int sy_atten;
-static __attribute__((noinline)) void sy_dac(int32_t *out,unsigned n){
+static __attribute__((noinline)) int sy_dac(int32_t *out,unsigned n){
     if(sy_quiet==2 && song.playing)sy_quiet=0;
     int target=sy_quiet?256:0;
     int a=sy_atten;
     if(a==target){
         if(a)memset(out,0,2*n*sizeof *out);
-        return;
+        return a;
     }
+    int step=target?1:-1;
+    /* Each 32-frame control block divides the ramp exactly. */
     for(unsigned i=0;i<n;i++){
-        a+=(a<target)-(a>target);
-        out[2*i]=out[2*i]*(256-a)/256;
-        out[2*i+1]=out[2*i+1]*(256-a)/256;
+        a+=step;
+        out[2*i]=out[2*i]*(256-a)>>8;
+        out[2*i+1]=out[2*i+1]*(256-a)>>8;
     }
     sy_atten=a;
+    return 0;
 }
 static struct {
     uint32_t hello,last,report;

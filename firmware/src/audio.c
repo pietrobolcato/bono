@@ -100,7 +100,7 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
 #endif
     click_render(out, n);                               /* the metronome (click.c): the DAC only, not USB */
 #ifdef SYM_DEVICE
-    sy_dac(out,n);
+    if(!sy_dac(out,n)) /* Fully silent buffers need no conversion. */
 #endif
     for (i = 0; i < n; i++) {
         out[2u * i] *= 1 << OUT_SHIFT;
