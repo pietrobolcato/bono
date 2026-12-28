@@ -143,6 +143,26 @@ static unsigned bono_phrase_bar(unsigned k,unsigned source,uint32_t bar)
     if((hash>>16)%100<motion)phrase=hash%3;
     return 4+4*phrase+(elapsed&3);
 }
+static int flow_is_running(void){return flow.serial!=0;}
+/* A coarse count, never a second sequencer. For written parts, read the
+ * upcoming bar's interval in the score directory, including silent bars.
+ * Hand-played parts contribute the most recent grid. */
+static int port_density(void)
+{
+    unsigned hits=0;
+    for(unsigned k=0;k<4;k++){
+        if(!amb.layer[k].level || amb.layer[k].base[P_MUTE] ||
+           (ambr.solo>=0 && (unsigned)ambr.solo!=k))continue;
+        unsigned g=bono_source(k);
+        if(g && g<BONO_GRID){
+            unsigned j=bono_cell_index(bono_lanes[g-1].offset+bono_phrase_bar(k,g,bono_time.bar));
+            hits+=(bono_bar_index(j+1)-bono_bar_index(j)+1)/2;
+        }else if(g==BONO_SILVER && !flow.serial)hits+=silver_bar(bono_time.bar).density;
+        else if(ambr.recent_valid[k])
+            for(int j=0;j<16;j++)hits+=ambr.recent[k][j]!=0;
+    }
+    return hits<8?-4:hits>=20?5:0;
+}
 static unsigned bono_drum_lane(unsigned n)
 {
     return n==36?0:n==38 || n==37?1:n==42 || n==46?2:3;
@@ -636,7 +656,7 @@ static void bono_tick(unsigned frames)
             unsigned previous_bank=c->score.bank[0];
             bono_reader_open(&c->score,k,source,bar);
             if(!part && ride[k].kind==R_KIT && !ride_fixed(k))c->score.push=ride[k].v[1];
-            unsigned other=bono_donor_bar(k,c->score.bank[0]*4+part+1,bar,shift);
+            unsigned other=shift?bono_donor_bar(k,c->score.bank[0]*4+part+1,bar,shift):picked;
             if(c->score.shift && (other!=c->other_bar+1 || previous_bank!=c->score.bank[0]))bono_release(k);
             c->other_bar=other;c->source=source;c->bar=bar;c->source_bar=picked;
             memset(ambr.recent[k],0,16);

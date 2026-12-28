@@ -1,7 +1,7 @@
 # Local preview after 0.4-opt
 
 - Break Grid replaces Contour. Open Zen with HOME + ARP and tap SCL to cycle through Train Ride, Break Grid and Port of Echoes. Each sixteenth listens to the live mix. The active tile keeps its gold edge. The bottom progress line is gone.
-- Port of Echoes follows the live mix through four districts with four camera angles. Flow remembers the opening shot for each musical return. The film also runs on written patterns with Auto off.
+- Port of Echoes follows the live mix through four districts with four camera angles. Flow remembers the opening shot for each musical return. The film also runs on written patterns with Auto off. Shots follow musical density. The cab has a full view of the track, and harbour cranes keep their scale as the camera pans.
 - Bass and Lead offer Acid in SEQ. Phrase, Density, Accent and Slide take effect at the next bar. REC captures the playing line to My grid.
 - Quicksilver plays a 96-bar take at 129 BPM. L3 starts on Silver Acid. Edit the line to take it over. The Silver kit, Silver sub, Signals and Cold glass parts are available to other songs.
 - Port adds a station platform, passengers, a figure on the quay, low mist and snow. A recalled shot keeps its weather and cast.

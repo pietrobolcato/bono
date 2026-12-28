@@ -11,7 +11,7 @@ static unsigned frame_crc(void)
 }
 static int same_site(port_site_t a,port_site_t b)
 {
-    return a.key==b.key && a.kind==b.kind && a.cam==b.cam && a.from==b.from && a.fast==b.fast;
+    return a.key==b.key && a.kind==b.kind && a.cam==b.cam && a.from==b.from && a.fast==b.fast && a.mood==b.mood;
 }
 static void test_memories(void)
 {
@@ -135,8 +135,57 @@ static void test_platform(void)
     assert(weather==15);
     puts("64 platforms, four skies and exact returns after a tunnel PASS");
 }
+static void test_harbour(void)
+{
+    /* Follow a fixed crane through a pan. The old projected width
+     * would flip between two sizes as the camera moved sideways. */
+    unsigned jumps=0;
+    for(int c=0;c<=1;c++){
+        lens.cam=c;lens.f=c?139:130;
+        lens.h=c?580:250;
+        lens.cs=pwave((c?47:17)+256,1024);
+        lens.sn=pwave(c?47:17,1024);
+        lens.d=17000;lens.amp=480;
+        int last=0;
+        for(int z=13000;z>=600;z-=10){
+            int height=pcrane_height(z),old=-1;
+            assert(height>=last && (!last || height<=last+2));last=height;
+            for(int x=-420;x<=420;x+=7){
+                lens.x=x;
+                int q=clamp((proj(155,0,z).x-proj(0,0,z).x)*10,15,175);
+                jumps+=old>=0 && old!=q;
+                assert(height==pcrane_height(z));old=q;
+            }
+        }
+    }
+    assert(jumps);
+    printf("Crane size changes at fixed depth during pans, old %u, new 0 PASS\n",jumps);
+}
+static void test_cut_timing(void)
+{
+    amb_fixture_scene(BONO_QUICKSILVER);
+    ambr.solo=-1;
+    bono_time.bar=48;assert(port_density()<0);
+    bono_time.bar=64;assert(port_density()>=4);
+    port_site_t s={.key=36,.kind=PORT_CITY,.cam=1};
+    for(int mood=-5;mood<=5;mood+=10){
+        port_site_t a=port_next(s,3421,mood);
+        assert(a.fast==(mood>0) && a.mood==(mood>0?2:1));
+        port_cut(a);
+        unsigned first=port_run.cam;
+        port_bar();assert(port_run.cam==first);
+        port_bar();assert((port_run.cam!=first)==a.fast);
+        unsigned second=port_run.cam;
+        port_bar();assert(port_run.cam==second);
+        port_bar();assert(port_run.cam!=second);
+    }
+    /* The same score in another user arrangement reacts to mute. */
+    for(int k=0;k<4;k++)amb.layer[k].base[P_MUTE]=1;
+    assert(port_density()<0);
+    puts("Two- and four-bar edits, Quicksilver breakdown, drop and muted mix PASS");
+}
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();fm6_init();
-    test_port_screen();test_memories();test_cameras();test_platform();
+    test_port_screen();test_memories();test_cameras();test_platform();test_harbour();test_cut_timing();
 }

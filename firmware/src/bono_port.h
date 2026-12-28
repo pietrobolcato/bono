@@ -214,11 +214,22 @@ static int pcurve(int z)
 {
     return pwave(z*554/10000+lens.phase,lens.amp)+pwave(z*293/10000+437,250);
 }
+static int pdepth(int z,int u)
+{
+    int d=(z*lens.cs+u*lens.sn)>>10;
+    return d<100?100:d;
+}
+/* Project the 15.5 m crane once. Measuring a short span between two
+ * rounded pixels amplified sideways motion into ten-pixel height jumps. */
+static int pcrane_height(int z)
+{
+    int d=pdepth(z,lens.h);
+    return clamp((1550*lens.f+d/2)/d,15,175);
+}
 static port_xy_t proj(int x,int y,int z)
 {
     int u=lens.h-y;
-    int depth=(z*lens.cs+u*lens.sn)>>10;
-    if(depth<100)depth=100;
+    int depth=pdepth(z,u);
     int offset=pcurve(lens.d+z)-lens.base-((lens.grade*z)>>12)+lens.x*z/(lens.cam==2?4900:lens.cam?2500:4200)-lens.x;
     return (port_xy_t){120+(offset+x)*lens.f/depth,120+((u*lens.cs-z*lens.sn)>>10)*lens.f/depth};
 }
@@ -323,7 +334,7 @@ static void pcrane(int x,int y,int q,int s)
     for(int i=0;i<13;i++)pline(l+i*q/12,h,l+(i+1)*q/12,h-w,P_EDGE);
     int u=x+s*q*43/100;
     pbox(u,h,1,q/5,P_IRON);pbox(u-w,h+q/5,2*w,w,P_RUST);
-    pglow(b,h,5,P_GOLD);pglow(x+s*q/7,h+1,5,P_GOLD);
+    pglow(b,h,4+lens.energy[3]/56,P_GOLD);pglow(x+s*q/7,h+1,5,P_GOLD);
 }
 static void ptower(int z,int s,int id)
 {
@@ -374,7 +385,7 @@ static void pscene(void)
     lens.d=16700+prand(91,11)*7500/256+t*(sea?65:100)/10-(fp?0:tail+(sea?800:3400));
     lens.base=pcurve(lens.d);lens.grade=(pcurve(lens.d+600)-lens.base)*4096/600;
     psky(horizon,0);
-    if(vault && !aerial)pglow(120,horizon,33,P_AQUA);
+    if(vault && !aerial)pglow(120,horizon,25+lens.energy[2]/24,P_AQUA);
     int limit=aerial?-400:fp?128:174;
     for(int n=(lens.d+13500)/340;n>=(lens.d+limit)/340;n--){
         int start=n*340-lens.d,z=start<limit?limit:start,end=start+340;
@@ -417,8 +428,8 @@ static void pscene(void)
             if(sea){
                 if(n%7==0 && z>600){
                     int x=(1000+prand(id,77)*1600/256)*s;
-                    port_xy_t p=proj(x,0,z),q=proj(x+155,0,z);
-                    if(!aerial && (s<0 || !(n%21)))pcrane(p.x,p.y,clamp((q.x-p.x)*10,15,175),-s);
+                    port_xy_t p=proj(x,0,z);
+                    if(!aerial && (s<0 || !(n%21)))pcrane(p.x,p.y,pcrane_height(z),-s);
                     else{
                         pbeam(x-300,600,0,z,z+900,P_IRON);
                         for(int j=0;j<4;j++)pbeam(x-230,460,50,z+70+j*200,z+240+j*200,(j&1)?P_HULL:P_JOINT);
@@ -468,15 +479,8 @@ static void pscene(void)
         }
         pbox(113,209,14,10,P_RUST);pbox(112,207,16,4,P_COLD);
     }else if(fp){
-        pspan(0,10,0,0,18,222,P_NIGHT);pspan(228,240,0,222,240,222,P_NIGHT);
-        pbox(0,0,240,6,P_NIGHT);pbox(0,203,240,37,P_NIGHT);pbox(19,217,202,21,P_PANEL);
-        for(int i=0;i<4;i++){
-            pbox(28+i*19,222,13,10,P_INK);pbox(30+i*19,225,9,6,P_JOINT);
-            int j=lens.energy[i]*5/256;
-            pbox(30+i*19,230-j,9,j+1,vault?P_MINT:bridge?P_CREAM:P_WAKE);
-        }
-        for(int j=0;j<12;j++)pbox(123+7*j,225,4,3,j<=lens.beat*12/65536?P_AMBER:P_RUST);
-        pglow(103,225,8,P_GOLD);
+        pspan(0,10,0,0,18,240,P_NIGHT);pspan(228,240,0,222,240,240,P_NIGHT);
+        pbox(0,0,240,6,P_NIGHT);
     }
 }
 /* One continuous waterline shot. The train leaves before the launch
@@ -620,7 +624,9 @@ static void pside(port_site_t site,int progress)
     }
     if(site.kind==PORT_BRIDGE){
         psky(147,1);
-        for(int i=0;i<4;i++)pcrane(i*85-d/4%85,146,75+i*13,1);
+        /* The crane travelling across the seam keeps its identity. */
+        int yard=d/4;
+        for(int i=-1;i<=4;i++)pcrane(i*85-yard%85,146,75+((yard/85+i)&3)*13,1);
         pmist(147);
         for(int x=-d%177-177;x<240;x+=177){
             for(int s=-1;s<=1;s+=2)pspan(x+88+s*88-4,x+88+s*88+4,217,x+85,x+91,27,P_NIGHT);
@@ -689,7 +695,14 @@ static void port_frame(port_site_t site,int cam,int t,int beat,int slide)
     }
     lens.seed=site.key;lens.kind=site.kind;lens.cam=cam;lens.t=t;lens.beat=beat&65535;
     lens.slide=slide;lens.phase=prand(7,5)*4;lens.flip=site.key&1?-1:1;
-    lens.weather=prand(81,43)&3;
+    /* Hold weather across reverse angles. A remembered view carries
+     * its light even when a different beat is playing underneath. */
+    int sky=prand(81,43);
+    lens.weather=sky&3;
+    if(sky&4){
+        if(site.mood==1)lens.weather=1+((sky>>3)&1);
+        if(site.mood==2)lens.weather=(sky&8)?3:0;
+    }
     if(cam==3)pside(site,(beat>>10)&255);else pscene();
     if(lens.weather==2 && site.kind!=PORT_VAULT){
         for(int i=0;i<134;i++){
@@ -710,7 +723,7 @@ static void port_draw(void)
     int t=(tick*375u/(unsigned)amb.global[G_BPM])>>10;
     unsigned shot=tick;
     /* A two-bar insert has its own full camera move. */
-    if(port_run.site.fast && port_run.bar<4)shot=tick*2;
+    if(port_run.site.fast)shot=tick*2;
     int slide=(shot>>10)&255;
     for(int j=0;j<4;j++)lens.energy[j]=port_light[j];
     port_frame(port_run.site,port_run.cam,t,port_run.cam==3?shot:tick,slide*slide*(768-2*slide)>>16);
