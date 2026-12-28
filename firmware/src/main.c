@@ -422,7 +422,17 @@ static void fm1_main(void)
         ui_leds();
         ui_draw();
         felucca_dbg.stage = 9;
+#if defined(SYM_DEVICE)
+        /* The panel IRQ accumulates encoder ticks. Read the full panel once
+         * per millisecond during spare frame time so polling cannot evict
+         * the audio working set repeatedly between two input scans. */
+        uint32_t polled = fm1_ms;
+#endif
         while (fm1_ms - m < 15u) {                               /* ~60 UI frames/s at most */
+#if defined(SYM_DEVICE)
+            if (fm1_ms == polled) continue;
+            polled = fm1_ms;
+#endif
             ui_input();
 #if FELUCCA_OTA
             ed_service();                       /* editor replies without waiting for the next frame */

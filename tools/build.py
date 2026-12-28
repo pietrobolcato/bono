@@ -214,7 +214,12 @@ if os.environ.get("AMBPLUS") == "1":
     # when the layer EQ is flat. Keep the control curve reserve intact.
     HOT_FNS = ("mix_block", "mix_part_m0", "events_block", "sf_render", "amb_output",
                "amb_prepare", "dx_run", "mc_split", "mc_return_mix",
-               "fm6_op_run", "fm6_op_fb", "djf_settled", "deck_lift")
+               "djf_settled", "deck_lift")
+
+# Keep tiny frequently shared helpers out of the flash cache during a duet.
+if os.environ.get("SYM_LINK") == "1" and os.environ.get("AMBPLUS") == "1":
+    HOT_FNS += ("dc_cell", "sym_colour", "master_out",
+                "voice_amp", "softclip", "amb_eq_channel")
 
 
 def hot_sections(ir):

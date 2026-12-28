@@ -290,3 +290,14 @@ Select a pitched layer, open SEQ, switch to Manual and enter your phrase in the 
 **Manual Arp** plays a recorded melody in either of two ways. Turn STYLE to **Phrase** to cycle through its distinct pitches on the written rhythm. ORDER sets the direction and RANGE spans one to three octaves. Choose **Chord** to start on each written pitch and fit two to four HITS inside its step, using the current song chord for the replies. Rests and step velocities follow the recording in both styles. The grid shows the written notes in grey and the arp in the layer colour. Turn MODE to Off to hear the original. EDIT returns to the step editor.
 
 Turn an Arp knob and press **HOME + LFO** to assign it. In Auto this works for Mode, Speed (Steady timing), Order, Range, Source, Timing and Gate. In Manual it works for Mode, Style, Order, Range and Hits. Assignments alternate between the layer’s two LFOs. Raise DEPTH above Off and adjust RATE to hear the movement. The knob shows the saved centre value. Press LFO on its page to switch slots, or set a slot’s DEPTH to Off to bypass it.
+
+## Symbiosis on two FM-1s
+
+Tono 1.2-opt and Bono 0.5-opt can follow a shared pulse from the separate experimental Symbiosis Mac app. Each instrument still plays its own song. The app can guide harmony, shape the balance between parts and offer a phrase from one instrument to the other. Locked parts keep their sound. The bridge is optional and this package does not include it.
+
+1. Choose a song on each FM-1. Stop both transports and use internal clock. Connect both instruments to the Mac over USB.
+2. Monitor their stereo outputs separately at a low level. You can use two stereo tracks in a DAW. The USB link controls the players and leaves audio routing to your usual setup.
+3. In Symbiosis choose **USB • two FM-1s**. Leave **EP-136 calibrated** unchecked for a mixer-free rehearsal. Choose **Link & play** and adjust tempo on the Mac.
+4. Use **Detach** to return to local playback or **End set** to request a stop on both instruments. If the connection drops, the instruments continue locally. Check both levels and transports before reconnecting.
+
+On the FM-1, open **GLO → Harmony → HOME + EDIT**. Turn SELECT to the Tempo card for the transport reminder. Standalone playback needs no app. The firmware keeps USB MIDI and stereo USB audio at 44.1 and 48 kHz. The development serial console is disabled to leave room for the link. The supplied desktop emulator starts with host MIDI disabled.

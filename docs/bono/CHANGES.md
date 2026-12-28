@@ -1,4 +1,7 @@
-# Local preview after 0.4-opt
+# Bono 0.5-opt
+
+- The optional [Symbiosis duet](../../ambplus/CONTROLS.md#symbiosis-on-two-fm-1s) follows a Mac pulse alongside Tono 1.2-opt. The development USB serial console is disabled. USB MIDI and stereo audio remain available.
+- Between display frames, the firmware reads the panel once per millisecond while the hardware scanner accumulates encoder movement.
 
 - Sun Pillar has a new syncopated Orbit kit rhythm. Red Horizon pairs an eight-bar Muted Cornet line with Hush kit. In Last Lantern, Moon Glass supports the duet and the high answer lands on F♯. Saved songs that use Orbit kit also play its updated rhythm.
 - Six Pad sounds join the picker. Last Lantern, Wire Choir and After Image put them on dub, breaks and Acid. Existing song and patch numbers stay in place.
