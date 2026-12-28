@@ -214,7 +214,7 @@ static const char *amb_scene_text(unsigned scene)
         "Wire Choir\0A voice climbs the break\0Blue Hour opens underneath",
         "After Image\0Acid falls silent\0Moon Glass takes the sky",
         "Sun Pillar\0Broken kicks, glass loop\0The chords outlast the beat",
-        "Red Horizon\0Wire Tine sets the pulse\0Ochre opens into strings"
+        "Red Horizon\0A distant cornet calls\0Ochre opens into strings"
     };
     return names[scene<AMB_SCENE_COUNT?scene:BONO_BLANK];
 }

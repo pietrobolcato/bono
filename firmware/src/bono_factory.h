@@ -161,14 +161,14 @@ static void bono_nocturne(amb_piece_t *p,amb_song_controls_t *c,unsigned scene)
         {BONO_ARIA,BONO_BLUE,BONO_GRID,32,88,103},
         {1,BONO_MOON,BONO_MOON_ACID,32,75,65},
         {BONO_IDEA,BONO_BLUE,BONO_GRID,32,75,107},
-        {BONO_WIRE_TINE,BONO_OCHRE,BONO_GRID,32,84,76}
+        {2,BONO_OCHRE,BONO_GRID,32,95,76} /* Muted Cornet, voiced for this take. */
     };
     static const uint8_t lines[5][16]={
-        {0,0,0,0, 0,68,71,0, 0,0,0,0, 0,63,65,0},
+        {0,0,0,0, 0,68,71,0, 0,0,0,0, 0,63,66,0},
         {0,0,66,0,73,76,0,0, 0,0,0,81,0,78,76,0},
         {0}, /* Moon Acid reads its own score. */
         {60,0,67,0,74,0,0,63,0,67,0,72,0,0,70,0},
-        {67,0,0,74,0,0,70,0,0,60,0,67,0,0,75,0}
+        {0,0,79,77,0,75,74,0,0,0,70,0,72,0,0,0}
     };
     p->global[G_DTIME]=4;p->global[G_DFDBK]=i==0?86:75;
     p->global[G_DMIX]=108;p->global[G_DCOLOR]=69;
@@ -177,7 +177,7 @@ static void bono_nocturne(amb_piece_t *p,amb_song_controls_t *c,unsigned scene)
     for(unsigned j=0;j<2;j++){
         unsigned k=2+j,src=score[i][2+j];
         amb_layer_t *l=p->layer+k;
-        amb_fill_patch(l,p->key,k,src==BONO_MOON_ACID?7:0,score[i][j]);
+        amb_fill_patch(l,p->key,k,(src==BONO_MOON_ACID || (i==4 && !j))?7:0,score[i][j]);
         c->groove[k]=src;l->level=score[i][4+j];l->mode=src==32?3:2;
         if(bono_solar(l))c->second[k]=solar_motion(l->patch);
         if(bono_opera(l)){
@@ -185,7 +185,7 @@ static void bono_nocturne(amb_piece_t *p,amb_song_controls_t *c,unsigned scene)
             l->base[P_DLY]=j?76:55;l->base[P_REV]=91;l->base[P_PAN]=j?18:-12;
         }
         if(src==BONO_GRID){
-            l->speed=i>=3?0:3;
+            l->speed=i==3?0:3;
             memcpy(l->notes,lines[i],16);
             for(unsigned n=0;n<16;n++)l->velocity[n]=(n*29%47)+64;
         }
@@ -219,8 +219,14 @@ static void bono_nocturne(amb_piece_t *p,amb_song_controls_t *c,unsigned scene)
     if(i==3){p->layer[0].level=105;lead->base[P_DLY]=76;bed->base[P_E4]=115;bed->base[P_REL]=92;}
     if(i==4){
         p->layer[0].level=110;c->groove[0]=21;
-        lead->base[P_ATK]=7;lead->base[P_REV]=78;lead->base[P_DLY]=89;
-        lead->base[P_PAN]=9;lead->base[P_REL]=42;
+        /* Far Cornet plays over eight bars, with air between the answers. */
+        static const uint8_t accents[]={83,70,68,75,85,66,85,70,73,58,64,75,92,70,58,79};
+        memcpy(lead->velocity,accents,sizeof accents);
+        int16_t *b=lead->base;
+        b[P_ATK]=37;b[P_DEC]=69;b[P_SUS]=98;b[P_REL]=64;
+        b[P_GLIDE]=25;b[P_GLMODE]=1;b[P_CHOR]=23;b[P_REV]=96;b[P_DLY]=72;
+        b[P_E4]=59;b[P_E2]=54;b[P_E1]=8;b[P_E6]=11;b[P_E5]=22;
+        b[P_ED_FLT]=9;b[P_FCUT]=108;b[P_PAN]=9;b[P_LRATE]=13;lead->lfo_depth=13;
         bed->base[P_ATK]=61;bed->base[P_REL]=92;bed->base[P_E4]=83;bed->base[P_REV]=92;
     }
 }

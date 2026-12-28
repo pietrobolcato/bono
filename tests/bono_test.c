@@ -595,7 +595,7 @@ static void check_nocturnes(void)
 {
     static const uint8_t parts[][4]={
         {BONO_MEZZO,BONO_ARIA,31,BONO_GRID},{BONO_ARIA,BONO_BLUE,BONO_GRID,32},
-        {1,BONO_MOON,BONO_MOON_ACID,32},{BONO_IDEA,BONO_BLUE,BONO_GRID,32},{BONO_WIRE_TINE,BONO_OCHRE,BONO_GRID,32}
+        {1,BONO_MOON,BONO_MOON_ACID,32},{BONO_IDEA,BONO_BLUE,BONO_GRID,32},{2,BONO_OCHRE,BONO_GRID,32}
     };
     for(unsigned i=0;i<NELEM(parts);i++){
         amb_fixture_scene(BONO_LANTERN+i);
@@ -608,6 +608,7 @@ static void check_nocturnes(void)
             if(i==0){
                 assert(amb.layer[1].patch==BONO_MOON && bono_source(1)==32);
                 assert(amb.layer[1].base[P_TRANS]==-12);
+                assert(amb.layer[3].notes[14]==66);
             }
             if(i==3){
                 unsigned syncopated=0;
@@ -627,8 +628,11 @@ static void check_nocturnes(void)
                 assert(syncopated>96);
             }
             if(i==4){
-                assert(bono_source(0)==21 && amb.layer[2].speed==0);
-                assert(amb.layer[2].notes[3]==74 && amb.layer[2].notes[6]==70);
+                const amb_layer_t *cornet=amb.layer+2;
+                static const uint8_t line[16]={0,0,79,77,0,75,74,0,0,0,70,0,72,0,0,0};
+                assert(bono_source(0)==21 && cornet->role==7 && cornet->speed==3);
+                assert(cornet->base[P_GLIDE]==25 && cornet->base[P_GLMODE]==1);
+                assert(!memcmp(cornet->notes,line,sizeof line) && cornet->velocity[12]==92);
                 assert(amb.layer[3].base[P_ATK]==61 && amb.layer[3].base[P_REL]==92);
             }
             if(i==2)assert(amb.layer[1].patch==BONO_OCHRE && acid_active(2));
