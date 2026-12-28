@@ -3,6 +3,24 @@
  * state. The USB producer hands off small complete messages, never MIDI notes. */
 #include "sym_wire.h"
 static Wire sy_queue[8];
+/* Local analogue only. USB has already copied the master. A quiet start
+ * never leaks the first attack. Live changes ramp over 256 frames. */
+static int sy_atten;
+static __attribute__((noinline)) void sy_dac(int32_t *out,unsigned n){
+    if(sy_quiet==2 && song.playing)sy_quiet=0;
+    int target=sy_quiet?256:0;
+    int a=sy_atten;
+    if(a==target){
+        if(a)memset(out,0,2*n*sizeof *out);
+        return;
+    }
+    for(unsigned i=0;i<n;i++){
+        a+=(a<target)-(a>target);
+        out[2*i]=out[2*i]*(256-a)/256;
+        out[2*i+1]=out[2*i+1]*(256-a)/256;
+    }
+    sy_atten=a;
+}
 static struct {
     uint32_t hello,last,report;
     uint16_t mask,chord;
@@ -34,16 +52,19 @@ static __attribute__((noinline)) void sy_process(void){
         uint8_t*q=w.d;
         if(w.op==SW_QUERY&&q[0]==1){
             sy.ready=1;sy.hello=fm1_ms;
-            sy_tx(wire(SYM_DEVICE,SW_ID,1,song.playing,amb.global[G_BPM]-35,sy.on,amb.key,0,0,0));
+            sy_tx(wire(SYM_DEVICE,SW_ID,1,song.playing,amb.global[G_BPM]-35,sy.on,amb.key,1,0,0));
         }else if(w.op==SW_RUN&&sy.ready&&fm1_ms-sy.hello<3000&&q[1]<=1&&
                  !song.playing&&!song.g[G_CLOCK]&&!ambr.loading&&!sy.on){
             unsigned bpm=q[0]+35+q[1]*128;if(bpm>180)continue;
+            sy_quiet=q[2]==1;
+            if(sy_quiet)sy_atten=256;
             sy.ready=0;sy.origin=amb.global[G_BPM];sy.bpm=bpm;sy.last=fm1_ms;sy.on=1;
             for(int j=0;j<4;j++){sy.level[j]=100;sy.col[j]=64;}
             ambr.last_play=0;ambr.step=ambr.phase=sy_accum=0;seq_start();
         }else if(sy.on){
             if(w.op==SW_LEAVE||w.op==SW_STOP){
                 if(w.op==SW_STOP)seq_stop();
+                sy_quiet=(w.op==SW_STOP&&sy_quiet)?2:0;
 
                 if(amb.global[G_BPM]==sy.bpm)amb.global[G_BPM]=sy.origin;
                 memset(&sy,0,sizeof sy);sy_hold=0;syncAdvance=-1;continue;
@@ -58,6 +79,7 @@ static __attribute__((noinline)) void sy_process(void){
             }else if(w.op==SW_PARTS){
                 for(int k=0;k<4;k++){sy.level[k]=clamp(q[k],12,116);sy.col[k]=clamp(q[4+k],32,96);}
             }else if(w.op==SW_ANSWER){
+                sy_quiet=q[4]==1;
                 sy.focus=q[0]&1;sy_hold=q[0]&2;
                 if(!q[2])sy.echo=0;
                 else if(q[1]<4&&q[2]>=30&&q[2]<=94&&q[3]&&q[3]!=sy.lastTicket){
@@ -67,6 +89,14 @@ static __attribute__((noinline)) void sy_process(void){
         }
     }
     if(!sy.on)return;
+    /* A lost private monitor must not start playing through the room.
+     * Keep release tails silent until the next local performance. */
+    if(sy_quiet && (!song.playing || fm1_ms-sy.last>2000)){
+        if(song.playing)seq_stop();
+        sy_quiet=2;
+        if(amb.global[G_BPM]==sy.bpm)amb.global[G_BPM]=sy.origin;
+        memset(&sy,0,sizeof sy);syncAdvance=-1;sy_hold=0;return;
+    }
     if(fm1_ms-sy.last>500){
         sy.correction=0;sy_hold=0;sy.echo=0;
         for(int k=0;k<4;k++){sy.level[k]=100;sy.col[k]=64;}
@@ -84,7 +114,7 @@ static __attribute__((noinline)) void sy_process(void){
         amb_layer_t*l=&amb.layer[k];
         int pc[4],ch=0;unsigned n=amb_chord_tones(amb_pool(),amb.key,amb.chord,pc);
         for(unsigned j=0;j<n;j++)ch|=1<<pc[j];
-        sy_tx(wire(SYM_DEVICE,SW_SCALE,amb.key,amb_pool(),amb_pool()>>7,ch,ch>>7,amb.chord,amb_sound_locks(),sy.lastTicket));
+        sy_tx(wire(SYM_DEVICE,SW_SCALE,amb.key,amb_pool(),amb_pool()>>7,ch,ch>>7,amb.chord,amb_sound_locks()|(sy_quiet?64:0),sy.lastTicket));
         sy_tx(wire(SYM_DEVICE,SW_LANE,k,l->role,l->patch,l->level,l->base[P_TRANS]+64,!l->generated,sy_phase(),sy_phase()>>7));
     }
 }

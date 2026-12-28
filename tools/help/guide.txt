@@ -373,7 +373,7 @@ Transpose the whole note pool to a new root.
 [replace_the_scale_pool]
 MINOR has a lowered third. MAJOR brightens it. DORIAN raises the sixth of minor. LYDIAN raises the fourth of major. Keys toggle individual notes.
 [transport_speed]
-40 to 140 BPM. In a Symbiosis duet, set the pulse on the Mac. Detach keeps playing. End set stops both.
+40 to 140 BPM. Set duet tempo on Mac. Symbiosis can mute speakers and jacks. USB audio stays on.
 [auto_chord_interval]
 Off holds the chord. The other choices wait 1, 2, 4, 8, 16, 32 or 64 bars before checking Harmony chance.
 [rhythmic_event_grid]

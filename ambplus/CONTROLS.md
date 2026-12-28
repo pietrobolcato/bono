@@ -296,8 +296,8 @@ Turn an Arp knob and press **HOME + LFO** to assign it. In Auto this works for M
 Tono 1.2-opt and Bono 0.5-opt can follow a shared pulse from the separate experimental Symbiosis Mac app. Each instrument still plays its own song. The app can guide harmony, shape the balance between parts and offer a phrase from one instrument to the other. Locked parts keep their sound. The bridge is optional and this package does not include it.
 
 1. Choose a song on each FM-1. Stop both transports and use internal clock. Connect both instruments to the Mac over USB.
-2. Monitor their stereo outputs separately at a low level. You can use two stereo tracks in a DAW. The USB link controls the players and leaves audio routing to your usual setup.
-3. In Symbiosis choose **USB • two FM-1s**. Leave **EP-136 calibrated** unchecked for a mixer-free rehearsal. Choose **Link & play** and adjust tempo on the Mac.
-4. Use **Detach** to return to local playback or **End set** to request a stop on both instruments. If the connection drops, the instruments continue locally. Check both levels and transports before reconnecting.
+2. For Mac headphones, select them first. Choose **USB + EP emulator** in Symbiosis. **Mute FM-1 outputs** silences both speakers and both FM-1 headphone jacks while the Mac receives stereo USB audio. Both instruments need firmware with this control.
+3. Choose **Link & play**. Press **G** in the rehearsal window to toggle the local outputs. For a physical mixer, choose the MIDI-only link instead. Set the pulse on the Mac.
+4. **Detach** brings the sound back to the instruments while they play. **End set** stops both. A muted instrument stops if the link times out. Its tails stay quiet until you play again. An unmuted instrument continues locally.
 
 On the FM-1, open **GLO → Harmony → HOME + EDIT**. Turn SELECT to the Tempo card for the transport reminder. Standalone playback needs no app. The firmware keeps USB MIDI and stereo USB audio at 44.1 and 48 kHz. The development serial console is disabled to leave room for the link. The supplied desktop emulator starts with host MIDI disabled.
