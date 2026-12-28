@@ -1265,6 +1265,9 @@ static __attribute__((noinline)) void amb_prepare(void)
         if(other->depth && other->dest!=l->lfo_dest && other->dest>=ROUTE_PARAM && other->dest<ROUTE_MACRO)
             amb_apply_param_route(k,l,t,other->dest,&amb_last_second[k]);
         if(ride[k].kind)ride_mix(k,t);
+#if defined(SYM_HOST) || defined(SYM_DEVICE)
+        if(syncAdvance>=0)sym_colour(k,&t->p[P_LEVEL],&t->p[P_FCUT]);
+#endif
     }
     desired=ambr.panic?0:amb_master_goal()*256;
     if(ambr.panic || !song.playing)ambr.master_steps=0;
@@ -1963,6 +1966,21 @@ static __attribute__((noinline)) void amb_clock(uint32_t n)
         if(ambr.due[k]<=n) {ambr.due[k]=0;amb_layer_step(k,ambr.due_step[k],ambr.due_mask[k]);}
         else ambr.due[k]-=n;
     }
+#if defined(SYM_HOST) || defined(SYM_DEVICE)
+    if(syncAdvance>=0){
+#ifdef SYM_DEVICE
+        sy_accum+=syncAdvance;
+        unsigned boundary=sy_accum>=FS*15u;
+        if(boundary)sy_accum-=FS*15u;
+        ambr.phase=sy_accum/(unsigned)amb.global[G_BPM];
+        if(boundary)amb_step();
+#else
+        ambr.phase+=syncAdvance;
+        if(ambr.phase>=FS*15u){ambr.phase-=FS*15u;amb_step();}
+#endif
+        return;
+    }
+#endif
     ambr.phase+=n;
     while(ambr.phase>=FS*60u/(unsigned)(amb.global[G_BPM]*4)) {
         ambr.phase-=FS*60u/(unsigned)(amb.global[G_BPM]*4);amb_step();
@@ -3399,7 +3417,12 @@ static void amb_input(void)
             }else amb_say("MASTER HAS NO LAYER LOCK");
         }
     }
-    if(algo && !home && !ambr.evolve_open && ambr.view==0)amb_auto_reset();else amb_auto_tick();
+    if(algo && !home && !ambr.evolve_open && ambr.view==0)amb_auto_reset();else {
+#ifdef SYM_DEVICE
+        if(!sy_hold)
+#endif
+        amb_auto_tick();
+    }
     if(play && !ambr.play_used && fm1_ms-ambr.play_t>=800u) {
         ambr.panic=1;transport_req=2;ambr.play_used=1;amb_say("PANIC - OUTPUT FADING");
     }

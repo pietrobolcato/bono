@@ -583,6 +583,9 @@ static void bono_tick(unsigned frames)
 {
     const unsigned period=FS*240u;
     unsigned advance=frames*(unsigned)amb.global[G_BPM];
+#if defined(SYM_HOST) || defined(SYM_DEVICE)
+    if(syncAdvance>=0)advance=syncAdvance;
+#endif
     unsigned time=bono_time.phase;
     unsigned straight=bono_bar_fraction(time);
     ride_phase=straight;

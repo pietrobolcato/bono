@@ -825,7 +825,10 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
         glide_from(v);
     v->fin_d = 0;
     v->gacc = 0;
-    v->pitch16 = ((int32_t)note + trk_trans(t)) * 16 + t->pfx_rpit;   /* (pfx.c RANDOM: 0 but while it is held) */
+    v->pitch16 = ((int32_t)note + trk_trans(t)) * 16 + t->pfx_rpit;
+#if defined(SYM_HOST) || defined(SYM_DEVICE)
+    if(syncAdvance>=0)sym_pitch(t-trk,&v->pitch16,vel,ENGINES[t->engine]->oneshot || ENGINES[t->engine]->keys);
+#endif   /* (pfx.c RANDOM: 0 but while it is held) */
     v->mvel = t->m_vel;                                 /* mod.c: the note's VEL and RAND */
     v->mrnd = t->m_rnd;
     v->henv = t->hum_env;                               /* (0.6.92) HUMAN: this note's DEC / REL moved */
@@ -889,6 +892,9 @@ static void mono_play(track_t *t, uint32_t note, uint32_t vel, int retrig, int g
             v->note = (uint8_t)note;
             glide_from_trk(t, v);
             v->pitch16 = ((int32_t)note + trk_trans(t)) * 16 + t->pfx_rpit;
+#if defined(SYM_HOST) || defined(SYM_DEVICE)
+    if(syncAdvance>=0)sym_pitch(t-trk,&v->pitch16,vel,ENGINES[t->engine]->oneshot || ENGINES[t->engine]->keys);
+#endif
             v->mvel = t->m_vel;
             v->mrnd = t->m_rnd;
             if (vel > v->vel && nv == 1u)

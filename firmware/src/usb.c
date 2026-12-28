@@ -990,6 +990,9 @@ static void sysex_byte(uint8_t b)
     if (usb.sx_len < sizeof usb.sysex)
         usb.sysex[usb.sx_len++] = b;
     if (b == 0xF7) {
+#ifdef SYM_DEVICE
+        sy_receive(usb.sysex,usb.sx_len);
+#endif
         uint32_t i, ok = usb.sx_len == 6u;
         for (i = 0; ok && i < 6u; i++)
             ok = usb.sysex[i] == UBOOT_KEY[i];

@@ -25,7 +25,9 @@ def arr(name, ctype, vals, per=12):
 def tono_curves(curves):
     """Expand smooth 16-bit control curves once at boot. Four-bit third
     differences suffice except for the few samples stored verbatim."""
-    lines = ["#if AMBPLUS", f'static uint16_t tono_curves[{len(curves)}][128] __attribute__((section(".tone_curves")));']
+    lines = ["#if AMBPLUS", "#ifdef SYM_DEVICE",
+             f'static uint16_t tono_curves[{len(curves)}][128];', "#else",
+             f'static uint16_t tono_curves[{len(curves)}][128] __attribute__((section(".tone_curves")));', "#endif"]
     codes, literals = [], []
     for row, (name, values) in enumerate(curves):
         assert len(values) == 128

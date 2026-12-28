@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/* Included after the instrument. The audio ISR is the sole owner of link
+ * state. The USB producer hands off small complete messages, never MIDI notes. */
+#include "sym_wire.h"
+static Wire sy_queue[8];
+static struct {
+    uint32_t hello,last,report;
+    uint16_t mask,chord;
+    int8_t shift;
+    uint8_t ready,on,bpm,focus,echo,who,ticket,lastTicket,lane,origin;
+    uint8_t level[4],col[4];
+    int correction;
+} sy __attribute__((section(".pool")));
+static __attribute__((noinline)) void sy_receive(const uint8_t*src,unsigned n){
+    Wire w;
+    if(n!=sizeof w||sy_w-sy_r>=8)return;
+    memcpy(&w,src,sizeof w);
+    if(!valid_wire(&w,SYM_DEVICE)||w.op<SW_QUERY||w.op>SW_STOP)return;
+    sy_queue[sy_w&7]=w;RING_PUBLISH();sy_w++;
+}
+static __attribute__((noinline)) void sy_tx(Wire w){
+    if(mo_w-mo_r>MQ-5)return;
+    const uint8_t*p=(const uint8_t*)&w;
+    for(unsigned k=0;k<15;k+=3)
+        midi_out_event((k==12?7u:4u)|p[k]<<8|p[k+1]<<16|(unsigned)p[k+2]<<24);
+}
+static int sy_phase(void){
+    if(!ambr.step)return 0;
+    return ((ambr.step-1u)&15u)*1024u+sy_accum*1024u/(FS*15u);
+}
+static __attribute__((noinline)) void sy_process(void){
+    while(sy_w!=sy_r){
+        Wire w=sy_queue[sy_r&7];RING_PUBLISH();sy_r++;
+        uint8_t*q=w.d;
+        if(w.op==SW_QUERY&&q[0]==1){
+            sy.ready=1;sy.hello=fm1_ms;
+            sy_tx(wire(SYM_DEVICE,SW_ID,1,song.playing,amb.global[G_BPM]-35,sy.on,amb.key,0,0,0));
+        }else if(w.op==SW_RUN&&sy.ready&&fm1_ms-sy.hello<3000&&q[1]<=1&&
+                 !song.playing&&!song.g[G_CLOCK]&&!ambr.loading&&!sy.on){
+            unsigned bpm=q[0]+35+q[1]*128;if(bpm>180)continue;
+            sy.ready=0;sy.origin=amb.global[G_BPM];sy.bpm=bpm;sy.last=fm1_ms;sy.on=1;
+            for(int j=0;j<4;j++){sy.level[j]=100;sy.col[j]=64;}
+            ambr.last_play=0;ambr.step=ambr.phase=sy_accum=0;seq_start();
+        }else if(sy.on){
+            if(w.op==SW_LEAVE||w.op==SW_STOP){
+                if(w.op==SW_STOP)seq_stop();
+
+                if(amb.global[G_BPM]==sy.bpm)amb.global[G_BPM]=sy.origin;
+                memset(&sy,0,sizeof sy);sy_hold=0;syncAdvance=-1;continue;
+            }
+            if(w.op==SW_SYNC&& (q[3]&15)<=12){
+                unsigned bpm=q[2]+35+((q[3]&16)?128:0);
+                if(bpm>180||get14(q+4)>4095||get14(q+6)>4095)continue;
+                sy.last=fm1_ms;sy.bpm=bpm;sy.shift=(q[3]&15)-6;
+                sy.mask=get14(q+4);sy.chord=get14(q+6);
+                int base=CTL*(int)bpm;
+                sy.correction=steer((int)get14(q)-sy_phase(),base)-base;
+            }else if(w.op==SW_PARTS){
+                for(int k=0;k<4;k++){sy.level[k]=clamp(q[k],12,116);sy.col[k]=clamp(q[4+k],32,96);}
+            }else if(w.op==SW_ANSWER){
+                sy.focus=q[0]&1;sy_hold=q[0]&2;
+                if(!q[2])sy.echo=0;
+                else if(q[1]<4&&q[2]>=30&&q[2]<=94&&q[3]&&q[3]!=sy.lastTicket){
+                    sy.who=q[1];sy.echo=q[2];sy.ticket=q[3];
+                }
+            }
+        }
+    }
+    if(!sy.on)return;
+    if(fm1_ms-sy.last>500){
+        sy.correction=0;sy_hold=0;sy.echo=0;
+        for(int k=0;k<4;k++){sy.level[k]=100;sy.col[k]=64;}
+        if(fm1_ms-sy.last>2000||!song.playing){
+            memset(&sy,0,sizeof sy);syncAdvance=-1;return;
+        }
+    }
+    if(!song.playing && fm1_ms-sy.last<500){
+        memset(&sy,0,sizeof sy);syncAdvance=-1;sy_hold=0;return;
+    }
+    amb.global[G_BPM]=sy.bpm;syncAdvance=CTL*sy.bpm+sy.correction;
+    if(fm1_ms-sy.report>=40){
+        sy.report=fm1_ms;
+        int k=sy.lane++&3;
+        amb_layer_t*l=&amb.layer[k];
+        int pc[4],ch=0;unsigned n=amb_chord_tones(amb_pool(),amb.key,amb.chord,pc);
+        for(unsigned j=0;j<n;j++)ch|=1<<pc[j];
+        sy_tx(wire(SYM_DEVICE,SW_SCALE,amb.key,amb_pool(),amb_pool()>>7,ch,ch>>7,amb.chord,amb_sound_locks(),sy.lastTicket));
+        sy_tx(wire(SYM_DEVICE,SW_LANE,k,l->role,l->patch,l->level,l->base[P_TRANS]+64,!l->generated,sy_phase(),sy_phase()>>7));
+    }
+}
+static int sy_near(int n,int mask){
+    for(int j=0;j<7;j++){
+        if(mask&(1<<((n+j)%12)))return n+j;
+        if(mask&(1<<((n+12-j)%12)))return n-j;
+    }
+    return n;
+}
+static __attribute__((noinline)) void sym_pitch(unsigned k,int32_t *pitch,unsigned velocity,int fixed){
+    if(!sy.on||k>=4||!velocity)return;
+    int n=(*pitch+8)/16,played=n,answer=0,role=amb.layer[k].role;
+    if(!fixed&&role!=4&&role!=5&&role!=6&&n>=10&&n<=115&&!(amb_sound_locks()>>k&1)){
+        played=n+sy.shift;
+        if(sy.echo&&sy.who==k){played=sy.echo;sy.echo=0;answer=sy.lastTicket=sy.ticket;}
+        if(sy.mask)played=sy_near(played,sy.mask);
+        if(sy.focus&&!answer&&(role==1||role==3)){
+            int alt=sy_near(played,sy.chord);
+            if(alt-played<=2&&played-alt<=2)played=alt;
+        }
+        played=clamp(played,12,113);*pitch+=(played-n)*16;
+    }
+    sy_tx(wire(SYM_DEVICE,SW_NOTE,k,played,velocity,answer,role,amb.layer[k].patch,0,0));
+}
+static __attribute__((noinline)) void sym_colour(unsigned k,int16_t *level,int16_t *cut){
+    if(!sy.on||k>=4||(amb_sound_locks()>>k&1))return;
+    *level=clamp((*level*sy.level[k]+50)/100,0,127);
+    *cut=clamp(*cut+sy.col[k]-64,0,127);
+}

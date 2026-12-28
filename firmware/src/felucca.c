@@ -67,6 +67,16 @@
 
 /* ----------------------------------------------------------- sound --- */
 #include "core.h"
+#ifdef SYM_DEVICE
+static int syncAdvance=-1;
+static unsigned sy_accum;
+static volatile unsigned sy_w,sy_r;
+static volatile unsigned sy_hold __attribute__((section(".pool")));
+static void sym_pitch(unsigned,int32_t *,unsigned,int);
+static void sym_colour(unsigned,int16_t *,int16_t *);
+static void sy_receive(const uint8_t *,unsigned);
+static void sy_process(void);
+#endif
 #include "engines.c"             /* dsp.c, the eng_*.c files, the factory patterns */
 #include "params.c"
 #include "mod.c"               /* the modulation matrix, used by voice.c and fx.c */
@@ -117,5 +127,8 @@
 #include "master.c"              /* the MASTER pot (#137: read before the audio starts) */
 #if AMBPLUS
 #include "amb_native.c"
+#ifdef SYM_DEVICE
+#include "sym_fm.h"
+#endif
 #endif
 #include "main.c"
