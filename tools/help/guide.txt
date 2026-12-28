@@ -599,13 +599,13 @@ Choose Phrase or Chord. Rests and velocities follow your steps. Off plays the wr
 [manual_hits]
 Choose two to four notes inside each written step, including the original attack.
 [acid_line]
-Bars show pitch. Orange accents, lines slide. Edit Silver Acid to take over next bar. REC copies the live bar. Confirm to replace a grid.
-Phrase 1 to 7 follows your scale. Silver Acid plays a 96-bar opening. Pick Acid with Auto off for a fixed loop.
-Set 1 to 16 hits. Zero marks a rest in Silver Acid. Follow can leave gaps for other layers.
+Bars show pitch. Orange accents, lines slide. Edit Silver or Moon to take over next bar. REC copies the live bar. Confirm to replace a grid.
+Phrase 1 to 7 follows your scale. Silver and Moon run for 96 bars. Pick Acid with Auto off for a fixed loop.
+Set 1 to 16 hits. Zero is a rest in Silver or Moon. Follow can leave gaps for other layers.
 Raise Accent for more strong attacks. At 100% every note is accented. Return to HOME to shape the sound.
 Raise Slide to join more neighbours. A rest always breaks the slide. Try L3 in Quicksilver.
 [bono_groove]
-PRESETS picks a groove. Bass and Lead offer Acid and Silver Acid. REC copies a bar. SEQ swaps your grid and Auto.
+PRESETS picks a groove. Bass and Lead offer Acid, Silver and Moon. REC copies a bar. SEQ swaps your grid and Auto.
 Groove picks any part independently of its sound or layer. Pick My grid to evolve notes or hits you wrote. Conductor uses the Rhythm, Phrase and Interplay settings.
 Section picks the whole Take, a four-bar Body or a Break. My grid uses Speed for pitched notes.
 Swing delays the middle of each pair of steps. At zero the written timing plays as recorded.

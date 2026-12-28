@@ -66,7 +66,7 @@ static unsigned flow_opening(void)
     unsigned length=0;
     for(unsigned k=0;k<4;k++){
         unsigned g=amb_controls.groove[k];
-        if(g==BONO_SILVER && acid_active(k))length=96;
+        if(g>=BONO_SILVER && acid_active(k))length=96;
         if(g && g<BONO_GRID && amb_controls.motion[k]==45 && bono_lanes[g-1].bars>length)
             length=bono_lanes[g-1].bars;
     }
@@ -157,7 +157,7 @@ static int port_density(void)
         if(g && g<BONO_GRID){
             unsigned j=bono_cell_index(bono_lanes[g-1].offset+bono_phrase_bar(k,g,bono_time.bar));
             hits+=(bono_bar_index(j+1)-bono_bar_index(j)+1)/2;
-        }else if(g==BONO_SILVER && !flow.serial)hits+=silver_bar(bono_time.bar).density;
+        }else if(g>=BONO_SILVER && !flow.serial)hits+=acid_score(g,bono_time.bar).density;
         else if(ambr.recent_valid[k])
             for(int j=0;j<16;j++)hits+=ambr.recent[k][j]!=0;
     }

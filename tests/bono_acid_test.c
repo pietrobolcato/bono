@@ -16,7 +16,8 @@ int main(void)
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();fm6_init();amb_init();
     /* Compare decoded timing and gesture values to the first six banks in
      * 6d7f9dd4. Their dictionary offsets and compression have changed. */
-    uint32_t legacy_events=2166136261u,wire_set=0;
+    uint32_t legacy_events=2166136261u;
+    uint64_t wire_set=0;
     assert(NELEM(bono_token)>=4972);
     for(unsigned i=0;i<4972;i++){
         uint32_t event=bono_phase[i]|((uint32_t)bono_gesture(i).code<<16)
@@ -26,13 +27,20 @@ int main(void)
     assert(legacy_events==0x29c38081u);
     for(unsigned g=0;g<NELEM(bono_patterns);g++){
         unsigned code=bono_wire_source(g);
-        assert(code<32 && !(wire_set&(1u<<code)));
-        wire_set|=1u<<code;
+        assert(code<NELEM(bono_patterns) && !(wire_set&(1ull<<code)));
+        wire_set|=1ull<<code;
     }
-    assert(wire_set==0xffffffffu);
+    assert(wire_set==(1ull<<NELEM(bono_patterns))-1);
+    assert(bono_wire_source(BONO_SILVER)==31 && bono_wire_source(BONO_MOON_ACID)==36);
+    for(unsigned i=0;i<96;i++){
+        acid_line_t a=acid_score(BONO_MOON_ACID,i),b=acid_score(BONO_SILVER,i),old=silver_bar(i);
+        assert(!memcmp(&b,&old,sizeof b));
+        if(i>=56 && i<68)assert(!a.density);
+        if(i>=68 && i<80)assert(a.density);
+    }
     /* Quicksilver stays at its original index. It opens directly on an
      * editable Acid source, including after a normal user slot recall. */
-    assert(BONO_QUICKSILVER==9 && amb_next_piece(0,-1)==BONO_AFTER);
+    assert(BONO_QUICKSILVER==9 && amb_next_piece(0,-1)==BONO_HORIZON);
     turn(EN_PRESET,BONO_QUICKSILVER-(int)AMB_SCENE_COUNT);assert(ambr.piece_preview==BONO_QUICKSILVER);
     press(B_REC);assert(amb.global[G_BPM]==129 && amb.key==5 && amb_valid(&amb));
     assert(flow.opening==96 && flow_pace()==3 && amb_walk_value(0));
@@ -57,8 +65,8 @@ int main(void)
     acid_turn(2,1,1);
     assert(bono_source(2)==BONO_ACID && acid_current(2).density==1);
     amb_fixture_scene(BONO_GLASS_BUOY);
-    elect(0);assert(bono_source(0)==28);
-    elect(3);assert(bono_source(3)==28);
+    elect(0);assert(bono_source(0)==32);
+    elect(3);assert(bono_source(3)==32);
     amb_patch(2,7,1);
     amb_layer_t *l=&amb.layer[2];
     elect(2);assert(bono_source(2)==BONO_ACID);
@@ -93,7 +101,7 @@ int main(void)
     amb_install(&amb_pending);amb_prepare();
     ambr.view=1;ambr.page=4;ambr.target=3;ambr.edit_layer=2;
     assert(acid_active(2) && acid_current(2).phrase==3 && acid_current(2).accent==65 && acid_current(2).slide==76);
-    assert(amb_controls.groove[0]==28 && amb_controls.groove[3]==28);
+    assert(amb_controls.groove[0]==32 && amb_controls.groove[3]==32);
     /* A previous link candidate must never leak into these four controls. */
     ambr.last_edit_route[2]=ROUTE_EQ+1;
     unsigned old=l->lfo_dest,next=amb_next_link[2];
@@ -161,7 +169,7 @@ int main(void)
     /* Stock Glass Buoy L2 is twelve turns from Acid. Scale changes
      * affect all seven contours without changing the written pitches. */
     amb_fixture_scene(BONO_GLASS_BUOY);amb_target(2);ambr.view=1;ambr.page=4;ambr.edit_layer=1;
-    turn(EN_PRESET,12);assert(bono_source(1)==BONO_ACID && acid_active(1));
+    turn(EN_PRESET,17);assert(bono_source(1)==BONO_ACID && acid_active(1));
     for(unsigned mask=1;mask<4096;mask+=16){
         amb_pool_set(mask);
         for(unsigned f=1;f<=7;f++)for(unsigned i=0;i<16;i++){

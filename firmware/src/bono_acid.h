@@ -52,11 +52,19 @@ static acid_line_t silver_bar(unsigned bar)
     };
     return shape[score[bar%NELEM(score)]];
 }
+/* Moon lets the pad finish a phrase before answering. Each entry
+ * gives four bars of density, including complete rests at the crest. */
+static acid_line_t acid_score(unsigned source,unsigned bar)
+{
+    if(source==BONO_SILVER)return silver_bar(bar);
+    static const uint8_t notes[]={6,6,0,4,7,6,0,0,8,6,4,0,0,3,0,0,0,6,8,6,0,5,4,0};
+    return (acid_line_t){5,notes[bar%96/4],47,76};
+}
 static acid_line_t acid_current(unsigned k)
 {
     acid_line_t p=acid_part[k].live;
     if(p.phrase)return p;
-    if(amb_controls.groove[k]==BONO_SILVER)return silver_bar(0);
+    if(amb_controls.groove[k]>=BONO_SILVER)return acid_score(amb_controls.groove[k],0);
     return acid_read(&amb_controls,k);
 }
 static void acid_boundary(unsigned k)

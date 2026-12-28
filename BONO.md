@@ -74,17 +74,19 @@ Silt Return, Switchyard and Night Relay run for 24 bars before the first handoff
 
 **New Pad sounds.** On HOME, use SELECT to choose a Pad layer, press EDIT and tap SCL to reach SOUND. Turn ALGORITHM to browse and press REC to apply. Blue Hour and Ochre come from Solar. Moon Glass and Little Idea come from Dream. Veiled Mezzo and Open Aria are wordless singers. On the first Sound page, K1 sets the length of the swell, K2 adds buzz, K3 adds breath and K4 shifts the formants. HOME + EDIT opens Help.
 
-**Three arrangements.** On HOME, turn PRESETS to a name, press REC, then PLAY. On Last Lantern, listen for the gaps between the low voice and the sub. Wire Choir puts a higher voice over a cut break. Both put the vocal phrase on L4 in My grid. After Image pairs a soft Ochre bass with Moon Glass above L3 Acid. Select L3 and press SEQ to change its line.
+**Five arrangements.** From HOME, choose with PRESETS, press REC, then PLAY. Last Lantern sets Veiled Mezzo against an Open Aria reply. Wire Choir puts a high voice over a cut break and Blue Hour chords. After Image leaves Moon Glass alone with the rhythm as L3 Acid falls silent. Sun Pillar brings a glass loop over a four-on-the-floor beat. Red Horizon slows down to 106 BPM with a broken kick and a swelling Ochre pad.
 
 **Try Quicksilver.** On HOME, turn PRESETS to Quicksilver. Press REC. Select L3 and press SEQ. Start PLAY. Silver Acid changes the line over 96 bars. Listen for the drums at 0:15, the exposed chords at 1:29 and the straight kick at 1:59. Press HOME to let Flow continue the set.
 
-**Take over the lead.** Turn any of the four SEQ knobs to edit the current line. The edit switches Silver Acid to Acid on the next downbeat, or immediately while stopped. A density of zero marks a written rest. Press REC in SEQ to capture the sounding bar to My grid. To hear the whole take again, recall Quicksilver while stopped and press PLAY.
+**Try After Image.** Its Moon Acid line leaves whole phrases to Moon Glass, including bars 57 through 68. On a Bass or Lead in automatic SEQ, turn PRESETS four clicks left from Conductor to use Moon Acid. Like Silver Acid it follows the opening for 96 bars, then Flow takes over. Orbit kit, Orbit sub, Vocal arc and Sunrise are available independently on any layer. Sun Pillar pairs the new kick and bass with a written glass loop and the rising Sunrise chords.
+
+**Take over the lead.** Turn any of the four SEQ knobs to edit the current line. The edit switches Silver Acid or Moon Acid to Acid on the next downbeat, or immediately while stopped. A density of zero marks a written rest. Press REC in SEQ to capture the sounding bar to My grid. To hear the whole take again, recall Quicksilver while stopped and press PLAY.
 
 On an automatic Bass or Lead, turn PRESETS three clicks left from Conductor to choose Silver Acid. It follows the opening bar position. After Flow has moved on, the music follows Flow. With Auto off from the start, the 96 bars repeat. Ordinary Acid is still two clicks left. Silver kit, Silver sub, Signals and Cold glass are four independent scored grooves. Earlier previews cannot read saves that use the new sources.
 
 Quicksilver uses Fast, Endless and 85% Memory. After the opening, Flow can move every two or four bars. Cellar Kit and Round Sub play the pulse. Glass Haze answers the Acid Ribbon line. Try turning L3 HOME K1 to close the filter over the last chord.
 
-Start Glass Buoy, select L2 on HOME and press **SEQ**. Turn **PRESETS** twelve clicks right from Tide sub to **Acid**. From Conductor, turn two clicks left. Try this on a Lead with Acid Ribbon or a Bass with Acid Undertow. The other parts keep playing. On these two sounds the HOME knobs control Cutoff, Resonance, Env Mod and Decay. Hold HOME and turn K2 for saved layer density.
+Start Glass Buoy, select L2 on HOME and press **SEQ**. Turn **PRESETS** seventeen clicks right from Tide sub to **Acid**. From Conductor, turn two clicks left. Try this on a Lead with Acid Ribbon or a Bass with Acid Undertow. The other parts keep playing. On these two sounds the HOME knobs control Cutoff, Resonance, Env Mod and Decay. Hold HOME and turn K2 for saved layer density.
 
 | SEQ | What to try |
 |---|---|

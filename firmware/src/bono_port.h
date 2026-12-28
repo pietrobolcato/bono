@@ -550,17 +550,46 @@ static void pwait(int x,int floor,int u,int scarf)
         pbox(x+(a-6)*u,top+i*u,(b-a+1)*u,u,P_NIGHT);
         if(i<14)pbox(x+(b-5)*u,top+i*u,u,u,i==4 || i==5?P_COPPER:P_STEEL);
     }
-    int step=scarf==P_STEEL?pwave(12*lens.t,4):0;
+    /* The camera and footsteps decelerate together. The walking
+     * distance, rather than the beat, sets the angle of the legs. */
+    int walk=scarf==P_STEEL || scarf==P_WALL;
+    int step=walk?pwave(lens.slide*15+u*120,u*3):0;
     for(int i=-1;i<=1;i+=2){
         int a=x+2*u*i;
-        if(scarf==P_STEEL){
+        if(walk){
             pspan(a,a+2*u,floor-8*u,a+step*i,a+2*u+step*i,floor,P_NIGHT);
             a+=step*i;
         }else pbox(a,floor-8*u,2*u,8*u,P_NIGHT);
         pbox(a,floor-u,4*u,u,P_NIGHT);
     }
     pbox(x-2*u,top+6*u,6*u,2*u,scarf);
-    if(scarf==P_STEEL)pbox(x-4*u,top-2*u,7*u,5*u,P_NIGHT);
+    if(walk){
+        if(scarf==P_STEEL){
+            pbox(x-4*u,top-2*u,7*u,5*u,P_NIGHT);
+            int bag=x-7*u-step/3;
+            pbox(bag+2*u,floor-10*u,3*u,2*u,P_NIGHT);
+            pbox(bag,floor-8*u,6*u,6*u,P_NIGHT);
+            pbox(bag+u,floor-7*u,4*u,1,P_STEEL);
+        }else{
+            pbox(x-3*u,top+2*u,9*u,u,P_NIGHT);
+            pbox(x-6*u,top+10*u,3*u,8*u,P_IRON);
+            pbox(x-6*u,top+12*u,2*u,u,P_RUST);
+            if(u==2 && (lens.weather==2 || (lens.seed&128))){
+                /* Shelter the rear traveller. The pole ends in their hand. */
+                int a=x+4,y=top-6+pwave(lens.slide*30,1);
+                pbox(a,y,1,33,P_STEEL);
+                for(int j=0;j<5;j++){
+                    int w=5+7*j-j*j/2;
+                    pbox(a-w,y-9+3*j,w*2,3,j?P_NIGHT:P_RUST);
+                }
+            }
+        }
+    }else if(scarf==P_TAN){
+        pbox(x-3*u,top,7*u,3*u,P_RUST);
+        pbox(x,top-2*u,2*u,2*u,P_TAN);
+        pline(x+3*u,top+14*u,x+7*u,top+12*u,P_STEEL);
+        pline(x+7*u,top+12*u,x+8*u,top+7*u+pwave(lens.t*7,2),P_TAN);
+    }
     else for(int i=0;i<14;i++)
         pbox(x-(i+2)*u,top+7*u+i*u/4+pwave(38*i+2*lens.t,u)*i/12,u,2*u,scarf);
     pline(x-u,top+10*u,x-2*u,top+16*u,P_WALL);
@@ -581,14 +610,18 @@ static void pplatform(void)
         pbox(x+40,27,57,3,P_BULB);
         for(int i=0;i<16;i++)pbox(x+41+prand(i,x-a)/8,y+2*i-22,prand(i,89)/12,1,P_EDGE);
     }
-    if(lens.seed&3){
-        int man=118+a/2+lens.slide*3/8;
-        pwait(man,184,2,P_STEEL);
-        pbox(man-15,167,13,13,P_NIGHT);
-        pbox(man-11,163,7,6,P_NIGHT);
+    /* The cast belongs to the location, including on an audio recall.
+     * Leave some empty platforms between crowds. */
+    unsigned cast=lens.seed;
+    if(cast&3){
+        int man=116+a/2+lens.slide*3/8;
+        if(cast&64)pwait(man+25,179,1,P_WALL);
+        pwait(man,185,2,cast&8?P_WALL:P_STEEL);
     }
-    pbox(53+a,y,57,2,P_BRICK);
-    pwait(77+a,y,3,P_AMBER);
+    int x=77+a;
+    pbox(x-24,y,57,2,P_BRICK);
+    pwait(x,y,3,P_AMBER);
+    if(cast&16)pwait(x+28,y+3,2,P_TAN);
     pbox(0,227,240,13,P_INK);
 }
 static void pside(port_site_t site,int progress)
@@ -601,6 +634,7 @@ static void pside(port_site_t site,int progress)
             pbox(0,199,240,3,P_NIGHT);
             for(int x=lens.slide/9;x<240;x+=41)pbox(x,201,2,25,P_INK);
             pwait(25+lens.slide/7,229,2,P_RED);
+            if(site.key&8)pwait(57+lens.slide/7,229,1,P_TAN);
         }
         return;
     }

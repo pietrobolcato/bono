@@ -6,6 +6,7 @@ import sys
 import scores
 import slip_cut
 import tides
+import solar
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -75,7 +76,7 @@ def emit():
     # reference a shared library of identical per-bar performances.
     first = len(directory)
     cells, refs = {}, []
-    for lane in tides.buoy()+tides.sluice()+tides.silver():
+    for lane in tides.buoy()+tides.sluice()+tides.silver()+solar.orbit():
         lanes.append((first+len(refs),len(lane),0))
         for bar in lane:
             if bar not in cells:
@@ -85,13 +86,25 @@ def emit():
             refs.append(cells[bar])
     directory.append(len(events))
     assert len(cells)<=256 and len(events)<65536
+    # Share four-bar phrases as well as individual bars. Keep these
+    # constant tables in flash so adding bars costs no working memory.
+    chunks, groups, lookup = [], [], {}
+    assert first%4==0 and len(refs)%4==0
+    for i in range(0,len(refs),4):
+        bars = tuple(refs[i:i+4])
+        if bars not in lookup:
+            lookup[bars] = len(lookup)
+            chunks.extend(bars)
+        groups.append(lookup[bars])
+    assert len(lookup)<=256
+    assert refs==[chunks[4*groups[i//4]+i%4] for i in range(len(refs))]
     def rows(values,n):
         return '\n'.join('    '+','.join(values[i:i+n])+',' for i in range(0,len(values),n))
     # Keep every authored timestamp and gesture. Within 2048 events the
     # note/velocity and automation/value pairs fit in a one-byte dictionary.
     pairs, tokens, offsets = [], [], []
     # A short first page keeps the dense slip-cut gestures together.
-    for start in range(-1728, len(events), 2048):
+    for start in range(-1600, len(events), 2048):
         block = [(code, value) for _, code, value in events[max(0,start):start+2048]]
         dictionary = dict.fromkeys(block)
         assert len(dictionary) <= 256, "split score dictionary into smaller blocks"
@@ -124,9 +137,10 @@ def emit():
                     +'static const uint16_t bono_token_base[]={'+','.join(map(str,offsets))+'};\n'
                     +'static const struct {uint8_t code,value;} bono_gestures[]={\n'
                     +rows(['{%d,%d}'%e for e in pairs],8)+'\n};\n'
-                    +'#define bono_gesture(i) bono_gestures[bono_token_base[((i)+1728)>>11]+bono_token[i]]\n'
-                    +'static const uint8_t bono_cells[]={\n'+rows(list(map(str,refs)),16)+'\n};\n'
-                    +f'static unsigned bono_cell_index(unsigned i){{return i<{first}?i:{first}+bono_cells[i-{first}];}}\n'
+                    +'#define bono_gesture(i) bono_gestures[bono_token_base[((i)+1600)>>11]+bono_token[i]]\n'
+                    +'static const uint8_t bono_cells[]={\n'+rows(list(map(str,chunks)),16)+'\n};\n'
+                    +'static const uint8_t bono_groups[]={\n'+rows(list(map(str,groups)),16)+'\n};\n'
+                    +f'static unsigned bono_cell_index(unsigned i){{return i<{first}?i:{first}+bono_cells[4*bono_groups[(i-{first})>>2]+(i&3)];}}\n'
                     +'static const uint8_t bono_bar_lo[]={\n'+rows([str(n & 255) for n in directory],16)+'\n};\n'
                     +'static const uint8_t bono_bar_page[]={\n'+rows([str(n >> 8) for n in directory[::4]],16)+'\n};\n'
                     +'static unsigned bono_bar_index(unsigned i)\n{\n'

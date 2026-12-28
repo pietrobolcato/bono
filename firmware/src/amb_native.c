@@ -196,7 +196,7 @@ static unsigned amb_global_index(unsigned page)
 }
 static const char *const AMB_MOOD[7] = {"homeward","warmer","brighter","suspended","deeper","open","darker"};
 enum { BONO_BLANK=4, BONO_COUNTERWEIGHT, BONO_GHOST_SIDING,
-       BONO_GLASS_BUOY, BONO_SLUICE, BONO_QUICKSILVER, BONO_LANTERN, BONO_WIRE, BONO_AFTER, AMB_SCENE_COUNT };
+       BONO_GLASS_BUOY, BONO_SLUICE, BONO_QUICKSILVER, BONO_LANTERN, BONO_WIRE, BONO_AFTER, BONO_PILLAR, BONO_HORIZON, AMB_SCENE_COUNT };
 static const char *amb_scene_text(unsigned scene)
 {
     static const char *const names[]={
@@ -210,9 +210,11 @@ static const char *amb_scene_text(unsigned scene)
         "Glass Buoy\0Hollow toms and sub\0Bells into rising strings",
         "Sluice\0Twin pulse and tape hiss\0Gated chords open into dub",
         "Quicksilver\0Acid slips through the breaks\0A roll brings the kick back",
-        "Last Lantern\0A low voice over dub chords\0The sub answers in the gaps",
-        "Wire Choir\0A soprano above cut drums\0Soft chords fill the space",
-        "After Image\0Glass ticks and a soft pulse\0Acid rolls under the chords"
+        "Last Lantern\0Two voices trade a line\0Above a half-time beat",
+        "Wire Choir\0A voice climbs the break\0Blue Hour opens underneath",
+        "After Image\0Acid falls silent\0Moon Glass takes the sky",
+        "Sun Pillar\0Four kicks and a glass loop\0The chords outlast the beat",
+        "Red Horizon\0An Ochre swell over ticks\0A high line comes into view"
     };
     return names[scene<AMB_SCENE_COUNT?scene:BONO_BLANK];
 }
@@ -820,7 +822,7 @@ static void amb_stage_factory(unsigned scene)
     }
     if(scene>=BONO_LANTERN)bono_nocturne(&amb_pending,&amb_pending_song.compact,scene);
     if(scene==BONO_AFTER){
-        amb_pending_song.compact.groove[2]=BONO_ACID;
+        amb_pending_song.compact.groove[2]=BONO_MOON_ACID;
         amb_pending_song.compact.second[2]=(amb_lfo_settings_t){.dest=ROUTE_MACRO,.rate=13,.depth=40,.pad=1};
         acid_store(&amb_pending_song.compact,2,(acid_line_t){5,6,47,76});
     }
@@ -1870,8 +1872,8 @@ static void amb_step(void)
     if(ambr.step%16==0) {
         for(k=0;k<4;k++)if(acid_active(k)){
             acid_boundary(k);
-            if(!flow.serial && amb_controls.groove[k]==BONO_SILVER)
-                acid_part[k].live=silver_bar(bar);
+            if(!flow.serial && amb_controls.groove[k]>=BONO_SILVER)
+                acid_part[k].live=acid_score(amb_controls.groove[k],bar);
         }
         amb_octave_boundary();
         if(amb_pending_ready)amb_recall_downbeat();
@@ -2344,11 +2346,12 @@ static int amb_read_slot(unsigned slot)
             acid_line_t p=acid_read(c,k);
             if((c->schema<16 && c->section[k]>7) || p.accent>100 || p.slide>100 ||
                (!p.phrase && ((c->section[k]>>3) || c->acid[k])))return -1;
-            if(c->groove[k]==BONO_WIRE_ACID || c->groove[k]==BONO_SILVER){
+            if(c->groove[k]==BONO_WIRE_ACID || c->groove[k]==BONO_WIRE_SILVER || c->groove[k]==BONO_MOON_ACID){
                 if(c->groove[k]==BONO_WIRE_ACID)c->groove[k]=BONO_ACID;
+                if(c->groove[k]==BONO_WIRE_SILVER)c->groove[k]=BONO_SILVER;
                 if(!p.phrase || !amb_mono_role(amb_pending.layer+k))return -1;
             }else if(c->groove[k]>=BONO_WIRE_GRID)
-                c->groove[k]=c->groove[k]==BONO_WIRE_GRID?BONO_GRID:c->groove[k]-1-(c->groove[k]>BONO_WIRE_ACID);
+                c->groove[k]=c->groove[k]==BONO_WIRE_GRID?BONO_GRID:c->groove[k]-1-(c->groove[k]>BONO_WIRE_ACID)-(c->groove[k]>BONO_WIRE_SILVER);
             if(a->source>2 || a->order>=ARP_ORDERS || a->spread>2 || a->layer_time>1 || a->gate>10)return -1;
             for(unsigned i=0;i<sizeof a->latched;i++)if(a->latched[i]>127)return -1;
             if(c->manual_arp[k].enabled>1 || c->manual_arp[k].style>1 ||
@@ -2909,9 +2912,9 @@ static void bono_pick_source(unsigned k,int delta)
      * Conductor on every role, including Bass and Lead. */
     int pitched=amb_mono_role(&amb.layer[k]);
     unsigned g=amb_controls.groove[k];
-    if(pitched && g>=BONO_GRID)g=BONO_GRID+BONO_SILVER-g;
-    g=amb_wrap((int)g+delta,NELEM(bono_patterns)-2*!pitched);
-    if(pitched && g>=BONO_GRID)g=BONO_GRID+BONO_SILVER-g;
+    if(pitched && g>=BONO_GRID)g=BONO_GRID+BONO_MOON_ACID-g;
+    g=amb_wrap((int)g+delta,NELEM(bono_patterns)-3*!pitched);
+    if(pitched && g>=BONO_GRID)g=BONO_GRID+BONO_MOON_ACID-g;
     if(g>=BONO_ACID || amb_controls.groove[k]>=BONO_ACID){
         acid_clear(k);ambr.last_edit_route[k]=0;
     }
@@ -4127,7 +4130,7 @@ static const char *const amb_layer_fx_names[]={"DRIVE","CHORUS / PAN","DELAY SEN
 static const char *const amb_master_fx_names[]={"REVERB","DELAY / TAPE","MOTION","WARMTH","LIMITER"};
 static const char *amb_edit_title(const amb_layer_t *l)
 {
-    if(ambr.page==4 && acid_active(ambr.edit_layer))return bono_source(ambr.edit_layer)==BONO_SILVER?"SILVER ACID":"ACID";
+    if(ambr.page==4 && acid_active(ambr.edit_layer))return bono_patterns[bono_source(ambr.edit_layer)];
     if(ambr.page==4 && amb_arp_active(l))return ambr.bank?"ARP SETTINGS":"ARPEGGIATOR";
     if(amb_melody_editor())return "Evolve melody";
     return ambr.page==1 && ambr.bank?(l->role==6?(ambr.bank==1?"Sound / Playback":"Sound / Character"):ambr.detail==2?"Sound / Play":ambr.detail==1?"Sound / Filter":"Sound / Engine"):ambr.page==2 && l->role==4?"HIT SHAPE":ambr.page==3?(amb_second_editor()?(ambr.bank?"LFO 2 / Rate":"LFO 2"):(ambr.bank?"LFO 1 / Rate":"LFO 1")):AMB_EDIT[ambr.page];

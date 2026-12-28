@@ -10,9 +10,10 @@ static const struct bono_voice {
     {{4,0,86,0,56,119,0,27,0},{3,0,82,5,45,72,0,0,0},{0,13,107,2,45,85,29,49,-12},{0,18,79,87,108,82,11,83,17}},
     {{4,5,113,0,42,123,15,22,0},{3,0,88,4,32,69,0,0,0},{0,33,104,0,51,99,56,98,-9},{0,34,82,84,99,82,24,83,16}},
     {{4,9,74,0,37,111,0,8,0},{3,20,68,2,24,68,0,0,0},{0,32,101,0,10,79,40,34,8},{5,1,71,80,83,80,16,48,-12}},
-    {{4,9,111,0,40,117,7,15,0},{3,0,105,4,42,79,0,0,0},{7,1,99,1,45,80,79,54,-8},{0,3,91,70,88,76,49,108,13}}
+    {{4,9,111,0,40,117,7,15,0},{3,0,105,4,42,79,0,0,0},{7,1,99,1,45,80,79,54,-8},{0,3,91,70,88,76,49,108,13}},
+    {{4,5,97,0,42,122,0,15,0},{3,0,80,6,45,71,0,0,0},{0,13,95,3,47,97,47,48,-5},{0,18,80,58,87,89,36,76,14}}
 };
-static const uint8_t bono_keys[]={3,5,1,6,10,0,5};
+static const uint8_t bono_keys[]={3,5,1,6,10,0,5,0};
 static const char *const bono_patterns[]={
     "Conductor","Dub pulse","Dub sub","Dub stabs","Dub bed",
     "Broken kit","Broken sub","Broken keys","Strings",
@@ -20,29 +21,32 @@ static const char *const bono_patterns[]={
     "Cut break","Cut sub","Cut stabs","Cut bed",
     "Tide kit","Tide sub","Clay FM","Tide pad",
     "Hush kit","Twin sub","Dub gate","Tape air",
-    "Silver kit","Silver sub","Signals","Cold glass","My grid","Acid","Silver acid"
+    "Silver kit","Silver sub","Signals","Cold glass",
+    "Orbit kit","Orbit sub","Vocal arc","Sunrise","My grid","ACID","SILVER ACID","MOON ACID"
 };
-enum { BONO_GRID=29, BONO_ACID, BONO_SILVER, BONO_WIRE_GRID=17, BONO_WIRE_ACID=26 };
+enum { BONO_GRID=33, BONO_ACID, BONO_SILVER, BONO_MOON_ACID,
+       BONO_WIRE_GRID=17, BONO_WIRE_ACID=26, BONO_WIRE_SILVER=31 };
 /* Never renumber a saved groove or its route seed. Grid owns 17, Acid
- * owns 26 and the four new scores occupy wire positions 27 through 30. */
+ * owns 26 and Silver owns 31. Orbit uses 32–35 and Moon Acid uses 36. */
 static unsigned bono_wire_source(unsigned g)
 {
-    if(g==BONO_SILVER)return g;
+    if(g==BONO_MOON_ACID)return g;
+    if(g==BONO_SILVER)return BONO_WIRE_SILVER;
     if(g==BONO_ACID)return BONO_WIRE_ACID;
-    return g==BONO_GRID?BONO_WIRE_GRID:g+(g>=BONO_WIRE_GRID)+(g>=25);
+    return g==BONO_GRID?BONO_WIRE_GRID:g+(g>=BONO_WIRE_GRID)+(g>=25)+(g>=29);
 }
 static unsigned bono_take_bank(unsigned scene)
 {
     /* Reuse scored rhythm sections. The last two parts use the same
      * source and grid controls as a hand-built arrangement. */
-    static const uint8_t band[]={0,3,5};
+    static const uint8_t band[]={2,3,5,7,5};
     if(scene>=BONO_LANTERN)return band[scene-BONO_LANTERN];
     return scene<BONO_BLANK?scene:scene>=BONO_GLASS_BUOY?4+scene-BONO_GLASS_BUOY:0;
 }
 static void amb_make_scene(amb_piece_t *p,unsigned scene)
 {
     unsigned bank=bono_take_bank(scene);
-    static const uint8_t tempo[]={110,134,144,152,124,124,124,128,135,129,116,138,124};
+    static const uint8_t tempo[]={110,134,144,152,124,124,124,128,135,129,132,138,124,122,106};
     memset(p,0,sizeof *p);
     p->magic=AMB_MAGIC;p->version=AMB_VERSION;
     amb_policy_init(&p->policy,0x424f4e00u+scene);
@@ -147,45 +151,63 @@ static void bono_stage_grid(amb_piece_t *p,amb_song_controls_t *c,unsigned scene
     }
 }
 
-/* Keep these as normal, editable parts. The singers leave a rest for the
- * echo to answer. A grid at half-bar speed spans eight bars. */
+/* Songs select the same independent parts available via SEQ. */
 static void bono_nocturne(amb_piece_t *p,amb_song_controls_t *c,unsigned scene)
 {
     unsigned i=scene-BONO_LANTERN;
-    static const uint8_t lines[2][16]={
-        {0,0,58,0,0,63,65,0, 0,66,65,0,0,0,58,0},
-        {0,0,73,69,0,0,0,0, 0,71,0,68,0,0,66,0}
+    static const uint8_t score[][6]={
+        /* front, back, front line, back line, front level, back level */
+        {BONO_MEZZO,BONO_ARIA,31,BONO_GRID,100,81},
+        {BONO_ARIA,BONO_BLUE,BONO_GRID,32,88,103},
+        {1,BONO_MOON,BONO_MOON_ACID,32,75,65},
+        {BONO_IDEA,BONO_BLUE,BONO_GRID,32,75,107},
+        {BONO_MOON,BONO_OCHRE,23,32,83,76}
     };
-    amb_layer_t *lead=p->layer+2,*bed=p->layer+3;
+    static const uint8_t lines[3][16]={
+        {0,0,0,0, 0,68,71,0, 0,0,0,0, 0,63,65,0},
+        {0,0,66,0,73,76,0,0, 0,0,0,81,0,78,76,0},
+        {60,0,67,0,74,0,0,63,0,67,0,72,0,0,70,0}
+    };
     p->global[G_DTIME]=4;p->global[G_DFDBK]=i==0?86:75;
     p->global[G_DMIX]=108;p->global[G_DCOLOR]=69;
     p->global[G_RSIZE]=106;p->global[G_RDAMP]=63;
-    if(i<2){
-        amb_fill_patch(lead,p->key,2,0,i?BONO_BLUE:BONO_IDEA);
-        c->second[2]=solar_motion(lead->patch);
-        lead->mode=i?2:3;lead->level=i?80:95;
-        lead->base[P_DLY]=i?48:87;lead->base[P_REV]=57;
-        c->groove[2]=i?16:3;
-        amb_fill_patch(bed,p->key,3,0,i?BONO_ARIA:BONO_MEZZO);
-        bed->mode=2;bed->speed=3;bed->level=i?73:86;
-        p->layer[0].level=i?92:82;
-        bed->base[P_ATK]=i?22:35;bed->base[P_REL]=54;
-        bed->base[P_DLY]=i?70:79;bed->base[P_REV]=90;bed->base[P_PAN]=-9;
-        memcpy(bed->notes,lines[i],16);
-        for(unsigned j=0;j<16;j++)bed->velocity[j]=j==6||j==10?70:j>=8?86:102;
-        c->groove[3]=BONO_GRID;
-    }else{
+    c->groove[1]=30;
+    for(unsigned j=0;j<2;j++){
+        unsigned k=2+j,src=score[i][2+j];
+        amb_layer_t *l=p->layer+k;
+        amb_fill_patch(l,p->key,k,src==BONO_MOON_ACID?7:0,score[i][j]);
+        c->groove[k]=src;l->level=score[i][4+j];l->mode=src==32?3:2;
+        if(bono_solar(l))c->second[k]=solar_motion(l->patch);
+        if(bono_opera(l)){
+            l->base[P_ATK]=i?20:31;l->base[P_REL]=57;
+            l->base[P_DLY]=j?76:55;l->base[P_REV]=91;l->base[P_PAN]=j?18:-12;
+        }
+        if(src==BONO_GRID){
+            l->speed=i==3?0:3;
+            memcpy(l->notes,lines[i==3?2:i],16);
+            for(unsigned n=0;n<16;n++)l->velocity[n]=(n*29%47)+64;
+        }
+    }
+    amb_layer_t *lead=p->layer+2,*bed=p->layer+3;
+    if(!i)p->layer[0].level=82;
+    if(i==1){
+        p->layer[0].level=104;c->groove[1]=14;
+        lead->base[P_DLY]=76;bed->base[P_E4]=111;
+    }
+    if(i==2){
         amb_layer_t *low=p->layer+1;
         amb_fill_patch(low,p->key,1,0,BONO_OCHRE);
-        p->layer[0].level=105;c->groove[0]=17;
+        p->layer[0].level=105;c->groove[0]=17;c->groove[1]=22;
         low->base[P_E4]=52;low->base[P_REL]=36;low->level=78;low->mode=2;low->base[P_CHOR]=18;
         low->base[P_REV]=10;low->base[P_PAN]=0;low->base[P_ATK]=6;
-        amb_fill_patch(lead,p->key,2,7,1);lead->level=73;lead->speed=0;
-        lead->macro[0]=54;lead->base[P_GLIDE]=46;lead->base[P_LRATE]=-3;lead->lfo_depth=35;
+        lead->speed=0;lead->macro[0]=54;lead->base[P_GLIDE]=46;lead->base[P_LRATE]=-3;lead->lfo_depth=35;
         lead->base[P_DLY]=68;lead->base[P_REV]=41;
-        amb_fill_patch(bed,p->key,3,0,BONO_MOON);
-        c->second[3]=solar_motion(bed->patch);
-        bed->level=77;bed->base[P_E4]=91;bed->base[P_DLY]=54;bed->mode=2;
-        c->groove[3]=20;
+        bed->base[P_E4]=91;bed->base[P_DLY]=54;
+    }
+    if(i==3){lead->base[P_DLY]=76;bed->base[P_E4]=115;bed->base[P_REL]=92;}
+    if(i==4){
+        p->layer[0].level=110;c->groove[0]=5;
+        lead->base[P_ATK]=25;lead->base[P_REV]=99;lead->base[P_DLY]=65;
+        bed->base[P_ATK]=61;bed->base[P_REL]=92;bed->base[P_E4]=83;bed->base[P_REV]=92;
     }
 }

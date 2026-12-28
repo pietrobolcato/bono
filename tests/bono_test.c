@@ -593,23 +593,28 @@ static void check_role_travel(void)
 
 static void check_nocturnes(void)
 {
-    static const uint8_t parts[][2]={{BONO_IDEA,BONO_MEZZO},{BONO_BLUE,BONO_ARIA},{1,BONO_MOON}};
-    for(unsigned i=0;i<3;i++){
+    static const uint8_t parts[][4]={
+        {BONO_MEZZO,BONO_ARIA,31,BONO_GRID},{BONO_ARIA,BONO_BLUE,BONO_GRID,32},
+        {1,BONO_MOON,BONO_MOON_ACID,32},{BONO_IDEA,BONO_BLUE,BONO_GRID,32},{BONO_MOON,BONO_OCHRE,23,32}
+    };
+    for(unsigned i=0;i<NELEM(parts);i++){
         amb_fixture_scene(BONO_LANTERN+i);
-        assert(amb_valid(&amb));
-        assert(amb.layer[2].patch==parts[i][0] && amb.layer[3].patch==parts[i][1]);
-        if(i==2){
-            assert(amb.layer[1].patch==BONO_OCHRE && bono_source(2)==BONO_ACID);
-        }else{
-            assert(bono_opera(amb.layer+3) && bono_source(3)==BONO_GRID);
-            assert(amb_param_hint(amb.layer+3,P_E1)==H_opera_swell);
+        for(int pass=0;pass<2;pass++){
+            assert(amb_valid(&amb));
+            for(int j=0;j<2;j++){
+                assert(amb.layer[2+j].patch==parts[i][j]);
+                assert(bono_source(2+j)==parts[i][2+j]);
+            }
+            if(i==2)assert(amb.layer[1].patch==BONO_OCHRE && acid_active(2));
+            if(i<2){
+                assert(bono_opera(amb.layer+2));
+                assert(amb_param_hint(amb.layer+2,P_E1)==H_opera_swell);
+            }
+            if(pass)break;
+            ambr.view=3;ambr.slot=16+i;ambr.overwrite=1;amb_save();
+            amb_fixture_scene(0);
+            assert(amb_recall(16+i));
         }
-        ambr.view=3;ambr.slot=16+i;ambr.overwrite=1;amb_save();
-        amb_fixture_scene(0);
-        assert(amb_recall(16+i));
-        assert(amb.layer[2].patch==parts[i][0] && amb.layer[3].patch==parts[i][1]);
-        assert(amb_valid(&amb));
-        assert(i==2?bono_source(2)==BONO_ACID:bono_source(3)==BONO_GRID);
     }
     amb_fixture_scene(BONO_BLANK);
     for(unsigned k=0;k<4;k++)for(unsigned p=BONO_BLUE;p<=BONO_ARIA;p++){
@@ -617,12 +622,12 @@ static void check_nocturnes(void)
         assert(amb_valid(&amb) && amb.layer[k].patch==p);
         assert(bono_opera(&amb.layer[k]) || bono_solar(&amb.layer[k]));
     }
-    puts("Three nocturnes, saved grooves and six Pad sounds on every layer PASS");
+    puts("Five nocturnes, saved grooves and six Pad sounds on every layer PASS");
 }
 
 static void check_tides(void)
 {
-    assert(AMB_SCENE_COUNT==13);
+    assert(AMB_SCENE_COUNT==15);
     amb_fixture_scene(BONO_COUNTERWEIGHT);
     ambr.view=3;ambr.slot=2;ambr.overwrite=1;amb_save();
     assert(amb_saved_song.compact.groove[2]==17);

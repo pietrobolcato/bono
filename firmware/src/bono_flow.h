@@ -81,7 +81,8 @@ static void flow_reset(void)
             }
         }
     }
-    static const int8_t weight[]={7,-5,2,-8,0,-2,-3};
+    static const int8_t weight[]={7,-5,2,-8,0,-2,-3,6};
+    _Static_assert(NELEM(weight)==NELEM(bono_keys),"A Compass position for each kit");
     flow.now.x=weight[flow.now.kit];
     auto_walk.serial=0;
 }
