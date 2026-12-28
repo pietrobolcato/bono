@@ -11,7 +11,8 @@ typedef struct {
 #define A22(n,p) AR(((p)<8?"A22 Electric " n:"A22 Analog " n),ENGI_AMB_A22,p,0,40,89,0,0,102)
 enum { AMB_PAD_LOWER_CHOIR=28, AMB_PAD_UPPER_CHOIR };
 /* IDs are append-only for previously recorded songs. */
-enum { BONO_DUB_CHORD=30, BONO_HOLLOW_ORGAN, BONO_TAPE_CHORD, BONO_WIRE_TINE, BONO_LOWPASS_STRINGS };
+enum { BONO_DUB_CHORD=30, BONO_HOLLOW_ORGAN, BONO_TAPE_CHORD, BONO_WIRE_TINE, BONO_LOWPASS_STRINGS,
+       BONO_BLUE, BONO_OCHRE, BONO_MOON, BONO_IDEA, BONO_MEZZO, BONO_ARIA };
 enum { BONO_ROUND_SUB=0, BONO_DUB_FELT=12, BONO_WOOD_SUB=20, BONO_SLOW_REESE };
 enum { BONO_SPARSE_TICKS=7, BONO_CELLAR_KIT=9, BONO_GHOST_KIT };
 static const amb_recipe_t amb_pad_patches[] = {
@@ -34,7 +35,11 @@ static const amb_recipe_t amb_pad_patches[] = {
   AR("Upper Choir",ENGI_AMB_SAMPLE,0,60,113,94,79,9,110),
   AR("Muted Relay",0,9,2,35,100,16,69,54),AR("Hollow Organ",7,0,1,23,90,20,37,88),
   AR("Tape Chord",0,24,8,48,92,22,41,70),AR("Wire Tine",ENGI_SINEFM,6,0,63,87,23,39,100),
-  AR("Lowpass Strings",0,11,66,94,78,55,13,60)
+  AR("Lowpass Strings",0,11,66,94,78,55,13,60),
+  AR("Blue Hour",0,2,45,103,90,91,66,99), AR("Ochre",0,2,26,55,90,47,10,66),
+  AR("Moon Glass",0,2,45,76,90,58,18,98), AR("Little Idea",0,2,4,23,90,48,30,100),
+  AR("Veiled Mezzo",ENGI_VOICE,FMT_MEZZO,18,64,89,0,0,94),
+  AR("Open Aria",ENGI_VOICE,FMT_ARIA,18,64,89,0,0,94)
 };
 static const amb_recipe_t amb_drone_patches[] = {
   AR("Deep Current",0,22,110,120,90,75,35,28),AR("Hollow Earth",2,8,103,116,86,80,42,43),

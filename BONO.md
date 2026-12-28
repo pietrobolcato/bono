@@ -10,13 +10,13 @@ On HOME, **SELECT** chooses the mix or a layer. **MASTER** starts at the lower o
 
 ## Zen
 
-Hold **HOME** and tap **ARP** to open Zen. Tap **SCL** to cycle through Train Ride, Break Grid and Port of Echoes. Tap **HOME** to exit. **HOME + EDIT** opens Help. Train Ride opens first unless you saved another choice. Break Grid replaces Contour in existing saves. Each row is one beat. A gold edge marks the current tile. The loudest fresh attack in each step shapes a tile. Low sounds make discs. Higher bands make arcs, wedges and stripes. A new bar writes over the previous bar as you play.
+Hold **HOME** and tap **ARP** to open Zen. Tap **SCL** to switch between Port of Echoes and Break Grid. Tap **HOME** to exit. **HOME + EDIT** opens Help. Port of Echoes opens first. Older Train Ride saves open Port and Contour saves open Break Grid. Both views keep the Bono logo. Each row is one beat. A gold edge marks the current tile. The loudest fresh attack in each step shapes a tile. Low sounds make discs. Higher bands make arcs, wedges and stripes. A new bar writes over the previous bar as you play.
 
-**Port of Echoes** follows the music through the city, bridge, harbour and echo chamber. Watch from the cab, behind the vehicle, overhead or from the side. Lights follow the live mix. When Flow brings back a musical memory, the film cuts straight to the original place and camera, even if you were on a different screen earlier. With Auto off, the camera still follows the bars of your own arrangement. Watch for longer overhead and side views in quiet passages, then quicker cuts closer to the tracks as the groove builds. Cab views fill the screen.
+**Port of Echoes** follows the music through the city, bridge, harbour and echo chamber. Watch from the cab, behind the vehicle, overhead or from the side. Passing lights track the beat. The analyser brings out quiet attacks at startup volume without changing the sound. When Flow brings back a musical memory, the film cuts straight to the original place and camera, even if you were on a different screen earlier. With Auto off, the camera still follows the bars of your own arrangement. Watch for longer overhead and side views in quiet passages, then quicker cuts closer to the tracks as the groove builds. Cab views fill the screen.
 
 Watch the station platform for the passenger with the orange scarf. You may meet them again by the water. Fog drifts between the cranes, snow falls outdoors and lamps stay lit in the estates. Each musical return restores its original camera, weather and people.
 
-SAVE remembers your Zen choice. If you plan to load that slot on an older build, select Train Ride or Break Grid before saving. Older builds may reject a slot saved with Port of Echoes selected.
+SAVE remembers your Zen choice. Keep a backup before downgrading. Older firmware lacks the six new Pad sounds.
 
 ## Play the mix
 
@@ -66,13 +66,17 @@ Repeat the link on the same layer to use the other slot. A chain with **1+2** me
 2. In the pattern page, turn PRESETS to assign a part. Any layer can borrow a scored phrase. Bass and Lead also offer Acid. A useful first combination is Broken kit, Dub sub and Tine reply, with a fourth layer left for your own keys. Pick Conductor to use Bono’s global Rhythm, Phrase and Interplay controls.
 3. For a written part, enter notes or drum hits in Manual. PRESETS one click left from Conductor selects My grid. The drum generator can add ghost hits to empty steps around your beat. Pitched parts can throw notes into echo. SEQ switches back to the editable grid. When using a factory phrase, REC captures its current bar on the 16-step grid for step entry.
 4. With a groove selected, the four knobs on SEQ control Groove, Section, Swing and Motion. Section offers Take, Body or Break. On My grid the second knob sets pitched-note speed. Drum grids use sixteenth-note steps. Swing can be added to the written timing.
-5. The six scored takes open at Motion 45. Each plays its written arrangement once. Glass Buoy and Sluice then choose eight-bar phrases. The other four use four-bar phrases. Zero Motion repeats the score. A different positive Motion setting starts varying from the first phrase. K4 on SEQ controls Motion for this part. HOME’s ALGORITHM knob travels across unlocked parts. Use the layer lock to keep one part steady. Use SAVE to store the combination in a user slot.
+5. The scored takes open at Motion 45. Each plays its written arrangement once. Glass Buoy and Sluice then choose eight-bar phrases. The original four use four-bar phrases. Zero Motion repeats the score. A different positive Motion setting starts varying from the first phrase. K4 on SEQ controls Motion for this part. HOME’s ALGORITHM knob travels across unlocked parts. Use the layer lock to keep one part steady. Use SAVE to store the combination in a user slot.
 
 Silt Return, Switchyard and Night Relay run for 24 bars before the first handoff. Slip Cut runs for 36. Its Cut break groove plays an original stereo Dust Steps recording in slices with short overlaps and pitch changes. Choose another kit and the same rhythm triggers that kit’s drum voices. The long factory event lists retain their substep timing and chord voicings. A captured manual bar has the resolution of the step editor and one written pitch per melodic step.
 
 ## Play an Acid line
 
-**Try Quicksilver.** From Silt Return on HOME, turn PRESETS left once if all user slots are empty. Otherwise browse to Quicksilver by name. Press REC. Select L3 and press SEQ. Start PLAY. Silver Acid changes the line over 96 bars. Listen for the drums at 0:15, the exposed chords at 1:29 and the straight kick at 1:59. Press HOME to let Flow continue the set.
+**New Pad sounds.** On HOME, use SELECT to choose a Pad layer, press EDIT and tap SCL to reach SOUND. Turn ALGORITHM to browse and press REC to apply. Blue Hour and Ochre come from Solar. Moon Glass and Little Idea come from Dream. Veiled Mezzo and Open Aria are wordless singers. On the first Sound page, K1 sets the length of the swell, K2 adds buzz, K3 adds breath and K4 shifts the formants. HOME + EDIT opens Help.
+
+**Three arrangements.** On HOME, turn PRESETS to a name, press REC, then PLAY. On Last Lantern, listen for the gaps between the low voice and the sub. Wire Choir puts a higher voice over a cut break. Both put the vocal phrase on L4 in My grid. After Image pairs a soft Ochre bass with Moon Glass above L3 Acid. Select L3 and press SEQ to change its line.
+
+**Try Quicksilver.** On HOME, turn PRESETS to Quicksilver. Press REC. Select L3 and press SEQ. Start PLAY. Silver Acid changes the line over 96 bars. Listen for the drums at 0:15, the exposed chords at 1:29 and the straight kick at 1:59. Press HOME to let Flow continue the set.
 
 **Take over the lead.** Turn any of the four SEQ knobs to edit the current line. The edit switches Silver Acid to Acid on the next downbeat, or immediately while stopped. A density of zero marks a written rest. Press REC in SEQ to capture the sounding bar to My grid. To hear the whole take again, recall Quicksilver while stopped and press PLAY.
 
@@ -103,7 +107,7 @@ Back on HOME, turn **PRESETS** past the factory songs to see your saved names an
 
 ## Tide Pool
 
-From Silt Return with empty user slots, turn PRESETS left three clicks for **Glass Buoy** or two for **Sluice**, then press REC and PLAY. When slots are occupied, browse by name. Each arrangement runs for 96 bars, then develops in eight-bar phrases with a shared break every sixth phrase. Flow gives those opening bars priority at Motion 45. To repeat the original score, recall the song, turn Auto off in GLO and set Motion to 0 on each layer.
+From HOME, turn PRESETS to **Glass Buoy** or **Sluice**, then press REC and PLAY. Each arrangement runs for 96 bars, then develops in eight-bar phrases with a shared break every sixth phrase. Flow gives those opening bars priority at Motion 45. To repeat the original score, recall the song, turn Auto off in GLO and set Motion to 0 on each layer.
 
 | Song | Kit | Bass | Pitched part | Atmosphere |
 |---|---|---|---|---|

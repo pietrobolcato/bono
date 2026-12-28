@@ -2272,6 +2272,10 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
         uint32_t ti = (uint32_t)(t - trk) % NTRK;
         int32_t lvl = LEVEL_Q12[t->p[P_LEVEL] & 127] << 8, pan = t->p[P_PAN] << 8, l0, p0, lq, dl, gl, gr, dgl, dgr;
 #if AMBPLUS
+        if(t->engine==ENGI_VOICE && formant_opera(t)){
+            unsigned level=((unsigned)(t->p[P_LEVEL]&127)*opera[ti].level+44)/89;
+            lvl=LEVEL_Q12[level<128?level:127]<<8;
+        }
         lvl=deck_gain(ti,amb_fade_level(ti,lvl));
 #endif
         if (t->p[P_APDEP] > 0)                          /* (0.6.9) AUTO PAN */

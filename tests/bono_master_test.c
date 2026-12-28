@@ -188,9 +188,9 @@ static void silver_volume(void)
 {
     amb_fixture_scene(0);ambr.view=0;amb_target(0);song.playing=0;
     amb_master(512,1);assert(amb_live_master()==154);
-    turn(EN_PRESET,-1);assert(silver_offer(ambr.piece_preview));
+    turn(EN_PRESET,BONO_QUICKSILVER-(int)AMB_SCENE_COUNT);assert(silver_offer(ambr.piece_preview));
     press(B_HOME);assert(amb_live_master()==154);
-    turn(EN_PRESET,-1);press(B_REC);
+    turn(EN_PRESET,BONO_QUICKSILVER-(int)AMB_SCENE_COUNT);press(B_REC);
     assert(amb_live_master()==819);
     amb_render(FS/2);assert(song.master_q12==master_of_pot(819));
     amb_fixture_scene(0);assert(amb_live_master()==154);
@@ -198,18 +198,18 @@ static void silver_volume(void)
         amb_master(i==0?0:i==1?-1:i==2?70:512,1);
         if(i==3)amb_master(430,0);
         unsigned quiet=amb_live_master();
-        turn(EN_PRESET,-1);
+        turn(EN_PRESET,BONO_QUICKSILVER-(int)AMB_SCENE_COUNT);
         assert(ambr.piece_preview==BONO_QUICKSILVER && !silver_offer(ambr.piece_preview));
         press(B_REC);assert(amb_live_master()==quiet);
         amb_fixture_scene(0);
     }
     amb_master(512,1);
     song.playing=1;recall_layers=0;
-    turn(EN_PRESET,-1);assert(!silver_offer(ambr.piece_preview));
+    turn(EN_PRESET,BONO_QUICKSILVER-(int)AMB_SCENE_COUNT);assert(!silver_offer(ambr.piece_preview));
     press(B_REC);assert(amb_pending_ready);amb_recall_downbeat();
     assert(amb_live_master()==154);
     song.playing=0;amb_fixture_scene(0);
-    amb_master(512,1);turn(EN_PRESET,-1);press(B_REC);
+    amb_master(512,1);turn(EN_PRESET,BONO_QUICKSILVER-(int)AMB_SCENE_COUNT);press(B_REC);
     amb_master(0,0);assert(!amb_live_master());
     amb_master(1023,0);assert(amb_live_master()==1023);
     puts("Quicksilver 80% explicit stopped recall, cancel, physical level, mute, ADC failure and live recall PASS");

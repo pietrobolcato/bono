@@ -2,7 +2,7 @@
 /* Browser order is independent of the stable patch IDs stored in a song. */
 static const uint8_t *bono_browser_order(unsigned role)
 {
-    static const uint8_t pad[]={30,31,32,33,18,34,13,0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,19,20,21,22,23,24,25,26,27,28,29};
+    static const uint8_t pad[]={30,31,32,33,18,34,BONO_BLUE,BONO_OCHRE,BONO_MOON,BONO_IDEA,BONO_MEZZO,BONO_ARIA,13,0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,19,20,21,22,23,24,25,26,27,28,29};
     static const uint8_t bass[]={0,20,21,12,19,14,11,1,2,3,4,5,6,7,8,9,10,13,15,16,17,18};
     static const uint8_t lead[]={0,1,7,2,3,4,5,6,8,9,10,11};
     static const uint8_t kit[]={BONO_CELLAR_KIT,BONO_GHOST_KIT,0,BONO_SPARSE_TICKS,1,3,6,2,4,5,8};
@@ -12,7 +12,8 @@ static const uint8_t *bono_browser_order(unsigned role)
 }
 static int bono_bed_patch(unsigned patch)
 {
-    return patch==18 || patch==BONO_LOWPASS_STRINGS || patch==4 || patch==2;
+    return patch==18 || patch==BONO_LOWPASS_STRINGS || patch==4 || patch==2 ||
+        (patch>=BONO_BLUE && patch<=BONO_ARIA && patch!=BONO_IDEA);
 }
 /* Auditioned roles. A pad playing stabs and one holding a bed draw from
  * different lists. Entries are stable patch IDs, independent of browser order. */
@@ -41,6 +42,46 @@ static int bono_kit_macro(unsigned patch,unsigned param)
     }
     return ENGINES[r->engine]->presets[r->preset].e[param];
 }
+/* Tono Solar and Dream settings. Requires the Velvet Saw template (role 0,
+ * patch 2) on an ANALOG track. Keep the song's key and pattern. */
+static const struct solar_settings {
+    uint8_t wave,cents,mix,cut,res,attack,decay,sustain,release,glide;
+    uint8_t chorus,reverb,delay;
+    int8_t pan;
+    uint8_t rate,depth,dest,rate2,depth2,dest2;
+} solar_bank[]={
+    {2,15,57,99,40,45,56,127,103,6,73,91,66,-22,73,13,1,20,24,3}, /* The Blue Hour L4 */
+    {0,12,52,66,40,26,56,127,55,43,55,47,10,-33,15,21,0,0,0,0}, /* Ochre L2 */
+    {7,13,57,98,51,45,56,127,76,43,45,58,18,16,19,29,0,18,36,2}, /* Moon L3 */
+    {3,7,39,100,40,4,33,15,23,0,26,48,30,21,26,22,0,0,0,0}, /* A Little Idea L3 */
+};
+static amb_lfo_settings_t solar_motion(unsigned patch)
+{
+    const struct solar_settings *v=solar_bank+(patch-BONO_BLUE);
+    return (amb_lfo_settings_t){.rate=v->rate2,.depth=v->depth2,.dest=v->dest2};
+}
+static void solar_voice(amb_layer_t *l)
+{
+    const struct solar_settings *v=solar_bank+(l->patch-BONO_BLUE);
+    int16_t *p=l->base;
+    p[P_E0]=v->wave;p[P_E1]=v->cents;p[P_E2]=v->mix;p[P_E3]=0;
+    p[P_E4]=v->cut;p[P_E5]=v->res;p[P_E6]=8;p[P_E7]=0;
+    p[P_FCUT]=120;p[P_FRES]=p[P_ED_FLT]=p[P_DRIFT]=0;
+    p[P_ATK]=v->attack;p[P_DEC]=v->decay;p[P_SUS]=v->sustain;p[P_REL]=v->release;
+    p[P_VOICE]=V_MONO;p[P_GLMODE]=1;p[P_GLIDE]=v->glide;
+    p[P_CHOR]=v->chorus;p[P_REV]=v->reverb;p[P_DLY]=v->delay;p[P_PAN]=v->pan;
+    p[P_LRATE]=v->rate;p[P_LPHASE]=0;
+    l->lfo_dest=v->dest;l->lfo_depth=v->depth;
+}
+
+static int bono_opera(const amb_layer_t *l)
+{
+    return l->engine==ENGI_VOICE && !l->role && (l->patch==BONO_MEZZO || l->patch==BONO_ARIA);
+}
+static int bono_solar(const amb_layer_t *l)
+{
+    return !l->role && l->patch>=BONO_BLUE && l->patch<=BONO_IDEA;
+}
 static void bono_voice_patch(amb_layer_t *l)
 {
     static const struct {
@@ -57,6 +98,12 @@ static void bono_voice_patch(amb_layer_t *l)
         {{0,15,63,0,47,15,11,0},90,107,7,36,83,14,0,8}    /* detuned low saws */
     };
     unsigned patch=l->patch;
+    if(bono_solar(l)){solar_voice(l);return;}
+    if(bono_opera(l)){
+        l->base[P_VOICE]=V_MONO;l->base[P_CHOR]=0;l->base[P_LRATE]=15;
+        l->base[P_SUS]=112;l->base[P_REL]=64;l->base[P_FCUT]=119;
+        return;
+    }
     if(l->role==4 && patch>=BONO_CELLAR_KIT && patch<=BONO_GHOST_KIT){
         l->base[P_CHOR]=l->base[P_DIST]=0;
         l->base[P_LN3]=patch==BONO_CELLAR_KIT?75:92;

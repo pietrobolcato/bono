@@ -5,7 +5,7 @@ HOME + PLAY locks this layer during Travel. HOME + REC stops or resumes it. HOME
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
 [zen]
-SCL cycles Train Ride, Break Grid and Port of Echoes. Gold marks the live tile. Bass draws discs. Highs draw stripes. Port lights follow the mix. Flow recalls the shot and weather. PLAY starts. HOME exits.
+SCL switches Port of Echoes and Break Grid. Port cuts on bars. Flow brings back a scene. Gold marks the live tile. Bass draws discs. Highs draw stripes. PLAY starts. HOME exits.
 [mode]
 ALGO previews a role. REC changes the sound. A scored groove keeps playing. To change what it plays, choose a groove on SEQ.
 [sound]
@@ -653,3 +653,7 @@ Choose A-Z, 0-9, dash or space. Space clears a letter.
 48 icons in six colours. Left from Off picks a check mark.
 Song saves this mix. Name only changes the saved label and icon.
 PLAY stops and writes the save. HOME leaves it queued.
+[opera_swell]
+Stretch the voice across the note. Turn left for a quicker swell.
+[opera_buzz]
+Bring out the bright edge of the voice. Turn left to soften it.

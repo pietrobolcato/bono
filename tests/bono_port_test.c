@@ -65,23 +65,28 @@ static void test_port_screen(void)
 {
     amb_fixture_scene(0);ambr.view=0;amb_target(0);
     btn_down(B_HOME);press(B_ARP);btn_up(B_HOME);frame();
-    assert(ambr.zen && ambr.zen_train==1);
-    press(B_SCL);assert(ambr.zen && !ambr.zen_train);
-    press(B_SCL);assert(ambr.zen && ambr.zen_train==2);
-    press(B_SCL);assert(ambr.zen && ambr.zen_train==1);
+    assert(ambr.zen && ambr.zen_port==1);
+    press(B_SCL);assert(ambr.zen && !ambr.zen_port);
+    press(B_SCL);assert(ambr.zen && ambr.zen_port==1);
     press(B_SCL);press(B_SCL);
     btn_down(B_HOME);press(B_EDIT);btn_up(B_HOME);frame();assert(ambr.help);
     press(B_HOME);assert(ambr.zen && !ambr.help);
     press(B_HOME);assert(!ambr.zen);
     for(unsigned mode=0;mode<=2;mode++)for(unsigned mon=0;mon<2;mon++){
-        ambr.zen_train=mode;amb_monitor_requested=mon;
+        ambr.zen_port=!!mode;amb_monitor_requested=mon;
         ambr.slot=9+mode*2+mon;ambr.overwrite=0;amb_save();
         assert(amb_occupied(ambr.slot));
-        ambr.zen_train=0;amb_monitor_requested=0;
+        assert(amb_saved_song.compact.flags==(!!mode+2*mon));
+        if(mode==2){
+            /* Earlier previews stored Port as bit two, with monitor on bit one. */
+            amb_saved_song.compact.flags=4+2*mon;
+            assert(!st_save_tag(amb_object(ambr.slot),&amb_saved_song,amb_save_bytes,-1,&amb_capture_tag));
+        }
+        ambr.zen_port=0;amb_monitor_requested=0;
         assert(amb_recall(ambr.slot));
-        assert(ambr.zen_train==mode && amb_monitor_requested==mon);
+        assert(ambr.zen_port==!!mode && amb_monitor_requested==mon);
     }
-    puts("Train / Grid / Port, Help, exit and save with independent monitor PASS");
+    puts("Port / Grid / legacy Port, Help, exit and save with independent monitor PASS");
 }
 static void test_cameras(void)
 {

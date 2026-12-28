@@ -45,7 +45,9 @@ static const amb_voicing_menu_t amb_pad_voicings[]={
     {V_LANTERN},{V_CLOSE,V_DUB},{V_CHIME,V_BLOOM},{V_HALO,V_LANTERN},
     {V_CLOSE,V_WASH},{V_DUB,V_WASH},{V_HALO,V_LANTERN},{V_REED,V_WASH},
     {V_HALO,V_LANTERN},{V_VEIL,V_BRASS},{V_CHIME,V_WASH},{V_PLUCK,V_WASH},
-    {V_DUB},{V_BLOOM},{V_DUB,V_VELVET},{V_CLOSE,V_DUB},{V_VEIL,V_DUB},{V_VELVET,V_CHIME},{V_BLOOM,V_VEIL}
+    {V_DUB},{V_BLOOM},{V_DUB,V_VELVET},{V_CLOSE,V_DUB},{V_VEIL,V_DUB},{V_VELVET,V_CHIME},{V_BLOOM,V_VEIL},
+    {V_VEIL,V_WASH},{V_BRASS,V_DUB},{V_CLOSE,V_HALO},{V_PLUCK,V_DUB},
+    {V_CLOSE,V_WASH},{V_VEIL,V_HALO}
 };
 static const amb_voicing_menu_t amb_drone_voicings[]={
     {V_BRASS},{V_HALO,V_LANTERN},{V_REED},{V_REED},

@@ -17,11 +17,11 @@ int main(int argc,char**argv){
         }
         return 0;
     }
-    assert(ambr.zen_train);
+    assert(ambr.zen_port);
     fm1_in.buttons|=1u<<panel.btn[B_HOME];frame();press(B_ARP);
     fm1_in.buttons&=~(1u<<panel.btn[B_HOME]);frame();
-    assert(ambr.zen && ambr.zen_train);
-    press(B_SCL);assert(ambr.zen && !ambr.zen_train);
+    assert(ambr.zen && ambr.zen_port);
+    press(B_SCL);assert(ambr.zen && !ambr.zen_port);
     /* Compare the whole output stream with and without the observer active. */
     int dry=argc==2 && !strcmp(argv[1],"dry");
     int pcm=dry || (argc==2 && !strcmp(argv[1],"wet"));
@@ -45,7 +45,7 @@ int main(int argc,char**argv){
     assert(seen>=168 && seen<=171);
     for(unsigned i=0;i<4;i++)assert(kind[i]);
     amb_draw_zen();
-    press(B_SCL);assert(ambr.zen && ambr.zen_train);
+    press(B_SCL);assert(ambr.zen && ambr.zen_port);
     press(B_HOME);assert(!ambr.zen);
     return 0;
 }

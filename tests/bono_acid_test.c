@@ -30,10 +30,10 @@ int main(void)
         wire_set|=1u<<code;
     }
     assert(wire_set==0xffffffffu);
-    /* The new song is the last factory stop. It opens directly on an
+    /* Quicksilver stays at its original index. It opens directly on an
      * editable Acid source, including after a normal user slot recall. */
-    assert(BONO_QUICKSILVER==9 && amb_next_piece(0,-1)==BONO_QUICKSILVER);
-    turn(EN_PRESET,-1);assert(ambr.piece_preview==BONO_QUICKSILVER);
+    assert(BONO_QUICKSILVER==9 && amb_next_piece(0,-1)==BONO_AFTER);
+    turn(EN_PRESET,BONO_QUICKSILVER-(int)AMB_SCENE_COUNT);assert(ambr.piece_preview==BONO_QUICKSILVER);
     press(B_REC);assert(amb.global[G_BPM]==129 && amb.key==5 && amb_valid(&amb));
     assert(flow.opening==96 && flow_pace()==3 && amb_walk_value(0));
     assert(amb_controls.groove[0]==25 && amb_controls.groove[1]==26 && amb_controls.groove[3]==28);

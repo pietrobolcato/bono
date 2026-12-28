@@ -67,7 +67,7 @@ typedef struct {
     uint8_t tag, schema;
     uint8_t walk[6], lanes[6];
     int8_t octave[4];
-    uint8_t flags, thinning; /* bit 0 Train, bit 1 dry monitor, bit 2 Port */
+    uint8_t flags, thinning; /* bit 0 Port (formerly Train), bit 1 dry monitor, bit 2 preview Port */
     uint8_t layer_thinning[4]; /* Optional song trailer extension, zero preserves the score. */
     int8_t ceiling, release; /* offsets from the 0.69 limiter defaults */
     uint8_t filter[4]; /* mode in the high nibble, cutoff index in the low */
@@ -88,7 +88,7 @@ typedef struct {
     uint16_t acid[4]; /* schema 16, see bono_acid.h */
 } amb_song_controls_t;
 static const amb_song_controls_t amb_factory_controls={
-    .tag='T',.schema=1,.flags=1, /* Train Ride */
+    .tag='T',.schema=1,.flags=1, /* Port of Echoes */
     .walk={1,8,16,8,21,2}
 };
 /* Keep the controls in regular BSS to leave the pool's audio reserve intact. */
@@ -144,8 +144,7 @@ static struct {
      * boundary even if the audio interrupt lands during an input frame. */
     volatile uint8_t octave_taps[5];
     uint8_t octave_seen[5];
-    uint32_t factory_take,train_session_seed;
-    uint8_t train_nights,train_moon_phase,train_moon_up;
+    uint32_t factory_take;
     uint32_t applied_revision[4];
     int master_offset[4];
     uint8_t last_routed_param[4]; /* parameter ID plus one */
@@ -159,7 +158,7 @@ static struct {
     int32_t evolve_smooth[4];
     uint16_t recent_slide[4];
     uint8_t acid_window[4],recent[4][16], recent_vel[4][16], recent_valid[4], reset_pending, detail, foundation_pending[4];
-    uint8_t zen,zen_train;
+    uint8_t zen,zen_port;
     uint8_t evolve_open,evolve_queued,evolve_role,evolve_patch,evolve_layer,evolve_mode;
     uint8_t evolve_anchor;
     uint32_t evolve_serial,evolve_chapter,evolve_destination;
@@ -197,7 +196,7 @@ static unsigned amb_global_index(unsigned page)
 }
 static const char *const AMB_MOOD[7] = {"homeward","warmer","brighter","suspended","deeper","open","darker"};
 enum { BONO_BLANK=4, BONO_COUNTERWEIGHT, BONO_GHOST_SIDING,
-       BONO_GLASS_BUOY, BONO_SLUICE, BONO_QUICKSILVER, AMB_SCENE_COUNT };
+       BONO_GLASS_BUOY, BONO_SLUICE, BONO_QUICKSILVER, BONO_LANTERN, BONO_WIRE, BONO_AFTER, AMB_SCENE_COUNT };
 static const char *amb_scene_text(unsigned scene)
 {
     static const char *const names[]={
@@ -210,7 +209,10 @@ static const char *amb_scene_text(unsigned scene)
         "Ghost Siding\0Wood sub and sparse ticks\0A groove already in motion",
         "Glass Buoy\0Hollow toms and sub\0Bells into rising strings",
         "Sluice\0Twin pulse and tape hiss\0Gated chords open into dub",
-        "Quicksilver\0Broken beat to four kicks\0L3 Silver Acid, 96 bars"
+        "Quicksilver\0Acid slips through the breaks\0A roll brings the kick back",
+        "Last Lantern\0A low voice over dub chords\0The sub answers in the gaps",
+        "Wire Choir\0A soprano above cut drums\0Soft chords fill the space",
+        "After Image\0Glass ticks and a soft pulse\0Acid rolls under the chords"
     };
     return names[scene<AMB_SCENE_COUNT?scene:BONO_BLANK];
 }
@@ -504,6 +506,8 @@ static __attribute__((noinline)) int amb_move_release(unsigned k)
         drw_t[dst]=drw_t[k];memcpy(drw_v[dst],drw_v[k],sizeof drw_v[k]);
     }else if(from->engine==ENGI_DRUM){
         memcpy(drum_kit[dst],drum_kit[k],sizeof drum_kit[k]);
+    }else if(from->engine==ENGI_VOICE && formant_opera(from)){
+        opera[dst]=opera[k];
     }else if(FELUCCA_WORDS && from->engine==ENGI_VOICE){
         sing[dst]=sing[k];sing_x[dst]=sing_x[k];sing_w[dst]=sing_w[k];lyc[dst]=lyc[k];
         memcpy(lyr_txt[dst],lyr_txt[k],sizeof lyr_txt[k]);lyr_gen[dst]=lyr_gen[k];
@@ -539,6 +543,7 @@ static void amb_apply_patch(unsigned k)
     amb_layer_t *l=&amb.layer[k];track_t *t=&trk[k];
     load_begin(t,LOAD_SOUND);t->eng_req=l->engine;
     t->preset=(uint8_t)amb_patch_preset(l);
+    if(bono_opera(l))memset(&opera[k],0,sizeof opera[k]);
     memcpy(t->p,l->base,sizeof t->p);fm6_track_loaded(t);
     panic_req|=(uint8_t)(1u<<k);load_end(t);ambr.handoff[k]=0;amb_filter_previous[k]=0;memset(&amb_synth_edge[k],0,sizeof amb_synth_edge[k]);memset(amb_bell_state[k],0,sizeof amb_bell_state[k]);memset(amb_filter_state[k],0,sizeof amb_filter_state[k]);
     amb_trem_dip[k][0]=amb_trem_dip[k][1]=0;
@@ -561,6 +566,7 @@ static void amb_patch(unsigned k,unsigned role,unsigned patch)
     if(!same_role)memset(ride+k,0,sizeof *ride);
     bono_swap_voice(k,role,patch);
     amb_fill_patch(&amb.layer[k],amb.key,k,role,role==6?0:patch);
+    if(bono_solar(layer))amb_controls.second[k]=solar_motion(patch);
     if(same_role){layer->mode=mode;layer->density=density;}
     if(role==6)amb.layer[k].base[P_E0]=patch;
     amb.layer[k].base[P_MUTE]=muted;
@@ -761,7 +767,7 @@ static void amb_install(const amb_piece_t *p)
     for(k=0;k<4;k++)amb_bar_octave[k]=amb_controls.octave[k];
     memcpy(ambr.octave_seen,(const void *)ambr.octave_taps,sizeof ambr.octave_seen);
     ambr.silver_gain=0;
-    ambr.zen_train=(amb_controls.flags&4u)?2:amb_controls.flags&1u;
+    ambr.zen_port=!!(amb_controls.flags&5u);
     amb_monitor_requested=(amb_controls.flags>>1)&1u;
     ambr.generate_queued=0;
     role_serial=role_pending=0;
@@ -811,6 +817,12 @@ static void amb_stage_factory(unsigned scene)
     for(unsigned k=0;k<4;k++){
         amb_pending_song.compact.groove[k]=take?1+bono_take_bank(scene)*4+k:0;
         amb_pending_song.compact.motion[k]=45;
+    }
+    if(scene>=BONO_LANTERN)bono_nocturne(&amb_pending,&amb_pending_song.compact,scene);
+    if(scene==BONO_AFTER){
+        amb_pending_song.compact.groove[2]=BONO_ACID;
+        amb_pending_song.compact.second[2]=(amb_lfo_settings_t){.dest=ROUTE_MACRO,.rate=13,.depth=40,.pad=1};
+        acid_store(&amb_pending_song.compact,2,(acid_line_t){5,6,47,76});
     }
     if(scene==BONO_QUICKSILVER){
         amb_song_controls_t *c=&amb_pending_song.compact;
@@ -890,6 +902,7 @@ static void amb_note(unsigned k,unsigned note,unsigned vel,unsigned duration)
         if(ride[k].kind==R_SUB && !ride_fixed(k))
             duration=duration*(100+ride[k].v[0]*20)/100;
     }
+    if(trk[k].engine==ENGI_VOICE && formant_opera(&trk[k]))opera[k].next_duration=duration;
     trk_note_on(&trk[k],note,vel);
     if(n<4) ambr.held[k][ambr.held_n[k]++]=(uint8_t)note;
     ambr.off[k]=duration;
@@ -1192,12 +1205,13 @@ static __attribute__((noinline)) void amb_prepare(void)
         if(other->depth && other->dest==2)t->p[P_PAN]=clamp(t->p[P_PAN]+amb_second[k].val*other->depth/65536,-64,63);
         t->p[P_REL]=(int16_t)amb_macro_span(l->base[P_REL],bloom,127);
         t->p[P_REV]=(int16_t)amb_macro_span(clamp(l->base[P_REV]+bono_offset[k][2],0,120),space,127);
-        if(l->engine==ENGI_VOICE)t->p[P_E0]=(int16_t)clamp(l->base[P_E0]+warm,0,127);
+        if(bono_opera(l))t->p[P_E4]=(int16_t)clamp(l->base[P_E4]+warm,0,127);
+        else if(l->engine==ENGI_VOICE)t->p[P_E0]=(int16_t)clamp(l->base[P_E0]+warm,0,127);
         if(l->role==5 && !amb_legacy_texture(l))t->p[P_E6]=(int16_t)clamp(l->base[P_E6]+bloom,0,l->engine==ENGI_AMB_SAMPLE?100:127);
         t->p[P_DLY]=(int16_t)amb_macro_span(clamp(l->base[P_DLY]+bono_offset[k][0]+bono_throw_send(k),0,104),space,104);
         t->p[P_CHOR]=(int16_t)clamp(l->base[P_CHOR]+motion/2,0,100);
         amb_engine_macros(l,t,tone,movement,warm,bloom,motion);
-        t->p[P_VOICE]=(l->generated && !acid_active(k) && l->mode==3 && l->role!=4 && l->role!=5)?V_POLY:l->base[P_VOICE];
+        t->p[P_VOICE]=(l->generated && !bono_opera(l) && !acid_active(k) && l->mode==3 && l->role!=4 && l->role!=5)?V_POLY:l->base[P_VOICE];
         if(l->role==3 || l->role==7) t->p[P_GLIDE]=(int16_t)clamp(l->base[P_GLIDE]+bloom/2,0,127);
         /* At centre these additions are transparent. Increase body by driving
          * into a darker tone, and place distant layers deeper in both returns. */
@@ -1652,7 +1666,8 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
         if(!note || !amb_keep_onset(k,step)){if(l->role==5 || articulated)amb_release(k);return;}
         if(l->role<2 || l->role==5){
             gate=FS*(l->role==0?8u+l->macro[2]/4u:12u+l->macro[2]/3u);
-            if(amb_carry_note(k,note,gate))return;
+            if(bono_opera(l))gate=FS*54u*(1u<<speed)/(4u*amb.global[G_BPM]);
+            else if(amb_carry_note(k,note,gate))return;
         }
         unsigned velocity=amb_routed(k,ROUTE_VEL,l->velocity[slot],1,127);
         if(articulated)amb_acid_step(k,note,velocity,speed,(l->drums[3]>>slot)&1u);
@@ -2121,7 +2136,7 @@ static __attribute__((noinline)) void amb_output(int32_t *out,uint32_t n)
         }
     }
     if(amb_monitor_active)amb_monitor_output(out,n);
-    if(ambr.zen && ambr.zen_train!=1 && song.playing)grid_audio(out,n);
+    if(ambr.zen && song.playing)grid_audio(out,n);
     else grid_active=0;
     if(amb_scope_target==AMB_SCOPE_MASTER && amb_scope_fill<AMB_SCOPE_N)amb_scope_sound(out,n*2);
 }
@@ -2436,7 +2451,7 @@ static void amb_save(void)
     unsigned index=amb_trailer_index(used);
     saved_controls->schema=(uint8_t)(index+1);
     amb_save_bytes-=sizeof *saved_controls-amb_trailer_bytes[index];
-    saved_controls->flags=(uint8_t)((ambr.zen_train==2?4:ambr.zen_train)|(amb_monitor_requested?2u:0u));
+    saved_controls->flags=(uint8_t)(ambr.zen_port|(amb_monitor_requested?2u:0u));
     for(unsigned k=0;k<4;k++)saved_controls->octave[k]=(int8_t)amb_bar_octave[k];
 #if FELUCCA_FLASH
     irq_restore(flags);
@@ -2509,6 +2524,10 @@ static const param_desc_t *amb_param_desc(const amb_layer_t *l,unsigned id)
         if(id>=P_E1 && id<=P_E4)return &controls[l->base[P_E0]>=8][id-P_E1];
         if(id>=P_ATK && id<=P_REL)return &env[id-P_ATK];
     }
+    if(id==P_E1 && bono_opera(l)){
+        static const param_desc_t swell={"SWELL",F_INT,0,127,64,0,0};
+        return &swell;
+    }
     if(id>=P_E0){
         if(l->engine==3)d=lofi_param_desc(l->base,id-P_E0);
         if(l->engine==11)d=noise_param_desc(l->base,id-P_E0);
@@ -2537,6 +2556,10 @@ static unsigned amb_sound_id(const amb_layer_t *l,unsigned bank,unsigned knob)
     if(l->engine==ENGI_AMB_A22){
         static const uint8_t mix[4]={P_CHOR,P_DLY,P_REV,P_PAN};
         return bank?mix[knob]:P_E1+knob;
+    }
+    if(bono_opera(l)){
+        static const uint8_t singer[][4]={{P_E1,P_E4,P_E5,P_E3},{P_ATK,P_REL,P_FCUT,P_REV}};
+        return singer[bank%2][knob];
     }
     if(l->engine==0)return analog[bank%2][knob];
     if(l->engine==ENGI_VOICE){
@@ -2654,7 +2677,7 @@ static const char *amb_route_name(const amb_layer_t *l,unsigned route)
         }
         return d->min<d->max?d->label:0;
     }
-    if(route<ROUTE_EQ)return amb_acid(l)?acid_macro[route-ROUTE_MACRO]:l->engine==ENGI_VOICE && route==ROUTE_MACRO?"VOWEL MACRO":AMB_MACRO[l->role][route-ROUTE_MACRO];
+    if(route<ROUTE_EQ)return amb_acid(l)?acid_macro[route-ROUTE_MACRO]:l->engine==ENGI_VOICE && route==ROUTE_MACRO?(bono_opera(l)?"BUZZ MACRO":"VOWEL MACRO"):AMB_MACRO[l->role][route-ROUTE_MACRO];
     if(route>=ROUTE_ARP_SOURCE){
         static const char *const names[]={"ARP SOURCE","ARP TIMING","ARP GATE","ARP ORDER","ARP RANGE","MELODY MODE","ARP STYLE","ARP HITS"};
         if(!amb_pitched(l) || route>=ROUTE_COUNT)return 0;
@@ -3378,8 +3401,6 @@ static void amb_input(void)
         ambr.panic=1;transport_req=2;ambr.play_used=1;amb_say("PANIC - OUTPUT FADING");
     }
     if(!play && play0 && !ambr.play_used) {
-        if(!song.playing && !ambr.train_session_seed)
-            ambr.train_session_seed=fm1_ticks()|1u;
         ambr.panic=0;transport_req=song.playing?2:1;ambr.dirty=1;
     }
     /* Help remembers its underlying page. Consume encoder events while
@@ -3478,7 +3499,7 @@ static void amb_input(void)
             ambr.home_used=1;ambr.zen=!ambr.zen;ambr.view=0;ambr.proposal=ambr.piece_preview=255;
             ambr.recording=ambr.reset_pending=ambr.overwrite=0;ambr.dirty=1;
         }else if(ambr.zen && b==B_SCL && !home){
-            ambr.zen_train=ambr.zen_train?ambr.zen_train-1:2;ambr.dirty=1;
+            ambr.zen_port^=1;ambr.dirty=1;
         }else if(home && b==B_GLO && !ambr.view){
             ambr.home_used=1;
             amb_walk_clock(amb_walk_unit(),!amb_walk_value(0));
@@ -3840,7 +3861,7 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
         if(amb_home_glide(l,knob)){
             d=&TP[P_GLIDE];v=l->base[P_GLIDE];
         }else{
-            str_cpy(label,amb_acid(l)?acid_macro[knob]:l->engine==ENGI_VOICE && knob==0?"VOWEL":AMB_MACRO[l->role][knob],16);v=l->macro[knob]*100/127;
+            str_cpy(label,amb_acid(l)?acid_macro[knob]:l->engine==ENGI_VOICE && knob==0?(bono_opera(l)?"BUZZ":"VOWEL"):AMB_MACRO[l->role][knob],16);v=l->macro[knob]*100/127;
         }
         amb_home_meter=d?v*100/127:v;
     } else if(ambr.view==1) {
@@ -4566,7 +4587,7 @@ static void amb_draw(void)
     lim_meter_on=ambr.view==2 && ambr.page==3 && ambr.fx%5==4 && !ambr.help && !amb_proposing();
     ensemble_metering=(ambr.view==4 && !ambr.help);
     if(!flow_page() || ambr.help)compass_motion.valid=0;
-    if(!ambr.dirty && fm1_ms-ambr.last_draw<(flow_page()?((compass_motion.moving || flow.explore || flow_moving())?40u:80u):(ambr.zen && ambr.zen_train!=1?(ambr.zen_train?50u:33u):(scope || lim_meter_on || ambr.zen || (!ambr.view && !ambr.target && (deck.fill || deck.throwing)))?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u)))return;
+    if(!ambr.dirty && fm1_ms-ambr.last_draw<(flow_page()?((compass_motion.moving || flow.explore || flow_moving())?40u:80u):(ambr.zen?(ambr.zen_port?50u:33u):(scope || lim_meter_on || (!ambr.view && !ambr.target && (deck.fill || deck.throwing)))?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u)))return;
     ambr.last_draw=fm1_ms;ambr.dirty=0;
     tono_frame_inks=&tono_inks[amb_theme()];
     /* Tono supplies RGB inks independently of the upstream palette. */
@@ -4634,7 +4655,7 @@ static void amb_draw(void)
         amb_number(188,8,amb.global[G_BPM],ADIM);amb_text(211,8,"BPM",ADIM,3);
     }else if(proposal)cv_text(60,5,&AF_M,ambr.evolve_open?"Layer evolution":"Preview",AINK);
     else{
-    amb_text(60,8,ambr.help?"HELP":ambr.view==4?"ENSEMBLE":ambr.view==0?(ambr.zen?(ambr.zen_train==2?"PORT":ambr.zen_train?"TRAIN RIDE":"BREAK GRID"):"HOME"):ambr.view==1?"EDIT":ambr.view==2?"GLOBAL":"SAVE",ADIM,10);
+    amb_text(60,8,ambr.help?"HELP":ambr.view==4?"ENSEMBLE":ambr.view==0?(ambr.zen?(ambr.zen_port?"PORT":"BREAK GRID"):"HOME"):ambr.view==1?"EDIT":ambr.view==2?"GLOBAL":"SAVE",ADIM,10);
     int home_header=!ambr.view && !ambr.help;
     if(!ambr.help && (ambr.view==0 || ambr.view==1 || ambr.view==4)){
         unsigned target=ambr.view==1?ambr.edit_layer+1:ambr.target;

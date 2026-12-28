@@ -15,7 +15,7 @@ enum {
     P_DARK,P_LOCK,P_PANEL,P_JOINT,P_BEAM,P_PIPE,P_JADE,P_MINT,
     P_TIDE,P_SURF,P_WAKE,P_FOAM,P_SKY,P_WATER=P_SKY+48,P_WAVE=P_WATER+32,
     P_FLASH=P_WAVE+32,P_GOLD=P_FLASH+16,P_AQUA=P_GOLD+16,
-    P_FOG=P_AQUA+16
+    P_FOG=P_AQUA+16, P_RAIL=248,P_WINDOW,P_BULB,P_REFLECT,P_RIM
 };
 #define PC(c) RGB(0x##c>>16,(0x##c>>8)&255,0x##c&255)
 static const uint16_t port_paint[]={
@@ -26,11 +26,12 @@ static const uint16_t port_paint[]={
     PC(081727),PC(152836),PC(1b313f),PC(39505b),PC(40718c),PC(2f777b),PC(499698),PC(61ebd5),
     PC(0b3443),PC(2b7f89),PC(7ebeba),PC(a6e0d3)
 };
-_Static_assert(P_FOG+NELEM(port_paint)<=256,"mist palette");
+_Static_assert(P_FOG+NELEM(port_paint)<=P_RAIL && P_RIM<256,"mist palette");
 typedef struct {int x,y;} port_xy_t;
 static struct {
     unsigned seed;
     int t,beat,slide,kind,cam,flip,weather,energy[4];
+    int travel,kick,chord,rim;
     int h,f,sn,cs,x,amp,phase,d,base,grade;
 } lens;
 static int prand(unsigned a,unsigned b){return grid_hash(a,lens.seed^b)>>24;}
@@ -104,6 +105,17 @@ static unsigned pmix(unsigned a,unsigned b,int pct)
     return ((((a&m)*(32-pct)+(b&m)*pct)/32)&m) |
         ((((a&2016)*(32-pct)+(b&2016)*pct)/32)&2016);
 }
+/* Give the bass, pitched replies and treble separate light sources.
+ * Keep the scenery and the sky at their natural exposure. */
+static void port_lamps(void)
+{
+    int cold=lens.kind==PORT_VAULT;
+    pcolour(P_RAIL,pmix(cold?PC(357c84):PC(573c3d),cold?PC(affffb):PC(ffbe68),lens.kick));
+    pcolour(P_WINDOW,pmix(PC(816052),PC(fff0ba),18+lens.chord*82/100));
+    pcolour(P_BULB,pmix(PC(457d83),PC(d2fff2),lens.chord));
+    pcolour(P_REFLECT,pmix(PC(644234),PC(ff984c),lens.kick));
+    pcolour(P_RIM,pmix(PC(586977),PC(abfffb),lens.rim));
+}
 static void psky(int h,int side)
 {
     int k=lens.kind,t=lens.t;
@@ -129,9 +141,9 @@ static void psky(int h,int side)
             pcolour(P_SKY+16+i,pmix(PC(292945),PC(79445b),i*6));
             pcolour(P_SKY+32+i,pmix(PC(79445b),PC(ff9b65),i*6));
         }
-        pcolour(P_FLASH+i,pmix(PC(77495a),PC(ffdc91),i*6));
-        pcolour(P_GOLD+i,pmix(PC(201c27),i<12?PC(e75c31):PC(ffa956),i*6));
-        pcolour(P_AQUA+i,pmix(PC(14202d),PC(82fff1),i*6));
+        pcolour(P_FLASH+i,pmix(PC(673e4b),PC(ffdc91),i*4+lens.chord/3));
+        pcolour(P_GOLD+i,pmix(PC(201c27),i<12?PC(e75c31):PC(ffa956),i*(40+3*lens.kick/5)/15));
+        pcolour(P_AQUA+i,pmix(PC(14202d),PC(82fff1),i*(48+lens.chord/2)/15));
     }
     for(int i=0;i<32;i++){
         unsigned a=sea?PC(0b3443):bridge?PC(212a41):vault?PC(081727):PC(171724);
@@ -140,7 +152,7 @@ static void psky(int h,int side)
         if(fog)b=haze;
         unsigned c=pmix(a,b,i*27/10);
         pcolour(P_WATER+i,c);
-        pcolour(P_WAVE+i,pmix(c,bridge?PC(efa17b):PC(579ca5),12+i/2));
+        pcolour(P_WAVE+i,pmix(c,bridge?PC(efa17b):PC(579ca5),10+i/2+lens.kick/5));
     }
     if(h>0){
         for(int y=0;y<h;y++)pbox(0,y,240,1,vault?P_LOCK:P_SKY+47*y/h);
@@ -268,7 +280,7 @@ static void pcar(int z,int rear)
         pwall(x,33,298,z,z+820,P_RED);
         pwall(x,76,275,z,z+820,P_ROSE);
         pwall(x,121,255,z,z+820,P_CITY);
-        for(int i=z+40;i<z+820;i+=129)pwall(x,155,232,i,i+100,P_CREAM);
+        for(int i=z+40;i<z+820;i+=129)pwall(x,155,232,i,i+100,P_WINDOW);
     }
     pbeam(-146,292,298,z,z+820,P_RUST);
     pbeam(-120,240,300,z+9,z+810,P_TAN);
@@ -282,9 +294,9 @@ static void pcar(int z,int rear)
     pface(-142,284,132,262,z,P_DECK);
     for(int s=-1;s<=1;s+=2){
         pface(67*s-50,96,148,245,z,P_GLASS);
-        pface(67*s-43,81,224,233,z,P_SUN);
-        pface(s*107-17,34,70,95,z,P_FIRE);
-        if(rear)plit(proj(s*107,82,z),16+lens.energy[0]/36,P_GOLD);
+        pface(67*s-43,81,224,233,z,P_WINDOW);
+        pface(s*107-17,34,70,95,z,P_REFLECT);
+        if(rear)plit(proj(s*107,82,z),11+lens.kick/6,P_GOLD);
     }
     if(rear){pface(-31,62,135,246,z,P_IRON);pface(-27,54,194,219,z,P_SUN);}
 }
@@ -296,18 +308,18 @@ static void pboat(int z)
     pbeam(-176,352,111,z+100,z+660,P_TAN);
     pbeam(-110,220,250,z+280,z+615,P_CREAM);
     pface(-200,400,5,79,z,P_RUST);
-    pface(-200,400,65,76,z,P_SUN);
+    pface(-200,400,65,76,z,P_REFLECT);
     pbeam(-170,340,83,z+20,z+256,P_RUST);
     pface(-135,270,74,258,z+255,P_ROSE);
     pface(-122,244,138,237,z+252,P_IRON);
-    for(int j=0;j<4;j++)pface(-110+j*59,45,154,224,z+250,P_CREAM);
+    for(int j=0;j<4;j++)pface(-110+j*59,45,154,224,z+250,P_WINDOW);
     pray(proj(0,180,z+400),proj(0,429,z+400),P_INK);
     pray(proj(-100,355,z+400),proj(100,355,z+400),P_INK);
     plit(proj(0,430,z+400),8,P_GOLD);
     for(int s=-1;s<=1;s+=2){
         pray(proj(s*196,104,z),proj(s*196,104,z+700),P_SUN);
         for(int j=z;j<z+600;j+=100)pray(proj(s*196,104,j),proj(s*196,41,j),P_CITY);
-        plit(proj(s*168,57,z),8,s>0?P_AQUA:P_GOLD);
+        plit(proj(s*168,57,z),6+lens.kick/7,s>0?P_AQUA:P_GOLD);
         for(int j=0;j<155;j++){
             int q=(prand(j,99)+lens.t*2/3)&255,u=z+75-q*7;
             if(u<18)continue;
@@ -330,11 +342,11 @@ static void pcrane(int x,int y,int q,int s)
     pbox(x-q/6,y-q/3,q/3,w,P_IRON);
     pbox(x-w/5,y-q,w/2+1,q*4/10,P_IRON);
     for(int i=0;i<=3;i++)pline(x,y-q,x+(b-x)*i/3,h,P_IRON);
-    pline(x,y-q,a,h,P_IRON);pglow(x,y-q,w+3,P_GOLD);
+    pline(x,y-q,a,h,P_IRON);pglow(x,y-q,w+3+lens.kick/14,P_GOLD);
     for(int i=0;i<13;i++)pline(l+i*q/12,h,l+(i+1)*q/12,h-w,P_EDGE);
     int u=x+s*q*43/100;
     pbox(u,h,1,q/5,P_IRON);pbox(u-w,h+q/5,2*w,w,P_RUST);
-    pglow(b,h,4+lens.energy[3]/56,P_GOLD);pglow(x+s*q/7,h+1,5,P_GOLD);
+    pglow(b,h,4+lens.rim/10,P_GOLD);pglow(x+s*q/7,h+1,5,P_GOLD);
 }
 static void ptower(int z,int s,int id)
 {
@@ -382,7 +394,9 @@ static void pscene(void)
     int horizon=120-lens.f*lens.sn/lens.cs;
     lens.x=lens.flip*(fp?12:aerial?900-1700*slide/256:315-480*slide/256);
     lens.amp=sea?480:bridge?110:vault?68:390;
-    lens.d=16700+prand(91,11)*7500/256+t*(sea?65:100)/10-(fp?0:tail+(sea?800:3400));
+    /* 85 cm per sixteenth. The sleeper grid follows transport even
+     * through tempo changes. Let the launch sail at half that speed. */
+    lens.d=(48+prand(91,11)%6*4)*340+(sea?lens.travel/2:lens.travel)-(fp?0:tail+(sea?800:3400));
     lens.base=pcurve(lens.d);lens.grade=(pcurve(lens.d+600)-lens.base)*4096/600;
     psky(horizon,0);
     if(vault && !aerial)pglow(120,horizon,25+lens.energy[2]/24,P_AQUA);
@@ -409,11 +423,11 @@ static void pscene(void)
                 if(u>=limit)pbeam(-140,280,0,u,u+18,P_SHADOW);
             }
             for(int s=-1;s<=1;s+=2){
-                pbeam(86*s-10,20,8,z,end,P_COPPER);
-                pray(proj(85*s,9,z),proj(85*s,9,end),vault?P_MINT:bridge?P_CREAM:P_WAKE);
+                pbeam(86*s-10,20,8,z,end,P_RAIL);
+                pray(proj(85*s,9,z),proj(85*s,9,end),vault?P_BULB:bridge?P_WINDOW:P_RIM);
                 if(n%3){
-                    pbeam(285*s-6,12,5,z,end-30,vault?P_MINT:P_AMBER);
-                    pray(proj(285*s,5,z),proj(285*s,5,end-30),vault?P_MINT:P_AMBER);
+                    pbeam(285*s-6,12,5,z,end-30,vault?P_RAIL:P_REFLECT);
+                    pray(proj(285*s,5,z),proj(285*s,5,end-30),vault?P_RAIL:P_REFLECT);
                 }
             }
         }
@@ -441,19 +455,19 @@ static void pscene(void)
                 if(n%3==0 && z>200)plit(proj(s*580,28,z),clamp(17600/z,2,12),s>0?P_AQUA:P_GOLD);
                 continue;
             }
-            if(n%(vault?2:bridge?7:9)==0 && (z>310 || aerial)){
+            if(n%(vault?2:8)==0 && (z>310 || aerial)){
                 int h=vault?710:bridge?1000:640,w=(bridge?465:vault?400:380)*s;
                 port_xy_t high=proj(w,h,z),p=proj(w,h*62/100,z);
                 pface(w-29,58,-50,h,z,P_IRON);
                 if(s>0 && (!aerial || k)){
                     pface(-w,2*w,h-(aerial?27:49),h,z,P_IRON);
                     if(vault){
-                        pface(-w*7/10,w*14/10,h-58,h-45,z,P_MINT);
+                        pface(-w*7/10,w*14/10,h-58,h-45,z,P_BULB);
                         pbeam(-w,2*w,h,z,z+32,P_JOINT);
                     }
                 }
                 if(vault){
-                    pface(w-20,40,45,580,z,P_JADE);
+                    pface(w-20,40,45,580,z,P_RAIL);
                     pray(proj(w,580,z),proj(w*61/100,h-40,z),P_MINT);
                 }
                 if(bridge){
@@ -463,10 +477,10 @@ static void pscene(void)
                 }
                 plit(p,clamp(20000/(z+800)+lens.energy[1]/40,3,23),vault || s<0?P_AQUA:P_GOLD);
             }
-            if(n%3==0 && z>220){
+            if(!(n%2) && z>220){
                 port_xy_t p=proj(372*s,180,z);
                 pray(p,proj(372*s,6,z),P_IRON);
-                plit(p,clamp(13900/z,2,12),P_GOLD);
+                plit(p,clamp(13500/z,2,10)+lens.kick/9,P_GOLD);
             }
         }
     }
@@ -503,7 +517,7 @@ static void pcross(int out)
         pbox(x,h-13,38,13,P_IRON);pbox(x,h-12,38,9,P_AMBER);
         pbox(x,h-10,38,6,P_NIGHT);
         for(int l=0;l<7;l++)pbox(x+2+l*5,h-9,4,4,prand(l,j)<46?P_GLASS:P_CREAM);
-        if(!j)pglow(x+38,h-5,8,P_GOLD);
+        if(!j)pglow(x+38,h-5,7+lens.kick/9,P_GOLD);
     }
     pbox(0,h-1,240,8,P_IRON);pbox(0,h,240,1,P_EDGE);
     for(int j=-pan;j<240;j+=16){
@@ -519,7 +533,7 @@ static void pcross(int out)
     pbox(x-20,y-9,43,3,P_HULL);pbox(x-12,y-19,24,9,P_TAN);pbox(x-14,y-21,28,3,P_IRON);
     for(int i=0;i<4;i++)pbox(x-11+6*i,y-17,4,5,i==3?P_CREAM:P_DARK);
     pbox(x-3,y-32,2,13,P_IRON);pbox(x-8,y-28,12,1,P_IRON);
-    pglow(x-2,y-32,9,P_GOLD);pglow(x+17,y-10,7,P_AQUA);
+    pglow(x-2,y-32,7+lens.kick/7,P_GOLD);pglow(x+17,y-10,6+lens.chord/8,P_AQUA);
     for(int j=0;j<11;j++)pbox(x-18+pwave(t+j*154,5),y+2+j,34,1,j<4?P_RUST:P_IRON);
 }
 /* The same commuter in long coat and high collar, sometimes with a
@@ -560,11 +574,11 @@ static void pplatform(void)
     pbox(0,0,240,24,P_NIGHT);pbox(0,22,240,5,P_STEEL);
     pbox(0,170,240,70,P_DECK);
     for(int j=0;j<40;j++)pbox(prand(j,12),172+prand(j,2)/4,prand(j,7)/3,1,P_WALL);
-    pbox(0,170,240,3,P_TAN);pbox(0,173,240,2,P_NIGHT);
+    pbox(0,170,240,3,P_REFLECT);pbox(0,173,240,2,P_NIGHT);
     for(int x=a-34;x<270;x+=153){
         pbox(x,26,9,163,P_INK);pbox(x,26,2,163,P_EDGE);
         pline(x,58,x+29,26,P_INK);
-        pbox(x+40,27,57,3,P_LAMP);
+        pbox(x+40,27,57,3,P_BULB);
         for(int i=0;i<16;i++)pbox(x+41+prand(i,x-a)/8,y+2*i-22,prand(i,89)/12,1,P_EDGE);
     }
     if(lens.seed&3){
@@ -579,7 +593,7 @@ static void pplatform(void)
 }
 static void pside(port_site_t site,int progress)
 {
-    int t=lens.t,d=t*38/100;
+    int t=lens.t,d=lens.travel*43/340;
     if(site.kind==PORT_SEA || site.from==PORT_SEA){
         lens.beat=progress;pcross(site.kind==PORT_SEA);
         if(site.key&4){
@@ -600,12 +614,12 @@ static void pside(port_site_t site,int progress)
             for(int i=-2;i<=1;i++)pline(x+s*180,y+i*53,x,y,P_INK);
         }
         for(int i=0;i<13;i++){
-            int r=6400/(36+(i+1)*42-(t*7/100)%42);
-            int c=r<30?P_BEAM:P_JOINT;
+            int r=6400/(36+(i+1)*42-(lens.travel*42/680)%42);
+            int c=r<30?P_BEAM:P_BULB;
             pbox(x-r,y-r,2*r,1,c);
             for(int s=-1;s<=1;s+=2){
                 pbox(x+s*r,y-r,1,3*r/2,c);
-                pbox(x+s*r*6/5,y-r/2,2,r/2,P_ROSE);
+                pbox(x+s*r*6/5,y-r/2,2,r/2,P_REFLECT);
             }
         }
         pglow(x,y,24+lens.energy[2]/28,P_AQUA);pbox(x-6,y-7,13,14,P_WHITE);
@@ -630,7 +644,7 @@ static void pside(port_site_t site,int progress)
         pmist(147);
         for(int x=-d%177-177;x<240;x+=177){
             for(int s=-1;s<=1;s+=2)pspan(x+88+s*88-4,x+88+s*88+4,217,x+85,x+91,27,P_NIGHT);
-            pbox(x+87,26,2,192,P_INK);pglow(x+86,153,9,P_GOLD);
+            pbox(x+87,26,2,192,P_INK);pglow(x+86,153,8+lens.kick/5,P_GOLD);
         }
         pbox(0,19,240,7,P_NIGHT);pbox(0,211,240,29,P_INK);return;
     }
@@ -659,7 +673,7 @@ static void pside(port_site_t site,int progress)
             int a=x+4+k*117/10;
             if(k==2 || k==6)pbox(a-1,129,12,28,P_HULL);
             pbox(a,132,9,10,P_INK);pbox(a+1,133,7,8,prand(k,j)<41?P_VENT:P_SMOKE);
-            pbox(a+1,133,7,1,P_CREAM);
+            pbox(a+1,133,7,1,P_WINDOW);
             if(prand(k,j+4)<112){
                 pbox(a+4,136,2,2,P_DARK);
                 pbox(a+3,138,4,3,P_DARK);
@@ -677,7 +691,7 @@ static void pside(port_site_t site,int progress)
             for(int l=0;l<=4;l+=4)pline(x+j,y+l-u+14,x+j+10,y+l-v+14,P_INK);
         }
         pline(x,90,x+22,71,P_INK);pglow(x+13,104,6,P_GOLD);
-        pbox(x-54,83,2,78,P_INK);pglow(x-53,83,15,P_GOLD);
+        pbox(x-54,83,2,78,P_INK);pglow(x-53,83,10+lens.kick/6,P_GOLD);
     }
     if(!(site.key&32)){pplatform();return;}
     for(int x=-d*17/10%43;x<240;x+=43)pbox(x,193,3,47,P_INK);
@@ -687,9 +701,9 @@ static void pside(port_site_t site,int progress)
 static void port_frame(port_site_t site,int cam,int t,int beat,int slide)
 {
     /* Replay the exposure of the opening attack. Dissolve to the live
-     * post-master bands from half a beat to two beats into every visit. */
+     * post-master bands within the first eighth of a beat. */
     for(int i=0;i<4;i++){
-        int w=clamp((t*amb.global[G_BPM]-3000)/35,0,256);
+        int w=clamp((t*amb.global[G_BPM])/3,0,256);
         int light=64+(site.key&127);
         lens.energy[i]=light+((lens.energy[i]-light)*w>>8);
     }
@@ -703,6 +717,11 @@ static void port_frame(port_site_t site,int cam,int t,int beat,int slide)
         if(site.mood==1)lens.weather=1+((sky>>3)&1);
         if(site.mood==2)lens.weather=(sky&8)?3:0;
     }
+    lens.kick=clamp((lens.energy[0]-65)*2/3,0,100);
+    lens.chord=clamp((lens.energy[2]-65)*2/3,0,100);
+    lens.rim=clamp((lens.energy[3]-40)*2/3,0,100);
+    port_lamps();
+    if(cam==3 && site.kind==PORT_VAULT && site.from!=PORT_SEA)psky(240,1);
     if(cam==3)pside(site,(beat>>10)&255);else pscene();
     if(lens.weather==2 && site.kind!=PORT_VAULT){
         for(int i=0;i<134;i++){
@@ -721,6 +740,7 @@ static void port_draw(void)
     unsigned pos=bono_bar_fraction(bono_time.phase);
     unsigned tick=(port_run.bar<<16)+pos;
     int t=(tick*375u/(unsigned)amb.global[G_BPM])>>10;
+    lens.travel=(int)(tick*340u>>14);
     unsigned shot=tick;
     /* A two-bar insert has its own full camera move. */
     if(port_run.site.fast)shot=tick*2;
@@ -733,6 +753,8 @@ static void port_draw(void)
             unsigned q=i+y*240;
             cv_px[i]=PORT_PAL[4*PORT_PIX[q]+((q*q*2654435761u)>>30)];
         }
+        _Static_assert(PORT_ROWS>=18 && 2*ZEN_MARK_PIX<=240*PORT_ROWS,"mark fits developed strip");
+        if(!y)zen_wordmark(cv_px+240*PORT_ROWS);
         cv_blit(0,y);
     }
 }

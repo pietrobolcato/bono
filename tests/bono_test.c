@@ -591,9 +591,38 @@ static void check_role_travel(void)
     puts("Layer types: rhythm anchors, return, clocks, mix, edits and locks PASS");
 }
 
+static void check_nocturnes(void)
+{
+    static const uint8_t parts[][2]={{BONO_IDEA,BONO_MEZZO},{BONO_BLUE,BONO_ARIA},{1,BONO_MOON}};
+    for(unsigned i=0;i<3;i++){
+        amb_fixture_scene(BONO_LANTERN+i);
+        assert(amb_valid(&amb));
+        assert(amb.layer[2].patch==parts[i][0] && amb.layer[3].patch==parts[i][1]);
+        if(i==2){
+            assert(amb.layer[1].patch==BONO_OCHRE && bono_source(2)==BONO_ACID);
+        }else{
+            assert(bono_opera(amb.layer+3) && bono_source(3)==BONO_GRID);
+            assert(amb_param_hint(amb.layer+3,P_E1)==H_opera_swell);
+        }
+        ambr.view=3;ambr.slot=16+i;ambr.overwrite=1;amb_save();
+        amb_fixture_scene(0);
+        assert(amb_recall(16+i));
+        assert(amb.layer[2].patch==parts[i][0] && amb.layer[3].patch==parts[i][1]);
+        assert(amb_valid(&amb));
+        assert(i==2?bono_source(2)==BONO_ACID:bono_source(3)==BONO_GRID);
+    }
+    amb_fixture_scene(BONO_BLANK);
+    for(unsigned k=0;k<4;k++)for(unsigned p=BONO_BLUE;p<=BONO_ARIA;p++){
+        amb_patch(k,0,p);
+        assert(amb_valid(&amb) && amb.layer[k].patch==p);
+        assert(bono_opera(&amb.layer[k]) || bono_solar(&amb.layer[k]));
+    }
+    puts("Three nocturnes, saved grooves and six Pad sounds on every layer PASS");
+}
+
 static void check_tides(void)
 {
-    assert(AMB_SCENE_COUNT==10);
+    assert(AMB_SCENE_COUNT==13);
     amb_fixture_scene(BONO_COUNTERWEIGHT);
     ambr.view=3;ambr.slot=2;ambr.overwrite=1;amb_save();
     assert(amb_saved_song.compact.groove[2]==17);
@@ -675,7 +704,7 @@ int BONO_TEST_MAIN(int argc,char **argv)
     assert(amb_read_slot(0)>0);
     amb_install(&amb_pending);
     assert(amb_controls.groove[2]==1 && amb_controls.groove[0]==0);
-    if(argc<3){check_role_travel();check_travel_handoff();check_sound_fit();check_flow_clock();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();check_deep_travel();check_tides();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
+    if(argc<3){check_role_travel();check_travel_handoff();check_sound_fit();check_flow_clock();check_groove_first();check_live_swaps();check_palette();check_travel_phrases();check_algorithm_travel();check_continuation();check_interplay();check_scored_attacks();check_grid_and_slices();check_deep_travel();check_nocturnes();check_tides();puts("ALGORITHM scope, staged phrase borrowing, return home, grid travel, locks, save/recall, Interplay and 4096-bar continuation PASS");return 0;}
     unsigned scene=atoi(argv[1]);
     if(scene==4)custom_session();else amb_fixture_scene(scene);
     for(int i=0;i<32;i++)amb_prepare();

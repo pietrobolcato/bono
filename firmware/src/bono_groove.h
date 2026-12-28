@@ -565,6 +565,8 @@ static void bono_note_event(unsigned k,unsigned original,unsigned note,unsigned 
         c->keys[i]=(uint8_t)note;c->original[i]=(uint8_t)original;
     }
     if(c->keys[i]!=note){trk_note_off(&trk[k],c->keys[i]);c->keys[i]=(uint8_t)note;}
+    if(trk[k].engine==ENGI_VOICE && formant_opera(&trk[k]))
+        opera[k].next_duration=FS*60u/amb.global[G_BPM]*(bono_part(k)==3?4:1);
     trk_note_on(&trk[k],note,velocity);
 }
 /* Exact 16-bit bar phase without a software 64-bit divide in each

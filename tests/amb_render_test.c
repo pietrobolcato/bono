@@ -324,10 +324,10 @@ int main(int argc,char **argv)
         timing_tab=0;
         ambr.view=0;ambr.zen=1;
         for(unsigned sample=0;sample<11;sample++){
-            ambr.zen_train=sample>=4;ambr.step=2+(sample<4?sample*32:(sample-4)*64);
+            ambr.zen_port=sample>=4;ambr.step=2+(sample<4?sample*32:(sample-4)*64);
             snprintf(name,sizeof name,"zen_%u_%u",theme,sample);ar_frame(name,dir,1);
         }
-        ambr.zen=ambr.zen_train=0;
+        ambr.zen=ambr.zen_port=0;
         for(unsigned view=0;view<5;view++){
             ambr.view=view;
             unsigned pages=view==1?NELEM(AMB_EDIT):view==2?NELEM(AMB_GLO):1;

@@ -33,12 +33,16 @@ static unsigned bono_wire_source(unsigned g)
 }
 static unsigned bono_take_bank(unsigned scene)
 {
+    /* Reuse scored rhythm sections. The last two parts use the same
+     * source and grid controls as a hand-built arrangement. */
+    static const uint8_t band[]={0,3,5};
+    if(scene>=BONO_LANTERN)return band[scene-BONO_LANTERN];
     return scene<BONO_BLANK?scene:scene>=BONO_GLASS_BUOY?4+scene-BONO_GLASS_BUOY:0;
 }
 static void amb_make_scene(amb_piece_t *p,unsigned scene)
 {
     unsigned bank=bono_take_bank(scene);
-    static const uint8_t tempo[]={110,134,144,152,124,124,124,128,135,129};
+    static const uint8_t tempo[]={110,134,144,152,124,124,124,128,135,129,116,138,124};
     memset(p,0,sizeof *p);
     p->magic=AMB_MAGIC;p->version=AMB_VERSION;
     amb_policy_init(&p->policy,0x424f4e00u+scene);
@@ -140,5 +144,48 @@ static void bono_stage_grid(amb_piece_t *p,amb_song_controls_t *c,unsigned scene
         p->layer[2].drums[0]=0x0101;p->layer[2].drums[1]=0x1010;
         c->motion[2]=90;c->section[1]=1;
         p->layer[3].reserved=0xa2; /* keep the second layer's sub locked */
+    }
+}
+
+/* Keep these as normal, editable parts. The singers leave a rest for the
+ * echo to answer. A grid at half-bar speed spans eight bars. */
+static void bono_nocturne(amb_piece_t *p,amb_song_controls_t *c,unsigned scene)
+{
+    unsigned i=scene-BONO_LANTERN;
+    static const uint8_t lines[2][16]={
+        {0,0,58,0,0,63,65,0, 0,66,65,0,0,0,58,0},
+        {0,0,73,69,0,0,0,0, 0,71,0,68,0,0,66,0}
+    };
+    amb_layer_t *lead=p->layer+2,*bed=p->layer+3;
+    p->global[G_DTIME]=4;p->global[G_DFDBK]=i==0?86:75;
+    p->global[G_DMIX]=108;p->global[G_DCOLOR]=69;
+    p->global[G_RSIZE]=106;p->global[G_RDAMP]=63;
+    if(i<2){
+        amb_fill_patch(lead,p->key,2,0,i?BONO_BLUE:BONO_IDEA);
+        c->second[2]=solar_motion(lead->patch);
+        lead->mode=i?2:3;lead->level=i?80:95;
+        lead->base[P_DLY]=i?48:87;lead->base[P_REV]=57;
+        c->groove[2]=i?16:3;
+        amb_fill_patch(bed,p->key,3,0,i?BONO_ARIA:BONO_MEZZO);
+        bed->mode=2;bed->speed=3;bed->level=i?73:86;
+        p->layer[0].level=i?92:82;
+        bed->base[P_ATK]=i?22:35;bed->base[P_REL]=54;
+        bed->base[P_DLY]=i?70:79;bed->base[P_REV]=90;bed->base[P_PAN]=-9;
+        memcpy(bed->notes,lines[i],16);
+        for(unsigned j=0;j<16;j++)bed->velocity[j]=j==6||j==10?70:j>=8?86:102;
+        c->groove[3]=BONO_GRID;
+    }else{
+        amb_layer_t *low=p->layer+1;
+        amb_fill_patch(low,p->key,1,0,BONO_OCHRE);
+        p->layer[0].level=105;c->groove[0]=17;
+        low->base[P_E4]=52;low->base[P_REL]=36;low->level=78;low->mode=2;low->base[P_CHOR]=18;
+        low->base[P_REV]=10;low->base[P_PAN]=0;low->base[P_ATK]=6;
+        amb_fill_patch(lead,p->key,2,7,1);lead->level=73;lead->speed=0;
+        lead->macro[0]=54;lead->base[P_GLIDE]=46;lead->base[P_LRATE]=-3;lead->lfo_depth=35;
+        lead->base[P_DLY]=68;lead->base[P_REV]=41;
+        amb_fill_patch(bed,p->key,3,0,BONO_MOON);
+        c->second[3]=solar_motion(bed->patch);
+        bed->level=77;bed->base[P_E4]=91;bed->base[P_DLY]=54;bed->mode=2;
+        c->groove[3]=20;
     }
 }

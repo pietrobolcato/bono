@@ -6,6 +6,7 @@ static unsigned amb_param_hint(const amb_layer_t *l,unsigned id)
     static const uint8_t engines[]={
         [0]=H_oscillator_waveform, [2]=H_first_phase_waveform, [3]=H_chip_model, [5]=H_starting_vowel_a_e_i_o_u, [7]=H_drawbar_registration, [10]=H_morph_the_drum_kit, [11]=H_noise_generator, [12]=H_operator_routing, [15]=H_bundled_audio_source, [16]=H_modulator_pitch_ratio, [17]=H_metal_in_the_hats
     };
+    if(id==P_E1 && bono_opera(l))return H_opera_swell;
     if(l->role==4 && id>=P_LN0 && id<=P_LN7)return H_level_of_this_drum_voice;
     if(l->engine==3 && id>=P_E0){
         const param_desc_t *d=amb_param_desc(l,id);
@@ -53,6 +54,7 @@ static unsigned amb_macro_card(const amb_layer_t *l,unsigned knob)
         {H_darken_the_noise,H_chorus_and_filter_motion,H_noise_drift_and_release,H_room_and_echo_sends},
         {H_transpose_the_sample,H_smooth_loop_boundaries,H_stereo_movement,H_room_and_echo_sends}
     };
+    if(!knob && bono_opera(l))return H_opera_buzz;
     if(!knob && l->engine==ENGI_VOICE)return H_shift_the_starting_vowel;
     if(amb_acid(l))return H_acid+knob;
     return macro[l->role==7?3:l->role][knob];

@@ -16,6 +16,10 @@ Turn K4 once during playback. Next waits for the following bar. The gesture play
 
 ## Bono sound bank
 
+**New Pad sounds.** On HOME, use SELECT to choose a Pad layer, press EDIT and tap SCL to reach SOUND. Turn ALGORITHM to browse and press REC to apply. Blue Hour and Ochre come from Solar. Moon Glass and Little Idea come from Dream. Veiled Mezzo and Open Aria are wordless singers. On the first Sound page, K1 sets the length of the swell, K2 adds buzz, K3 adds breath and K4 shifts the formants. HOME + EDIT opens Help.
+
+**Three arrangements.** On HOME, turn PRESETS to a name, press REC, then PLAY. On Last Lantern, listen for the gaps between the low voice and the sub. Wire Choir puts a higher voice over a cut break. Both put the vocal phrase on L4 in My grid. After Image pairs a soft Ochre bass with Moon Glass above L3 Acid. Select L3 and press SEQ to change its line.
+
 On a layer’s EDIT → SOUND page, turn ALGORITHM to browse and press REC to apply. Drums opens with Cellar Kit, Ghost Kit, Dust Steps and Sparse Ticks. Dust Steps plays the stereo recording when paired with the Cut break groove. Bass opens with Round Sub, Wood Sub and Slow Reese. Dub Felt and A22 Analog Acid follow them. Lead opens with Amber Glide, Acid Ribbon, Aether Chiff and Muted Cornet. A22 Analog Acid starts dry. Acid Ribbon has a resonant Analog lead, glide and delay. In Pad, Muted Relay, Hollow Organ, Tape Chord and Wire Tine are short chord voices. Linen Pad and Lowpass Strings follow as sustained beds. Older sounds are still available further along the dial.
 
 HOME ALGORITHM and Flow choose sounds for the part you are playing. A short chord stab has different options from a held bed. The first change considers the original attack, release, filter colour and the other audible layers. Later turns explore contrasting voices and visit the eligible choices before repeating. Travel keeps your delay and reverb sends. On EDIT → SOUND, Auto offers a recommendation you can accept with REC.
@@ -74,7 +78,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | HOME / Master | Floor, Filter, Throw and Break. Hold HOME for Low EQ, Density, Mid EQ and Tempo |
 | HOME / Layer | Layer shortcuts for mute, solo, sound lock, LFO linking, evolution and HOME + REC to stop or restart the selected layer. The second bank depends on the selected role |
 | Ensemble | Layer gains, generator and effects CPU use, shared FX and REC to stop or restart the selected layer |
-| Zen | HOME + ARP enters. SCL cycles Train Ride, Break Grid and Port of Echoes. Gold marks the current tile in Break Grid. Port lights follow the mix. The camera cuts on bar lines and holds longer in quieter passages. Flow recalls the original shot and weather. HOME exits. |
+| Zen | HOME + ARP enters. SCL switches between Port of Echoes and Break Grid. Gold marks the current tile in Break Grid. Port lights follow the mix. The camera cuts on bar lines and holds longer in quieter passages. Flow recalls the original shot and weather. HOME exits. |
 | EDIT / Mode | Layer roles, sound editing, source replacement and layer macros |
 | EDIT / Sound | Factory sounds, patch previews, texture family members and voicings for the selected sound |
 | EDIT / Sample | Source, Playback, Character and USB capture |
