@@ -14,7 +14,8 @@ enum {
     P_ROSE,P_COPPER,P_TAN,P_SUN,P_CREAM,P_FIRE,P_LAMP,P_WHITE,
     P_DARK,P_LOCK,P_PANEL,P_JOINT,P_BEAM,P_PIPE,P_JADE,P_MINT,
     P_TIDE,P_SURF,P_WAKE,P_FOAM,P_SKY,P_WATER=P_SKY+48,P_WAVE=P_WATER+32,
-    P_FLASH=P_WAVE+32,P_GOLD=P_FLASH+16,P_AQUA=P_GOLD+16
+    P_FLASH=P_WAVE+32,P_GOLD=P_FLASH+16,P_AQUA=P_GOLD+16,
+    P_FOG=P_AQUA+16
 };
 #define PC(c) RGB(0x##c>>16,(0x##c>>8)&255,0x##c&255)
 static const uint16_t port_paint[]={
@@ -25,10 +26,11 @@ static const uint16_t port_paint[]={
     PC(081727),PC(152836),PC(1b313f),PC(39505b),PC(40718c),PC(2f777b),PC(499698),PC(61ebd5),
     PC(0b3443),PC(2b7f89),PC(7ebeba),PC(a6e0d3)
 };
+_Static_assert(P_FOG+NELEM(port_paint)<=256,"mist palette");
 typedef struct {int x,y;} port_xy_t;
 static struct {
     unsigned seed;
-    int t,beat,slide,kind,cam,flip,energy[4];
+    int t,beat,slide,kind,cam,flip,weather,energy[4];
     int h,f,sn,cs,x,amp,phase,d,base,grade;
 } lens;
 static int prand(unsigned a,unsigned b){return grid_hash(a,lens.seed^b)>>24;}
@@ -106,11 +108,27 @@ static void psky(int h,int side)
 {
     int k=lens.kind,t=lens.t;
     int sea=k==PORT_SEA,bridge=k==PORT_BRIDGE,vault=k==PORT_VAULT;
-    for(unsigned i=0;i<NELEM(port_paint);i++)pcolour(i,port_paint[i]);
+    int fog=lens.weather && !vault;
+    unsigned haze=lens.weather==1?PC(94aaa3):lens.weather==2?PC(969eae):PC(b48864);
+    for(unsigned i=0;i<NELEM(port_paint);i++){
+        unsigned c=port_paint[i];
+        if(fog && i>=P_STEEL && i<P_RUST){
+            int depth=i==P_CITY?61:i==P_FAR?94:i==P_PLUM?77:i>=P_SMOKE?36:17;
+            c=pmix(c,haze,depth);
+        }
+        pcolour(i,c);
+        if(fog)pcolour(P_FOG+i,pmix(c,haze,65));
+    }
     for(int i=0;i<16;i++){
-        pcolour(P_SKY+i,pmix(PC(0a1226),PC(292945),i*6));
-        pcolour(P_SKY+16+i,pmix(PC(292945),PC(79445b),i*6));
-        pcolour(P_SKY+32+i,pmix(PC(79445b),PC(ff9b65),i*6));
+        if(fog){
+            pcolour(P_SKY+i,pmix(PC(101e2b),haze,9+i*2));
+            pcolour(P_SKY+16+i,pmix(PC(101e2b),haze,41+i*2));
+            pcolour(P_SKY+32+i,pmix(PC(101e2b),haze,73+i));
+        }else{
+            pcolour(P_SKY+i,pmix(PC(0a1226),PC(292945),i*6));
+            pcolour(P_SKY+16+i,pmix(PC(292945),PC(79445b),i*6));
+            pcolour(P_SKY+32+i,pmix(PC(79445b),PC(ff9b65),i*6));
+        }
         pcolour(P_FLASH+i,pmix(PC(77495a),PC(ffdc91),i*6));
         pcolour(P_GOLD+i,pmix(PC(201c27),i<12?PC(e75c31):PC(ffa956),i*6));
         pcolour(P_AQUA+i,pmix(PC(14202d),PC(82fff1),i*6));
@@ -119,6 +137,7 @@ static void psky(int h,int side)
         unsigned a=sea?PC(0b3443):bridge?PC(212a41):vault?PC(081727):PC(171724);
         unsigned b=sea?PC(638687):bridge?PC(b45e54):vault?PC(254052):PC(392739);
         if(side){a=PC(082034);b=PC(485567);}
+        if(fog)b=haze;
         unsigned c=pmix(a,b,i*27/10);
         pcolour(P_WATER+i,c);
         pcolour(P_WAVE+i,pmix(c,bridge?PC(efa17b):PC(579ca5),12+i/2));
@@ -126,16 +145,18 @@ static void psky(int h,int side)
     if(h>0){
         for(int y=0;y<h;y++)pbox(0,y,240,1,vault?P_LOCK:P_SKY+47*y/h);
         if(!vault){
-            int x=171+pwave(t/7,5),y=h-(side && k?87:50);
-            for(int j=-31;j<=31;j++)for(int i=-31;i<=31;i++){
-                int r=i*i+j*j;
-                if(r<961 && (unsigned)(y+j)<240){
-                    uint8_t *q=PORT_PIX+240*(y+j)+x+i;
-                    if(r<=49)*q=P_LAMP;
-                    else if(*q<P_SKY+38)*q+=1+(960-r)*(960-r)/130000;
+            if(!fog){
+                int x=171+pwave(t/7,5),y=h-(side && k?87:50);
+                for(int j=-31;j<=31;j++)for(int i=-31;i<=31;i++){
+                    int r=i*i+j*j;
+                    if(r<961 && (unsigned)(y+j)<240){
+                        uint8_t *q=PORT_PIX+240*(y+j)+x+i;
+                        if(r<=49)*q=P_LAMP;
+                        else if(*q<P_SKY+38)*q+=1+(960-r)*(960-r)/130000;
+                    }
                 }
+                for(int i=0;i<62;i++)pbox(prand(i,300)*240/256,prand(i,301)*h/410,1,1,i%3?P_VENT:P_SMOKE);
             }
-            for(int i=0;i<62;i++)pbox(prand(i,300)*240/256,prand(i,301)*h/410,1,1,i%3?P_VENT:P_SMOKE);
             for(int i=0;i<22;i++){
                 int y=h*(98+prand(i,21)/2)/256;
                 pbox((prand(i,10)+256-t/160)%256-12,y,7+prand(i,8)/9,1,P_SKY+3+47*y/h);
@@ -167,6 +188,23 @@ static void psky(int h,int side)
         if(lens.cam!=2 && !vault){
             int x=120+lens.flip*47+pwave(lens.phase,16)+(prand(y,4)-128)*(g/9+9)/256+pwave(y*86+t,4);
             pbox(x,y,1+prand(y,777)/26,1,P_FLASH+((275-g)*prand(y,77)>>13));
+        }
+    }
+}
+/* Drift across the distant exposure before drawing the near bank. */
+static void pmist(int h)
+{
+    if(!lens.weather || lens.kind==PORT_VAULT || h<0)return;
+    for(int x=0;x<240;x++){
+        int u=x+lens.t/7;
+        int top=h-15+pwave(u*7+lens.phase,8)+pwave(u*22,2);
+        for(int y=top<0?0:top;y<h+5;y++){
+            /* Break up both edges using grain anchored to the film. */
+            unsigned d=(x*53+y*109+x*y)&7;
+            if(y-top<(int)d || h+5-y<(int)d/2)continue;
+            uint8_t *q=PORT_PIX+240*y+x;
+            if(*q<P_SKY)*q+=P_FOG;
+            else if(*q<P_WAVE+32)*q=P_SKY+45;
         }
     }
 }
@@ -295,7 +333,7 @@ static void ptower(int z,int s,int id)
     if((e.x<0 && g.x<0 && a.x<0 && b.x<0)||(e.x>=240 && g.x>=240 && a.x>=240 && b.x>=240))return;
     /* The near corners and the roof share the same 6.45 m block. */
     int l=s<0?x-w:x;
-    pwall(x,0,h,z,z+645,P_SHADE);
+    pwall(x,0,h,z,z+645,lens.weather && z>2800?P_CITY:P_SHADE);
     if(lens.cam==2 || h<lens.h){
         pbeam(l,w,h,z,z+645,P_ROOF);
         for(int j=z+75;j<z+570;j+=167){
@@ -305,7 +343,7 @@ static void ptower(int z,int s,int id)
         }
         plit(proj(x+s*(w-100),h+50,z+100),4,P_GOLD);
     }
-    pface(l,w,0,h,z,z>6500?P_PLUM:P_SHADOW+prand(id,48)%4);
+    pface(l,w,0,h,z,z>6500?P_PLUM:lens.weather && z>2800?P_CITY:P_SHADOW+prand(id,48)%4);
     for(int y=h-100,row=0;y>0;y-=190,row++){
         for(int i=0;i<5;i++){
             int r=prand(id*61+row*7+i,99);
@@ -341,6 +379,7 @@ static void pscene(void)
     for(int n=(lens.d+13500)/340;n>=(lens.d+limit)/340;n--){
         int start=n*340-lens.d,z=start<limit?limit:start,end=start+340;
         if(z>=end)continue;
+        if(!aerial && start<=2380 && end>2380)pmist(horizon);
         if(vault && !aerial){
             pbeam(-560,1120,753,z,end,n%3?P_DARK:P_PANEL);
             for(int s=-1;s<=1;s+=2){
@@ -447,6 +486,7 @@ static void pcross(int out)
     int t=lens.t,p=lens.beat,pan=27*lens.slide/256,v=152+(out?-1:1)*(lens.slide-128)*38/256,h=v-57;
     psky(v,1);
     for(int i=0;i<3;i++)pcrane(24+101*i-pan*3/4,v,52,1);
+    pmist(v);
     for(int x=27-pan;x<220;x+=190){
         pbox(x-6,h,14,77,P_IRON);pbox(x-5,h+8,2,66,P_PLUM);
         pbox(x-10,v+11,22,7,P_IRON);pbox(x-3,h-53,7,53,P_IRON);
@@ -478,11 +518,73 @@ static void pcross(int out)
     pglow(x-2,y-32,9,P_GOLD);pglow(x+17,y-10,7,P_AQUA);
     for(int j=0;j<11;j++)pbox(x-18+pwave(t+j*154,5),y+2+j,34,1,j<4?P_RUST:P_IRON);
 }
+/* The same commuter in long coat and high collar, sometimes with a
+ * companion. Feet stay at the platform edge while the scarf lifts. */
+static void pwait(int x,int floor,int u,int scarf)
+{
+    static const uint8_t coat[]={
+        0x68,0x59,0x4a,0x4b,0x49,0x59,0x68,0x48,0x39,0x2a,
+        0x2a,0x2a,0x2a,0x2a,0x2a,0x29,0x29,0x29,0x19,0x19,0x1a,0x1a
+    };
+    int top=floor-u*30;
+    for(int i=0;i<22;i++){
+        int a=coat[i]>>4,b=coat[i]&15;
+        pbox(x+(a-6)*u,top+i*u,(b-a+1)*u,u,P_NIGHT);
+        if(i<14)pbox(x+(b-5)*u,top+i*u,u,u,i==4 || i==5?P_COPPER:P_STEEL);
+    }
+    int step=scarf==P_STEEL?pwave(12*lens.t,4):0;
+    for(int i=-1;i<=1;i+=2){
+        int a=x+2*u*i;
+        if(scarf==P_STEEL){
+            pspan(a,a+2*u,floor-8*u,a+step*i,a+2*u+step*i,floor,P_NIGHT);
+            a+=step*i;
+        }else pbox(a,floor-8*u,2*u,8*u,P_NIGHT);
+        pbox(a,floor-u,4*u,u,P_NIGHT);
+    }
+    pbox(x-2*u,top+6*u,6*u,2*u,scarf);
+    if(scarf==P_STEEL)pbox(x-4*u,top-2*u,7*u,5*u,P_NIGHT);
+    else for(int i=0;i<14;i++)
+        pbox(x-(i+2)*u,top+7*u+i*u/4+pwave(38*i+2*lens.t,u)*i/12,u,2*u,scarf);
+    pline(x-u,top+10*u,x-2*u,top+16*u,P_WALL);
+    pline(x-2*u,top+16*u,x+u,top+17*u,P_WALL);
+}
+static void pplatform(void)
+{
+    int a=30-lens.slide/4;
+    int y=204;
+    /* Pools of light under a concrete canopy. */
+    pbox(0,0,240,24,P_NIGHT);pbox(0,22,240,5,P_STEEL);
+    pbox(0,170,240,70,P_DECK);
+    for(int j=0;j<40;j++)pbox(prand(j,12),172+prand(j,2)/4,prand(j,7)/3,1,P_WALL);
+    pbox(0,170,240,3,P_TAN);pbox(0,173,240,2,P_NIGHT);
+    for(int x=a-34;x<270;x+=153){
+        pbox(x,26,9,163,P_INK);pbox(x,26,2,163,P_EDGE);
+        pline(x,58,x+29,26,P_INK);
+        pbox(x+40,27,57,3,P_LAMP);
+        for(int i=0;i<16;i++)pbox(x+41+prand(i,x-a)/8,y+2*i-22,prand(i,89)/12,1,P_EDGE);
+    }
+    if(lens.seed&3){
+        int man=118+a/2+lens.slide*3/8;
+        pwait(man,184,2,P_STEEL);
+        pbox(man-15,167,13,13,P_NIGHT);
+        pbox(man-11,163,7,6,P_NIGHT);
+    }
+    pbox(53+a,y,57,2,P_BRICK);
+    pwait(77+a,y,3,P_AMBER);
+    pbox(0,227,240,13,P_INK);
+}
 static void pside(port_site_t site,int progress)
 {
     int t=lens.t,d=t*38/100;
     if(site.kind==PORT_SEA || site.from==PORT_SEA){
-        lens.beat=progress;pcross(site.kind==PORT_SEA);return;
+        lens.beat=progress;pcross(site.kind==PORT_SEA);
+        if(site.key&4){
+            pbox(0,225,240,15,P_INK);
+            pbox(0,199,240,3,P_NIGHT);
+            for(int x=lens.slide/9;x<240;x+=41)pbox(x,201,2,25,P_INK);
+            pwait(25+lens.slide/7,229,2,P_RED);
+        }
+        return;
     }
     if(site.kind==PORT_VAULT){
         int x=120+pwave(t/5,8),y=116+pwave(t/3+256,3);
@@ -519,6 +621,7 @@ static void pside(port_site_t site,int progress)
     if(site.kind==PORT_BRIDGE){
         psky(147,1);
         for(int i=0;i<4;i++)pcrane(i*85-d/4%85,146,75+i*13,1);
+        pmist(147);
         for(int x=-d%177-177;x<240;x+=177){
             for(int s=-1;s<=1;s+=2)pspan(x+88+s*88-4,x+88+s*88+4,217,x+85,x+91,27,P_NIGHT);
             pbox(x+87,26,2,192,P_INK);pglow(x+86,153,9,P_GOLD);
@@ -526,6 +629,22 @@ static void pside(port_site_t site,int progress)
         pbox(0,19,240,7,P_NIGHT);pbox(0,211,240,29,P_INK);return;
     }
     psky(126,1);
+    if(site.key&8){
+        /* Slab estates. Scattered warm rooms behind the passing train. */
+        for(int i=0;i<6;i++){
+            int x=i*58-38-lens.slide/7,y=48+prand(i,7)/6;
+            pbox(x,y,55,127-y,P_STEEL);
+            pbox(x,y,6,127-y,P_IRON);
+            pbox(x+15,y-5,12,5,P_WALL);
+            pbox(x+31,y-14,1,14,P_IRON);
+            pbox(x+27,y-11,9,1,P_IRON);
+            for(int j=0;j<6;j++)for(int r=0;r<9;r++){
+                int v=prand(i*39+r,j);
+                pbox(x+9+7*j,y+5+r*9,5,5,v>223?P_TAN:v>178?P_VENT:P_WALL);
+            }
+        }
+    }
+    pmist(126);
     pbox(0,126,240,114,P_SHADOW);
     for(int j=0;j<4;j++){
         int x=(t*72/100+58)%1540-465+j*111;
@@ -535,6 +654,10 @@ static void pside(port_site_t site,int progress)
             if(k==2 || k==6)pbox(a-1,129,12,28,P_HULL);
             pbox(a,132,9,10,P_INK);pbox(a+1,133,7,8,prand(k,j)<41?P_VENT:P_SMOKE);
             pbox(a+1,133,7,1,P_CREAM);
+            if(prand(k,j+4)<112){
+                pbox(a+4,136,2,2,P_DARK);
+                pbox(a+3,138,4,3,P_DARK);
+            }
         }
     }
     for(int y=161;y<240;y++){
@@ -550,6 +673,7 @@ static void pside(port_site_t site,int progress)
         pline(x,90,x+22,71,P_INK);pglow(x+13,104,6,P_GOLD);
         pbox(x-54,83,2,78,P_INK);pglow(x-53,83,15,P_GOLD);
     }
+    if(!(site.key&32)){pplatform();return;}
     for(int x=-d*17/10%43;x<240;x+=43)pbox(x,193,3,47,P_INK);
     pbox(0,196,240,4,P_INK);pbox(0,209,240,2,P_INK);
 }
@@ -565,7 +689,18 @@ static void port_frame(port_site_t site,int cam,int t,int beat,int slide)
     }
     lens.seed=site.key;lens.kind=site.kind;lens.cam=cam;lens.t=t;lens.beat=beat&65535;
     lens.slide=slide;lens.phase=prand(7,5)*4;lens.flip=site.key&1?-1:1;
+    lens.weather=prand(81,43)&3;
     if(cam==3)pside(site,(beat>>10)&255);else pscene();
+    if(lens.weather==2 && site.kind!=PORT_VAULT){
+        for(int i=0;i<134;i++){
+            unsigned r=grid_hash(i,lens.seed);
+            int a=i%3+1;
+            int u=(r+t*a/13+pwave(t+i*18,4))&255;
+            int v=((r>>8)+t*a/6)&255;
+            if(!site.kind && cam==3 && v<31)continue;
+            pbox(u,v,1,1+(a==3),a==3?P_LAMP:P_COLD);
+        }
+    }
 }
 static void port_draw(void)
 {

@@ -113,8 +113,30 @@ static void test_cameras(void)
         bono_time.phase=r%(FS*240u);port_draw();
     }
 }
+/* Revisit a platform after a different shot has occupied the shared
+ * display scratch buffer. Its sky, crowd and scarf move with film time. */
+static void test_platform(void)
+{
+    unsigned weather=0;
+    amb_fixture_scene(BONO_QUICKSILVER);
+    bono_time.phase=0;
+    for(unsigned i=0;i<64;i++){
+        port_site_t platform={.key=amb_hash(123+i)&~32u,.kind=PORT_CITY,.cam=3};
+        port_cut(platform);port_draw();
+        weather|=1u<<lens.weather;
+        unsigned start=frame_crc();
+        bono_time.phase=FS*120u;port_draw();
+        assert(frame_crc()!=start);
+        port_cut((port_site_t){.key=i,.kind=PORT_VAULT,.cam=1});port_draw();
+        bono_time.phase=0;
+        port_cut(platform);port_draw();
+        assert(frame_crc()==start);
+    }
+    assert(weather==15);
+    puts("64 platforms, four skies and exact returns after a tunnel PASS");
+}
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();fm6_init();
-    test_port_screen();test_memories();test_cameras();
+    test_port_screen();test_memories();test_cameras();test_platform();
 }

@@ -3,7 +3,9 @@
 - Break Grid replaces Contour. Open Zen with HOME + ARP and tap SCL to cycle through Train Ride, Break Grid and Port of Echoes. Each sixteenth listens to the live mix. The active tile keeps its gold edge. The bottom progress line is gone.
 - Port of Echoes follows the live mix through four districts with four camera angles. Flow remembers the opening shot for each musical return. The film also runs on written patterns with Auto off.
 - Bass and Lead offer Acid in SEQ. Phrase, Density, Accent and Slide take effect at the next bar. REC captures the playing line to My grid.
-- Quicksilver adds a 131 BPM Acid arrangement after Sluice. Select L3 and open SEQ to edit the line. Flow can vary the phrase and bring it back.
+- Quicksilver plays a 96-bar take at 129 BPM. L3 starts on Silver Acid. Edit the line to take it over. The Silver kit, Silver sub, Signals and Cold glass parts are available to other songs.
+- Port adds a station platform, passengers, a figure on the quay, low mist and snow. A recalled shot keeps its weather and cast.
+- Score timings expand in the pool at startup. Previous slot IDs and the original 4,972 events are preserved.
 - Link a supported control with HOME + LFO. The chain shows which slots move the value. The LFO page shows the estimated range.
 - MASTER starts at the lower of the physical position and 15%. If the 15% startup limit is untouched, Quicksilver can offer 80% on a stopped recall. Turning MASTER sets your own limit.
 - SAVE has 32 slots with optional seven-character names and 48 coloured icons. K4 can rename an occupied slot without replacing its music. Slots 1–8 retain their previous addresses.

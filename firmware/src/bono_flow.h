@@ -81,7 +81,7 @@ static void flow_reset(void)
             }
         }
     }
-    static const int8_t weight[]={7,-5,2,-8,0,-2};
+    static const int8_t weight[]={7,-5,2,-8,0,-2,-3};
     flow.now.x=weight[flow.now.kit];
     auto_walk.serial=0;
 }

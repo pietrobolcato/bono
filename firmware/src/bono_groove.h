@@ -17,15 +17,13 @@ static unsigned bono_run_length(const uint8_t **src,unsigned length)
     }
     return length;
 }
-static void bono_init_scores(void)
+static void bono_unpack(const uint8_t *in,const uint8_t *end,uint8_t *out)
 {
-    const uint8_t *in=bono_packed_tokens;
-    uint8_t *out=bono_token;
-    while(in<bono_packed_tokens+sizeof bono_packed_tokens){
+    while(in<end){
         unsigned command=*in++;
         unsigned literals=bono_run_length(&in,command>>4);
         while(literals--)*out++=*in++;
-        if(in==bono_packed_tokens+sizeof bono_packed_tokens)break;
+        if(in==end)break;
         unsigned distance=in[0]+256u*in[1];
         in+=2;
         unsigned repeat=4+bono_run_length(&in,command&15);
@@ -33,8 +31,22 @@ static void bono_init_scores(void)
         while(repeat--)*out++=*match++;
     }
 }
+static void bono_init_scores(void)
+{
+    /* Borrow the still empty token buffer for the low plane. Forward
+     * expansion cannot overwrite a high byte until it has been consumed. */
+    uint8_t *p=(uint8_t *)bono_phase;
+    bono_unpack(bono_timing,bono_timing+sizeof bono_timing,p);
+    memcpy(bono_token,p,sizeof bono_token);
+    unsigned sum=0;
+    for(unsigned i=0;i<sizeof bono_token;i++){
+        sum+=bono_token[i]+256u*p[sizeof bono_token+i];
+        bono_phase[i]=sum;
+    }
+    bono_unpack(bono_packed_tokens,bono_packed_tokens+sizeof bono_packed_tokens,bono_token);
+}
 /* Merge attacks from two neighbouring phrase banks, retaining the timing and
- * automation of the home part. Indices address immutable flash data. */
+ * automation of the home part. Indices address the expanded score. */
 struct bono_bar_reader {
     unsigned next_phase;
     uint16_t next[3],end[3];
@@ -54,6 +66,7 @@ static unsigned flow_opening(void)
     unsigned length=0;
     for(unsigned k=0;k<4;k++){
         unsigned g=amb_controls.groove[k];
+        if(g==BONO_SILVER && acid_active(k))length=96;
         if(g && g<BONO_GRID && amb_controls.motion[k]==45 && bono_lanes[g-1].bars>length)
             length=bono_lanes[g-1].bars;
     }
@@ -475,7 +488,7 @@ static unsigned bono_drum_grid(unsigned k,unsigned step)
 static int bono_anchor_hit(unsigned k,unsigned source,unsigned step)
 {
     const amb_layer_t *l=&amb.layer[k];
-    if(source==BONO_ACID)return acid_rank(step)<acid_current(k).density;
+    if(source>=BONO_ACID)return acid_rank(step)<acid_current(k).density;
     if(source && source!=BONO_GRID)return (bono_score_hits(k,source,step/16)>>(step&15))&1u;
     if(!l->generated || source==BONO_GRID){
         if(l->role==4)return bono_drum_grid(k,step)!=0;

@@ -5,7 +5,7 @@ HOME + PLAY locks this layer during Travel. HOME + REC stops or resumes it. HOME
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
 [zen]
-SCL cycles Train Ride, Break Grid and Port of Echoes. Gold marks the live tile. Bass draws discs. Highs draw stripes. Port lights follow the mix. Flow returns to a past shot. PLAY starts. HOME exits.
+SCL cycles Train Ride, Break Grid and Port of Echoes. Gold marks the live tile. Bass draws discs. Highs draw stripes. Port lights follow the mix. Flow recalls the shot and weather. PLAY starts. HOME exits.
 [mode]
 ALGO previews a role. REC changes the sound. A scored groove keeps playing. To change what it plays, choose a groove on SEQ.
 [sound]
@@ -599,13 +599,13 @@ Choose Phrase or Chord. Rests and velocities follow your steps. Off plays the wr
 [manual_hits]
 Choose two to four notes inside each written step, including the original attack.
 [acid_line]
-Bars show pitch. Orange accents, lines slide. Edits wait for the next bar. REC copies the live bar. Confirm to replace a grid.
-Phrase 1 to 7 changes pitches in your scale. Flow can vary this line and bring it back. Keep Auto off for a fixed loop.
-One to sixteen hits. Adding a hit keeps the others in place. Follow can leave extra gaps around the other layers.
+Bars show pitch. Orange accents, lines slide. Edit Silver Acid to take over next bar. REC copies the live bar. Confirm to replace a grid.
+Phrase 1 to 7 follows your scale. Silver Acid plays a 96-bar opening. Pick Acid with Auto off for a fixed loop.
+Set 1 to 16 hits. Zero marks a rest in Silver Acid. Follow can leave gaps for other layers.
 Raise Accent for more strong attacks. At 100% every note is accented. Return to HOME to shape the sound.
 Raise Slide to join more neighbours. A rest always breaks the slide. Try L3 in Quicksilver.
 [bono_groove]
-PRESETS picks a groove. On Bass or Lead try Acid. REC copies a bar. SEQ swaps your grid and Auto.
+PRESETS picks a groove. Bass and Lead offer Acid and Silver Acid. REC copies a bar. SEQ swaps your grid and Auto.
 Groove picks any part independently of its sound or layer. Pick My grid to evolve notes or hits you wrote. Conductor uses the Rhythm, Phrase and Interplay settings.
 Section picks the whole Take, a four-bar Body or a Break. My grid uses Speed for pitched notes.
 Swing delays the middle of each pair of steps. At zero the written timing plays as recorded.

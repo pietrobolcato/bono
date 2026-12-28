@@ -48,5 +48,6 @@ static __attribute__((noinline)) void port_bar(void)
     unsigned cam=(port_run.cam+1+(r%3))%4;
     if(s.kind==PORT_SEA || s.from==PORT_SEA)
         cam=port_run.cam==3?1:(port_run.cam+1+(r&1))%3;
+    if(n==8 && s.kind==PORT_CITY && port_run.cam!=3)cam=3;
     port_run.cam=cam;
 }

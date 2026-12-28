@@ -210,7 +210,7 @@ static const char *amb_scene_text(unsigned scene)
         "Ghost Siding\0Wood sub and sparse ticks\0A groove already in motion",
         "Glass Buoy\0Hollow toms and sub\0Bells into rising strings",
         "Sluice\0Twin pulse and tape hiss\0Gated chords open into dub",
-        "Quicksilver\0Broken drums and strings\0L3 Acid slides into dub"
+        "Quicksilver\0Broken beat to four kicks\0L3 Silver Acid, 96 bars"
     };
     return names[scene<AMB_SCENE_COUNT?scene:BONO_BLANK];
 }
@@ -648,7 +648,7 @@ enum {AMB_PIANO_PHRASING=0x71,AMB_BERLIN_PHRASING=0x72};
 #include "bono_acid.h"
 static void acid_role_change(unsigned k,unsigned role)
 {
-    if(amb_controls.groove[k]==BONO_ACID && role!=3 && role!=7){
+    if(amb_controls.groove[k]>=BONO_ACID && role!=3 && role!=7){
         amb_controls.groove[k]=0;acid_clear(k);
     }
 }
@@ -786,6 +786,20 @@ static void amb_install(const amb_piece_t *p)
         amb_revoice();
     }recall_bars=recall_bar=recall_mask=recall_score_mask=0;ambr.loading=0;ambr.dirty=1;
 }
+/* Wire IDs are stable across saves. The first four are the original routes. */
+static const uint8_t amb_route_param[]={
+    P_E0,P_E1,P_E2,P_E3,P_E4,P_E5,P_E6,P_E7,
+    P_ATK,P_DEC,P_SUS,P_REL,P_FTYPE,P_FRES,P_DIST,P_DTYPE,P_DTONE,
+    P_CHOR,P_DLY,P_REV,P_APDEP,P_APRATE,P_APWAVE,P_GLIDE,P_VOICE,P_TRANS,
+    P_LRATE,P_LWAVE,P_LN0+DV_KICK,P_LN0+DV_SNARE,P_LN0+DV_HATC,P_LN0+DV_TOM,P_LN7,P_LN6
+};
+enum { ROUTE_PARAM=4, ROUTE_MACRO=4+NELEM(amb_route_param), ROUTE_EQ=ROUTE_MACRO+4,
+       ROUTE_MODE=ROUTE_EQ+4, ROUTE_SPEED, ROUTE_DENSITY, ROUTE_FOLLOW, ROUTE_SWING,
+       ROUTE_FILL, ROUTE_MUTATE, ROUTE_NOTE, ROUTE_VEL, ROUTE_GRAIN, ROUTE_HOME_DENSITY=ROUTE_GRAIN+4,
+       ROUTE_FX_TYPE, ROUTE_FX_FREQ, ROUTE_FX_RES, ROUTE_FX_GAIN, ROUTE_FX_SLOPE,
+       ROUTE_SYN_GAIN, ROUTE_SYN_SLOPE, ROUTE_TREM_RATE, ROUTE_TREM_DEPTH, ROUTE_TREM_SHAPE, ROUTE_TREM_PHASE, ROUTE_DELAY_TYPE, ROUTE_EQ_TYPE,
+       ROUTE_ARP_SOURCE, ROUTE_ARP_TIMING, ROUTE_ARP_GATE, ROUTE_ARP_ORDER, ROUTE_ARP_RANGE,
+       ROUTE_MELODY_MODE, ROUTE_ARP_STYLE, ROUTE_ARP_HITS, ROUTE_COUNT };
 /* Factory arrangements can start with their own editable Travel choices.
  * The same staged control record is used for immediate and bar-boundary recalls. */
 static void amb_stage_factory(unsigned scene)
@@ -800,10 +814,10 @@ static void amb_stage_factory(unsigned scene)
     }
     if(scene==BONO_QUICKSILVER){
         amb_song_controls_t *c=&amb_pending_song.compact;
-        c->groove[0]=5;c->groove[1]=6;c->groove[2]=BONO_ACID;c->groove[3]=4;
-        for(unsigned k=0;k<4;k++)c->motion[k]=53;
+        c->groove[2]=BONO_SILVER;
         c->walk[1]=2;c->walk[2]=4;
-        acid_store(c,2,(acid_line_t){6,11,48,60});
+        c->second[2]=(amb_lfo_settings_t){.dest=ROUTE_MACRO,.rate=9,.depth=53,.pad=1};
+        acid_store(c,2,(acid_line_t){3,7,59,82});
     }
     if(scene==BONO_COUNTERWEIGHT || scene==BONO_GHOST_SIDING)
         bono_stage_grid(&amb_pending,&amb_pending_song.compact,scene);
@@ -882,20 +896,6 @@ static void amb_note(unsigned k,unsigned note,unsigned vel,unsigned duration)
 }
 /* Audio sees only copies plus bounded macro/evolution offsets. Saved base
  * arrays, source IDs and manual patterns are never written here. */
-/* Wire IDs are stable across saves. The first four are the original routes. */
-static const uint8_t amb_route_param[]={
-    P_E0,P_E1,P_E2,P_E3,P_E4,P_E5,P_E6,P_E7,
-    P_ATK,P_DEC,P_SUS,P_REL,P_FTYPE,P_FRES,P_DIST,P_DTYPE,P_DTONE,
-    P_CHOR,P_DLY,P_REV,P_APDEP,P_APRATE,P_APWAVE,P_GLIDE,P_VOICE,P_TRANS,
-    P_LRATE,P_LWAVE,P_LN0+DV_KICK,P_LN0+DV_SNARE,P_LN0+DV_HATC,P_LN0+DV_TOM,P_LN7,P_LN6
-};
-enum { ROUTE_PARAM=4, ROUTE_MACRO=4+NELEM(amb_route_param), ROUTE_EQ=ROUTE_MACRO+4,
-       ROUTE_MODE=ROUTE_EQ+4, ROUTE_SPEED, ROUTE_DENSITY, ROUTE_FOLLOW, ROUTE_SWING,
-       ROUTE_FILL, ROUTE_MUTATE, ROUTE_NOTE, ROUTE_VEL, ROUTE_GRAIN, ROUTE_HOME_DENSITY=ROUTE_GRAIN+4,
-       ROUTE_FX_TYPE, ROUTE_FX_FREQ, ROUTE_FX_RES, ROUTE_FX_GAIN, ROUTE_FX_SLOPE,
-       ROUTE_SYN_GAIN, ROUTE_SYN_SLOPE, ROUTE_TREM_RATE, ROUTE_TREM_DEPTH, ROUTE_TREM_SHAPE, ROUTE_TREM_PHASE, ROUTE_DELAY_TYPE, ROUTE_EQ_TYPE,
-       ROUTE_ARP_SOURCE, ROUTE_ARP_TIMING, ROUTE_ARP_GATE, ROUTE_ARP_ORDER, ROUTE_ARP_RANGE,
-       ROUTE_MELODY_MODE, ROUTE_ARP_STYLE, ROUTE_ARP_HITS, ROUTE_COUNT };
 static const param_desc_t *amb_param_desc(const amb_layer_t *l,unsigned id);
 static int amb_lfo_offset(unsigned k,int span)
 {
@@ -1551,7 +1551,7 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
         if(!l->generated && (l->role==5 || amb_mono_role(l)))amb_release(k);
         return;
     }
-    if(groove==BONO_ACID){acid_play(k,step);return;}
+    if(groove>=BONO_ACID){acid_play(k,step);return;}
     int shift=amb_controls.groove_shift[k];
     if(shift && l->generated && !groove){
         unsigned part=bono_part(k),pulse=bono_grid_slot(shift,part,42,step);
@@ -1853,7 +1853,11 @@ static void amb_step(void)
 {
     amb_participation_t part[4]; uint8_t mask; unsigned k,bar=ambr.step/16;
     if(ambr.step%16==0) {
-        for(k=0;k<4;k++)if(acid_active(k))acid_boundary(k);
+        for(k=0;k<4;k++)if(acid_active(k)){
+            acid_boundary(k);
+            if(!flow.serial && amb_controls.groove[k]==BONO_SILVER)
+                acid_part[k].live=silver_bar(bar);
+        }
         amb_octave_boundary();
         if(amb_pending_ready)amb_recall_downbeat();
         else if(ambr.chord_q!=255) { amb.chord=ambr.chord_q;ambr.chord_q=255;amb_revoice(); }
@@ -2325,10 +2329,11 @@ static int amb_read_slot(unsigned slot)
             acid_line_t p=acid_read(c,k);
             if((c->schema<16 && c->section[k]>7) || p.accent>100 || p.slide>100 ||
                (!p.phrase && ((c->section[k]>>3) || c->acid[k])))return -1;
-            if(c->groove[k]==BONO_ACID){
+            if(c->groove[k]==BONO_WIRE_ACID || c->groove[k]==BONO_SILVER){
+                if(c->groove[k]==BONO_WIRE_ACID)c->groove[k]=BONO_ACID;
                 if(!p.phrase || !amb_mono_role(amb_pending.layer+k))return -1;
             }else if(c->groove[k]>=BONO_WIRE_GRID)
-                c->groove[k]=c->groove[k]==BONO_WIRE_GRID?BONO_GRID:c->groove[k]-1;
+                c->groove[k]=c->groove[k]==BONO_WIRE_GRID?BONO_GRID:c->groove[k]-1-(c->groove[k]>BONO_WIRE_ACID);
             if(a->source>2 || a->order>=ARP_ORDERS || a->spread>2 || a->layer_time>1 || a->gate>10)return -1;
             for(unsigned i=0;i<sizeof a->latched;i++)if(a->latched[i]>127)return -1;
             if(c->manual_arp[k].enabled>1 || c->manual_arp[k].style>1 ||
@@ -2877,17 +2882,17 @@ static void bono_pick_source(unsigned k,int delta)
     unsigned on=ambr.loading;ambr.loading=1;
     flow_edit(k);
     memset(ride+k,0,sizeof *ride);
-    /* Acid has its own appended ID. Keep My grid one click left of
+    /* The Acid sources follow My grid in storage. Keep My grid one click left of
      * Conductor on every role, including Bass and Lead. */
     int pitched=amb_mono_role(&amb.layer[k]);
     unsigned g=amb_controls.groove[k];
-    if(pitched && g>=BONO_GRID)g=BONO_GRID+BONO_ACID-g;
-    g=amb_wrap((int)g+delta,NELEM(bono_patterns)-!pitched);
-    if(pitched && g>=BONO_GRID)g=BONO_GRID+BONO_ACID-g;
-    if(g==BONO_ACID || amb_controls.groove[k]==BONO_ACID){
+    if(pitched && g>=BONO_GRID)g=BONO_GRID+BONO_SILVER-g;
+    g=amb_wrap((int)g+delta,NELEM(bono_patterns)-2*!pitched);
+    if(pitched && g>=BONO_GRID)g=BONO_GRID+BONO_SILVER-g;
+    if(g>=BONO_ACID || amb_controls.groove[k]>=BONO_ACID){
         acid_clear(k);ambr.last_edit_route[k]=0;
     }
-    if(g==BONO_ACID && !acid_read(&amb_controls,k).phrase)acid_store(&amb_controls,k,acid_open);
+    if(g>=BONO_ACID && !acid_read(&amb_controls,k).phrase)acid_store(&amb_controls,k,acid_open);
     amb_controls.groove[k]=g;
     memset(bono_offset[k],0,3);
     if(amb_controls.groove[k]){
@@ -4101,7 +4106,7 @@ static const char *const amb_layer_fx_names[]={"DRIVE","CHORUS / PAN","DELAY SEN
 static const char *const amb_master_fx_names[]={"REVERB","DELAY / TAPE","MOTION","WARMTH","LIMITER"};
 static const char *amb_edit_title(const amb_layer_t *l)
 {
-    if(ambr.page==4 && acid_active(ambr.edit_layer))return "ACID";
+    if(ambr.page==4 && acid_active(ambr.edit_layer))return bono_source(ambr.edit_layer)==BONO_SILVER?"SILVER ACID":"ACID";
     if(ambr.page==4 && amb_arp_active(l))return ambr.bank?"ARP SETTINGS":"ARPEGGIATOR";
     if(amb_melody_editor())return "Evolve melody";
     return ambr.page==1 && ambr.bank?(l->role==6?(ambr.bank==1?"Sound / Playback":"Sound / Character"):ambr.detail==2?"Sound / Play":ambr.detail==1?"Sound / Filter":"Sound / Engine"):ambr.page==2 && l->role==4?"HIT SHAPE":ambr.page==3?(amb_second_editor()?(ambr.bank?"LFO 2 / Rate":"LFO 2"):(ambr.bank?"LFO 1 / Rate":"LFO 1")):AMB_EDIT[ambr.page];

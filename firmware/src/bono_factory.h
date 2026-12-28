@@ -9,37 +9,40 @@ static const struct bono_voice {
     {{4,6,75,0,47,115,0,13,0},{3,14,68,10,66,67,0,0,0},{2,12,100,3,67,98,36,54,-18},{0,2,85,78,106,76,16,77,13}},
     {{4,0,86,0,56,119,0,27,0},{3,0,82,5,45,72,0,0,0},{0,13,107,2,45,85,29,49,-12},{0,18,79,87,108,82,11,83,17}},
     {{4,5,113,0,42,123,15,22,0},{3,0,88,4,32,69,0,0,0},{0,33,104,0,51,99,56,98,-9},{0,34,82,84,99,82,24,83,16}},
-    {{4,9,74,0,37,111,0,8,0},{3,20,68,2,24,68,0,0,0},{0,32,101,0,10,79,40,34,8},{5,1,71,80,83,80,16,48,-12}}
+    {{4,9,74,0,37,111,0,8,0},{3,20,68,2,24,68,0,0,0},{0,32,101,0,10,79,40,34,8},{5,1,71,80,83,80,16,48,-12}},
+    {{4,9,111,0,40,117,7,15,0},{3,0,105,4,42,79,0,0,0},{7,1,99,1,45,80,79,54,-8},{0,3,91,70,88,76,49,108,13}}
 };
-static const uint8_t bono_keys[]={3,5,1,6,10,0};
+static const uint8_t bono_keys[]={3,5,1,6,10,0,5};
 static const char *const bono_patterns[]={
     "Conductor","Dub pulse","Dub sub","Dub stabs","Dub bed",
     "Broken kit","Broken sub","Broken keys","Strings",
     "Half-time kit","Half-time sub","Tine reply","Slow pad",
     "Cut break","Cut sub","Cut stabs","Cut bed",
     "Tide kit","Tide sub","Clay FM","Tide pad",
-    "Hush kit","Twin sub","Dub gate","Tape air","My grid","Acid"
+    "Hush kit","Twin sub","Dub gate","Tape air",
+    "Silver kit","Silver sub","Signals","Cold glass","My grid","Acid","Silver acid"
 };
-enum { BONO_GRID=25, BONO_ACID, BONO_WIRE_GRID=17 };
-/* Keep My grid last in the picker but retain its 0.1 slot ID and route seed. */
+enum { BONO_GRID=29, BONO_ACID, BONO_SILVER, BONO_WIRE_GRID=17, BONO_WIRE_ACID=26 };
+/* Never renumber a saved groove or its route seed. Grid owns 17, Acid
+ * owns 26 and the four new scores occupy wire positions 27 through 30. */
 static unsigned bono_wire_source(unsigned g)
 {
-    return g==BONO_ACID?g:g==BONO_GRID?BONO_WIRE_GRID:g+(g>=BONO_WIRE_GRID);
+    if(g==BONO_SILVER)return g;
+    if(g==BONO_ACID)return BONO_WIRE_ACID;
+    return g==BONO_GRID?BONO_WIRE_GRID:g+(g>=BONO_WIRE_GRID)+(g>=25);
 }
 static unsigned bono_take_bank(unsigned scene)
 {
-    if(scene==BONO_QUICKSILVER)return 4; /* Revoice the Tide kit, sub and strings. */
     return scene<BONO_BLANK?scene:scene>=BONO_GLASS_BUOY?4+scene-BONO_GLASS_BUOY:0;
 }
 static void amb_make_scene(amb_piece_t *p,unsigned scene)
 {
     unsigned bank=bono_take_bank(scene);
-    static const uint8_t tempo[]={110,134,144,152,124,124,124,128,135,131};
+    static const uint8_t tempo[]={110,134,144,152,124,124,124,128,135,129};
     memset(p,0,sizeof *p);
     p->magic=AMB_MAGIC;p->version=AMB_VERSION;
     amb_policy_init(&p->policy,0x424f4e00u+scene);
     p->release_ms=1500;p->master=scene==3?797:850;p->key=scene==BONO_BLANK?0:bono_keys[bank];
-    if(scene==BONO_QUICKSILVER)p->key=4;
     p->evolve[0]=100;p->evolve[1]=35;p->evolve[2]=20;p->evolve[3]=15;
     for(unsigned i=0;i<G_COUNT;i++)p->global[i]=GP[i].def;
     p->global[G_BPM]=tempo[scene];p->global[G_RTYPE]=5;p->global[G_RSIZE]=88;
@@ -95,15 +98,11 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
     }
     if(scene==BONO_QUICKSILVER){
         amb_layer_t *l=p->layer+2;
-        amb_fill_patch(l,p->key,2,7,1);
-        l->speed=0;l->base[P_TRANS]=0;
-        /* Short percussion leaves space for the rolling Acid line. */
-        p->layer[0].base[P_E3]=38;
-        p->layer[0].level=106;p->layer[1].level=93;l->level=95;p->layer[3].level=88;
-        l->macro[0]=70;l->macro[1]=82;l->macro[2]=77;l->macro[3]=54;
-        l->base[P_DLY]=41;l->base[P_REV]=49;l->base[P_PAN]=-7;
-        l->base[P_LRATE]=9;l->lfo_depth=34;
-        p->global[G_DFDBK]=79;
+        l->speed=0;l->base[P_VOICE]=V_MONO;
+        l->macro[0]=54;l->macro[1]=87;l->macro[2]=68;l->macro[3]=58;
+        l->base[P_LRATE]=-2;l->lfo_depth=48;l->base[P_GLIDE]=58;l->base[P_CHOR]=10;
+        p->global[G_DFDBK]=93;p->global[G_DCOLOR]=68;p->global[G_DMIX]=115;
+        p->global[G_RSIZE]=110;p->global[G_RDAMP]=60;
     }
     amb_anchor_master(p);
 }

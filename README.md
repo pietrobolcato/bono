@@ -16,13 +16,13 @@ At power-on, Splice plays as the record slides together. Press PLAY for Silt Ret
 | Ghost Siding | Sparse ticks and a written Wood Sub phrase. Its starting layers already carry +13 of Travel. |
 | Glass Buoy | Hollow percussion, a round sub and clipped dub chords at 128 BPM. |
 | Sluice | A faster broken pulse, a twin sub and gated chords at 135 BPM. |
-| Quicksilver | A sliding Acid lead on L3 over broken drums, a round sub and soft strings at 131 BPM. |
+| Quicksilver | An F minor opening at 129 BPM. A broken beat falls away, then a straight kick pushes the sliding lead forward. |
 
 After power-on, the first recall of each song plays the audition seed. A second recall can vary the journey. Blank Session gives you four empty grids. In every song, each layer can follow the Conductor, borrow a scored part or play a pattern you write. [Playing guide](BONO.md)
 
 While stopped, check the Quicksilver preview before pressing REC. If it shows **MASTER 80% ON RECALL**, turn MASTER first to choose a quieter level.
 
-Hold HOME and tap ARP to open Zen. Tap SCL to cycle through Train Ride, Break Grid and Port of Echoes. In Port, each musical return brings its original camera shot back. Press HOME to leave Zen.
+Hold HOME and tap ARP to open Zen. Tap SCL to cycle through Train Ride, Break Grid and Port of Echoes. The station platform and quayside share a commuter in an orange scarf. In Port, each musical return brings its original camera shot back. Press HOME to leave Zen.
 
 ## Play the mix on HOME
 

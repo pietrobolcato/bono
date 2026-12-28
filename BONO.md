@@ -14,6 +14,8 @@ Hold **HOME** and tap **ARP** to open Zen. Tap **SCL** to cycle through Train Ri
 
 **Port of Echoes** follows the music through the city, bridge, harbour and echo chamber. Watch from the cab, behind the vehicle, overhead or from the side. Lights follow the live mix. When Flow brings back a musical memory, the film cuts straight to the original place and camera, even if you were on a different screen earlier. With Auto off, the camera still follows the bars of your own arrangement.
 
+Watch the station platform for the passenger with the orange scarf. You may meet them again by the water. Fog drifts between the cranes, snow falls outdoors and lamps stay lit in the estates. Each musical return restores its original camera, weather and people.
+
 SAVE remembers your Zen choice. If you plan to load that slot on an older build, select Train Ride or Break Grid before saving. Older builds may reject a slot saved with Port of Echoes selected.
 
 ## Play the mix
@@ -70,11 +72,15 @@ Silt Return, Switchyard and Night Relay run for 24 bars before the first handoff
 
 ## Play an Acid line
 
-**Try Quicksilver.** From Silt Return on HOME, turn PRESETS left once if all user slots are empty. Otherwise browse to Quicksilver by name. Press REC. Select L3 and press SEQ. Start PLAY. The opening uses Phrase 6 with 11 hits, 48% Accent and 60% Slide. Turn K1 three clicks left to hear Phrase 3 on the next bar. Press HOME to let Flow vary the line and bring it back.
+**Try Quicksilver.** From Silt Return on HOME, turn PRESETS left once if all user slots are empty. Otherwise browse to Quicksilver by name. Press REC. Select L3 and press SEQ. Start PLAY. Silver Acid changes the line over 96 bars. Listen for the drums at 0:15, the exposed chords at 1:29 and the straight kick at 1:59. Press HOME to let Flow continue the set.
 
-Quicksilver starts Flow at Fast, Endless and 85% Memory. It can change every two or four bars. Hollow Perc and Round Sub play the Broken kit and Broken sub parts. Lowpass Strings holds the Dub bed. The Acid Ribbon lead has a slow filter sweep. Try lowering K1 on its HOME page until you can hear the strings between the accents.
+**Take over the lead.** Turn any of the four SEQ knobs to edit the current line. The edit switches Silver Acid to Acid on the next downbeat, or immediately while stopped. A density of zero marks a written rest. Press REC in SEQ to capture the sounding bar to My grid. To hear the whole take again, recall Quicksilver while stopped and press PLAY.
 
-Start Glass Buoy, select L2 on HOME and press **SEQ**. Turn **PRESETS** seven clicks right from Tide sub to **Acid**. From Conductor, turn two clicks left. Try this on a Lead with Acid Ribbon or a Bass with Acid Undertow. The other parts keep playing. On these two sounds the HOME knobs control Cutoff, Resonance, Env Mod and Decay. Hold HOME and turn K2 for saved layer density.
+On an automatic Bass or Lead, turn PRESETS three clicks left from Conductor to choose Silver Acid. It follows the opening bar position. After Flow has moved on, the music follows Flow. With Auto off from the start, the 96 bars repeat. Ordinary Acid is still two clicks left. Silver kit, Silver sub, Signals and Cold glass are four independent scored grooves. Earlier previews cannot read saves that use the new sources.
+
+Quicksilver uses Fast, Endless and 85% Memory. After the opening, Flow can move every two or four bars. Cellar Kit and Round Sub play the pulse. Glass Haze answers the Acid Ribbon line. Try turning L3 HOME K1 to close the filter over the last chord.
+
+Start Glass Buoy, select L2 on HOME and press **SEQ**. Turn **PRESETS** twelve clicks right from Tide sub to **Acid**. From Conductor, turn two clicks left. Try this on a Lead with Acid Ribbon or a Bass with Acid Undertow. The other parts keep playing. On these two sounds the HOME knobs control Cutoff, Resonance, Env Mod and Decay. Hold HOME and turn K2 for saved layer density.
 
 | SEQ | What to try |
 |---|---|

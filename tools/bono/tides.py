@@ -2,7 +2,7 @@
 """Two dub takes. All times are in sixteenths. Each lane can be played alone."""
 BARS = 96
 
-def cell(*events):
+def cell(*events, spread=.013):
     # Quantise dynamics only, keeping each gesture inside a byte dictionary.
     out = []
     for start, keys, v, gate in events:
@@ -10,7 +10,7 @@ def cell(*events):
             out.append((start, {'echo':125, 'filter':126, 'room':127}[keys], v))
             continue
         for j,n in enumerate((keys,) if isinstance(keys,int) else keys):
-            out += [(start+j*.013,n+128,5*round((v-3*j)/5)),(start+gate+j*.013,n,0)]
+            out += [(start+j*spread,n+128,5*round((v-3*j)/5)),(start+gate+j*spread,n,0)]
     assert all(0 <= t < 16 and 0 <= v <= 127 for t,_,v in out)
     return tuple(sorted((round(t*4096),n,v) for t,n,v in out))
 
@@ -92,3 +92,39 @@ def sluice():
         arrange(low,  'aaabaaab abababab aaabaacb -a-a-abb aaabacbd cdabacad -aa----- aaaabeee eeeeeeee eeeeeeee eeeedcdb aada--a-'),
         arrange(stabs,'ab-babfa abacfbce accdagce e-f--b-b abcgccde agcdgcde -f--e-f- a-faeb-f bgc-agce adcggcde ccfe--e- --f-b---'),
         arrange(air,  'aab-d-ab aabdacbe aabdacde dabdabbd dbacddbe baddbbce dacdabac daacdbad ddbdcbde dbdaebce daacbbdd aabad-a-')]
+
+def silver():
+    # F minor. The second downbeat is implied until the middle of the take.
+    # Reserve the back half of the bar for the high, delayed answer.
+    pulse = [(0,36,112),(6.08,36,92),(11.01,36,89)]
+    sand = [(2.04,42,66),(3.2,42,37),(7.07,37,58),(10.05,46,68),(14.02,42,81)]
+    motor = [(0,36,110),(4,36,98),(8,36,105),(12,36,100)]
+    drums = dict(a=kit(*pulse), b=kit(*pulse,(3.15,45,52),(15.12,37,60)),
+                 c=kit(*pulse,*sand,(12.02,38,69)),
+                 d=kit(*pulse,*sand,(4.05,38,82),(9.12,50,45),(12.07,38,80),(15,42,50)),
+                 e=kit(*motor,*sand), f=kit(*motor,*sand,(5.07,45,61),(11.16,42,45),(13.11,63,64)),
+                 g=kit(*sand[1:]), h=kit((0,36,110),(3.1,37,52),(6,36,92),(8,38,81),
+                                            (10.1,38,60),(11.15,42,43),(12,38,80),(12.73,38,59),(13.35,38,43)))
+    bass = dict(a=cell((.11,29,106,4.7),(7.07,29,74,2.82),(12.12,36,64,1.7)),
+                b=cell((.12,29,103,5.65),(7,32,76,3.21),(12.13,27,87,3.2)),
+                c=cell((.09,37,83,5.86),(7.03,37,65,2.8),(12.11,32,74,2.8)),
+                d=cell((.13,34,92,5.5),(7.08,34,71,2.8),(11.05,36,79,3.7)),
+                e=cell(*[(i+1.96,29,92,1.92) for i in (0,4,8,12)]),
+                f=cell((.09,29,95,8.71)))
+    # Optional chord reply when using a polyphonic patch on the third lane.
+    call = dict(a=cell((3.06,(56,63),90,.6),(11.09,60,67,1.95)),
+                b=cell((2.12,68,59,1.1),(7.11,(60,67),81,.81),(14,63,60,.7)))
+    # Let the upper tones enter a little later, leaving room for the sub.
+    def glass(*events):
+        return cell(*events, spread=.068)
+    chords = dict(a=glass((0,'filter',78,0),(.1,(56,60,67),78,15.62)),
+                  b=glass((0,'filter',98,0),(1.95,(53,60,63),67,13.76)),
+                  c=glass((0,'filter',88,0),(.08,(53,60,68),72,15.7)),
+                  d=glass((0,'filter',91,0),(.1,(56,63,70),68,15.4)),
+                  e=glass((0,'filter',107,0),(2.01,(60,63,72),71,12.25)),
+                  f=glass((4.1,75,63,6.2),(11.1,72,48,4.5)))
+    return [
+        arrange(drums,'----g--g aaabaaab acbcacbh cccdccdg dcddcddh aabgcchg --g----- ga-gaaah eeefeeef effhffeh dcddccdg aabaacbh'),
+        arrange(bass, 'f------- aaaabaab aaabccdd aaabaaab aaaaccdd aaabccdf ----f--- f---aab- eeeeccdd eeeeeeeb aaaaccdd aaabaaab'),
+        arrange(call, '---a--b- a--ba-b- a-a-b-ab a-b-a-ab a-ab-b-a --b-a-a- ----a--- b---a--b -a-b--ab --abab-a a-b--b-- a-a-b-ab'),
+        arrange(chords,'a-f-b-cd a---b--f b---c-d- --a---b- a-b-c-de --e-c-d- a-f-ecdf c-e-b-f- ----c-d- --a----f a-b-c-d- ----a-b-')]

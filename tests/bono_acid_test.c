@@ -14,14 +14,30 @@ static void elect(unsigned k)
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();fm6_init();amb_init();
+    /* Compare decoded timing and gesture values to the first six banks in
+     * 6d7f9dd4. Their dictionary offsets and compression have changed. */
+    uint32_t legacy_events=2166136261u,wire_set=0;
+    assert(NELEM(bono_token)>=4972);
+    for(unsigned i=0;i<4972;i++){
+        uint32_t event=bono_phase[i]|((uint32_t)bono_gesture(i).code<<16)
+                                     |((uint32_t)bono_gesture(i).value<<24);
+        legacy_events=(legacy_events^event)*16777619u;
+    }
+    assert(legacy_events==0x29c38081u);
+    for(unsigned g=0;g<NELEM(bono_patterns);g++){
+        unsigned code=bono_wire_source(g);
+        assert(code<32 && !(wire_set&(1u<<code)));
+        wire_set|=1u<<code;
+    }
+    assert(wire_set==0xffffffffu);
     /* The new song is the last factory stop. It opens directly on an
      * editable Acid source, including after a normal user slot recall. */
     assert(BONO_QUICKSILVER==9 && amb_next_piece(0,-1)==BONO_QUICKSILVER);
     turn(EN_PRESET,-1);assert(ambr.piece_preview==BONO_QUICKSILVER);
-    press(B_REC);assert(amb.global[G_BPM]==131 && amb.key==4 && amb_valid(&amb));
-    assert(!flow.opening && flow_pace()==3 && amb_walk_value(0));
-    assert(amb_controls.groove[0]==5 && amb_controls.groove[1]==6 && amb_controls.groove[3]==4);
-    acid_line_t opening={6,11,48,60},heard=acid_current(2);
+    press(B_REC);assert(amb.global[G_BPM]==129 && amb.key==5 && amb_valid(&amb));
+    assert(flow.opening==96 && flow_pace()==3 && amb_walk_value(0));
+    assert(amb_controls.groove[0]==25 && amb_controls.groove[1]==26 && amb_controls.groove[3]==28);
+    acid_line_t opening={3,2,12,0},heard=acid_current(2);
     assert(acid_active(2) && amb_acid(amb.layer+2) && !memcmp(&opening,&heard,sizeof opening));
     turn(EN_SELECT,3);press(B_SEQ);
     assert(ambr.edit_layer==2 && ambr.view==1 && ambr.page==4);
@@ -31,9 +47,18 @@ int main(void)
     ambr.view=3;ambr.slot=12;amb_save();assert(amb_occupied(12));
     amb_fixture_scene(0);assert(amb_recall(12));
     heard=acid_current(2);assert(acid_active(2) && !memcmp(&opening,&heard,sizeof opening));
+    assert(bono_source(2)==BONO_SILVER && amb_controls.groove[1]==26);
+    for(unsigned b=0;b<96;b++){
+        acid_line_t s=silver_bar(b);
+        assert(s.phrase && s.phrase<=7 && s.density<=16 && s.slide<=100 && s.accent<=100);
+    }
+    assert(!silver_bar(49).density && silver_bar(64).density==14);
+    acid_part[2].live=silver_bar(49);
+    acid_turn(2,1,1);
+    assert(bono_source(2)==BONO_ACID && acid_current(2).density==1);
     amb_fixture_scene(BONO_GLASS_BUOY);
-    elect(0);assert(bono_source(0)==24);
-    elect(3);assert(bono_source(3)==24);
+    elect(0);assert(bono_source(0)==28);
+    elect(3);assert(bono_source(3)==28);
     amb_patch(2,7,1);
     amb_layer_t *l=&amb.layer[2];
     elect(2);assert(bono_source(2)==BONO_ACID);
@@ -68,7 +93,7 @@ int main(void)
     amb_install(&amb_pending);amb_prepare();
     ambr.view=1;ambr.page=4;ambr.target=3;ambr.edit_layer=2;
     assert(acid_active(2) && acid_current(2).phrase==3 && acid_current(2).accent==65 && acid_current(2).slide==76);
-    assert(amb_controls.groove[0]==24 && amb_controls.groove[3]==24);
+    assert(amb_controls.groove[0]==28 && amb_controls.groove[3]==28);
     /* A previous link candidate must never leak into these four controls. */
     ambr.last_edit_route[2]=ROUTE_EQ+1;
     unsigned old=l->lfo_dest,next=amb_next_link[2];
@@ -133,10 +158,10 @@ int main(void)
     assert(!memcmp(&expected,&amb_pending_song.legacy.take,sizeof expected));
     assert(!memcmp(saved,l->notes,16));
     amb_patch(2,4,1);assert(!acid_active(2) && !amb_controls.groove[2]);
-    /* Stock Glass Buoy L2 is seven turns from Acid. Scale changes
+    /* Stock Glass Buoy L2 is twelve turns from Acid. Scale changes
      * affect all seven contours without changing the written pitches. */
     amb_fixture_scene(BONO_GLASS_BUOY);amb_target(2);ambr.view=1;ambr.page=4;ambr.edit_layer=1;
-    turn(EN_PRESET,7);assert(acid_active(1));
+    turn(EN_PRESET,12);assert(bono_source(1)==BONO_ACID && acid_active(1));
     for(unsigned mask=1;mask<4096;mask+=16){
         amb_pool_set(mask);
         for(unsigned f=1;f<=7;f++)for(unsigned i=0;i<16;i++){
