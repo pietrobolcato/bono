@@ -135,10 +135,10 @@ In Groove and Both, the scored kit and bass can carry a pulse across borrowed br
 
 ## Symbiosis on two FM-1s
 
-Tono 1.2-opt and Bono 0.5-opt can follow a shared pulse from the separate experimental Symbiosis Mac app. Each instrument still plays its own song. The app can guide harmony, shape the balance between parts and offer a phrase from one instrument to the other. Locked parts keep their sound. The bridge is optional and this package does not include it.
+Tono 1.3-opt and Bono 0.6-opt can follow a shared pulse from the separate experimental Symbiosis Mac app. Each instrument still plays its own song. The app can guide harmony, shape the balance between parts and offer a phrase from one instrument to the other. Locked parts keep their sound. The bridge is optional and this package does not include it.
 
 1. Choose a song on each FM-1. Stop both transports and use internal clock. Connect both instruments to the Mac over USB.
-2. For Mac headphones, select them first. Choose **USB + EP emulator** in Symbiosis. **Mute FM-1 outputs** silences both speakers and both FM-1 headphone jacks while the Mac receives stereo USB audio. Both instruments need firmware with this control.
+2. For Mac headphones, select them first. Choose **USB + EP emulator** in Symbiosis. **Mute FM-1 outputs** silences both speakers and both FM-1 headphone jacks while the Mac receives stereo USB audio. Use Symbiosis build 3 or later. Both instruments must support this control. For Tono 1.2-opt or Bono 0.5-opt, leave the box unchecked.
 3. Choose **Link & play**. Press **G** in the rehearsal window to toggle the local outputs. For a physical mixer, choose the MIDI-only link instead. Set the pulse on the Mac.
 4. **Detach** brings the sound back to the instruments while they play. **End set** stops both. A muted instrument stops if the link times out. Its tails stay quiet until you play again. An unmuted instrument continues locally.
 

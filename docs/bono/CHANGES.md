@@ -1,3 +1,13 @@
+# Bono 0.6-opt
+
+Monitor both FM-1s through headphones on your Mac without hearing the instruments in the room. Each FM-1 continues sending its stereo mix over USB while its speaker and headphone jack fade to silence together.
+
+Use Tono 1.3-opt and Bono 0.6-opt with the separate Symbiosis Mac app (build 3). Select your Mac headphones, stop both instruments and choose **USB + EP emulator**. Check **Mute FM-1 outputs**, then **Link & play**. Press **G** in the rehearsal window to switch the FM-1 outputs back on or off during a set. Leave the box off with older firmware or use the MIDI-only link for an analogue mixer.
+
+**Detach** restores local sound during playback. **End set** stops both instruments. If a muted link times out, playback stops quietly until you play again. The mute belongs to the session. Standalone playback and saved songs keep their existing settings.
+
+On the instrument, see GLO → Harmony → HOME + EDIT → Tempo. Read the [Symbiosis setup](../../ambplus/CONTROLS.md#symbiosis-on-two-fm-1s) before linking. The Mac app is separate from these firmware downloads.
+
 # Bono 0.5-opt
 
 - The optional [Symbiosis duet](../../ambplus/CONTROLS.md#symbiosis-on-two-fm-1s) follows a Mac pulse alongside Tono 1.2-opt. The development USB serial console is disabled. USB MIDI and stereo audio remain available.
