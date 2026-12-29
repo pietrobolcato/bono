@@ -1311,7 +1311,7 @@ static inline int32_t uac_clip(int32_t v) { return v > 32767 ? 32767 : v < -3276
 #ifndef UAC_GAIN
 #define UAC_GAIN() 4096                /* (a build without fx.c: the host tests of USB alone) */
 #endif
-static inline int32_t uac_s16(int32_t v)
+static inline __attribute__((always_inline)) int32_t uac_s16(int32_t v)
 {
     v = (v * UAC_GAIN()) >> 12;                       /* (0.7.0) MENU > USB LEVEL -6 .. -24 dB (fx.c fx_usb_gain) */
     return v > 32767 ? 32767 : v < -32768 ? -32768 : v;

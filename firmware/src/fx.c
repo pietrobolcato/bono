@@ -656,8 +656,8 @@ static inline void master_out(int32_t *l, int32_t *r)
         *r = lowcut1(*r, &lc_r1, &lce[2], sh);
         *r = lowcut1(*r, &lc_r2, &lce[3], sh) + b;
     }
-    *l = (clamp(*l, -262143, 262143) * (lev_cur >> 4)) >> 11;   /* (JIANT 0.5) the leveler's gain (lev_block) */
-    *r = (clamp(*r, -262143, 262143) * (lev_cur >> 4)) >> 11;
+    *l = (sample_bound(*l, -262143, 262143) * (lev_cur >> 4)) >> 11;   /* (JIANT 0.5) the leveler's gain (lev_block) */
+    *r = (sample_bound(*r, -262143, 262143) * (lev_cur >> 4)) >> 11;
     lev_cur += lev_dg;
     al = *l < 0 ? -*l : *l;
     ar = *r < 0 ? -*r : *r;
@@ -1612,11 +1612,11 @@ static __attribute__((noinline)) void dly_lo(const int32_t *dly_in, int32_t *dx,
             fx.dly_hp += (((lf << 8) - fx.dly_hp) * k->hk + 16384) >> 15;
             lf -= (fx.dly_hp + 128) >> 8;
             if (k->dton) lf = tone_run(&k->tn, lf, &fx.dt1, &fx.dt2);
-            w = u + mulq15(sample_bound(lf, -32767, 32767), k->png ? k->fb2 : k->fb);
+            w = u + sample_mulq15(sample_bound(lf, -32767, 32767), k->png ? k->fb2 : k->fb);
             dly_buf[fx.dly_w & (DLY_LEN - 1u)] = (int16_t)(k->dig ? sample_bound(w, -32767, 32767) : dly_sat(w));
             fx.dly_w++;
             if (k->png)
-                xr = mulq15(sample_bound(xr, -65535, 65535), k->fb > 32767 ? 32767 : k->fb);
+                xr = sample_mulq15(sample_bound(xr, -65535, 65535), k->fb > 32767 ? 32767 : k->fb);
             if (!sh) {
                 dlo.ox[0] = x;
                 dlo.orr[0] = xr;
@@ -1941,23 +1941,23 @@ static inline __attribute__((always_inline)) void fx_buses(const int32_t *cho_in
             {
                 int32_t lf = (wr == 2 ? xr : x) - ((fx.dly_hp + 128) >> 8), w;
                 if (dton) lf = tone_run(&dtn, lf, &fx.dt1, &fx.dt2);
-                w = (dly_in[i] >> 1) + mulq15(sample_bound(lf, -32767, 32767), wr == 2 ? fb2 : fb);
+                w = (dly_in[i] >> 1) + sample_mulq15(sample_bound(lf, -32767, 32767), wr == 2 ? fb2 : fb);
                 dly_buf[fx.dly_w & (DLY_LEN - 1u)] = (int16_t)(dig ? sample_bound(w, -32767, 32767) : dly_sat(w));   /* (DIGITAL: clean, a clip
                                                              * at full scale only) */
             }
             if (wr == 2)
-                xr = mulq15(sample_bound(xr, -65535, 65535), fb > 32767 ? 32767 : fb);   /* (the right: one repeat later, FEEDBK softer) */
+                xr = sample_mulq15(sample_bound(xr, -65535, 65535), fb > 32767 ? 32767 : fb);   /* (the right: one repeat later, FEEDBK softer) */
             fx.dly_w++;
         }
         if (wr) {                                       /* mid and side */
-            side += mulq15(x - xr, fx.dm_cur);
+            side += sample_mulq15(x - xr, fx.dm_cur);
             x = (x + xr) >> 1;
         }
-        y += mulq15(x << 1, fx.dm_cur);
+        y += sample_mulq15(x << 1, fx.dm_cur);
         wet[i] = y;
         if (side) {                                     /* (the side: left +, right -) */
             if (fxg_g < 32767)                          /* (0.6.14: gated as the rest, fx_gate) */
-                side = mulq15(side, fxg_g);
+                side = sample_mulq15(side, fxg_g);
             fx_sl[i] += side;
             fx_sr[i] -= side;
         }
@@ -2378,15 +2378,15 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
         }
         for (i = 0; i < n; i++, lq += dl, gl += dgl, gr += dgr) {
             int32_t x = ((b[i] >> 2) * (lq >> 8)) >> 10, a = x < 0 ? -x : x;   /* pre-shift: 8 loud voices */
-            int32_t xs = clamp(x, -xmax, xmax);         /* sends: mulq15 would overflow */
+            int32_t xs = sample_bound(x, -xmax, xmax);         /* sends: mulq15 would overflow */
             if (a > pk)
                 pk = a;
             if (c)
-                sc[i] += mulq15(xs, c);
+                sc[i] += sample_mulq15(xs, c);
             if (d)
-                sd[i] += mulq15(xs, d);
+                sd[i] += sample_mulq15(xs, d);
             if (r)
-                sr[i] += mulq15(xs, r);
+                sr[i] += sample_mulq15(xs, r);
             ol[i] += (x * gl) >> 12;
             or_[i] += (x * gr) >> 12;
         }

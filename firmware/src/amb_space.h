@@ -40,16 +40,16 @@ static inline void pl_write(unsigned id, int x)
 }
 static inline int pl_pass(unsigned id, int x, int gain, int delayed)
 {
-    int y = x - mulq15(gain, delayed);
+    int y = x - sample_mulq15(gain, delayed);
     pl_write(id, y);
-    return delayed + mulq15(gain, y);
+    return delayed + sample_mulq15(gain, y);
 }
 static inline int pl_mod(unsigned id, int lag, int lfo)
 {
     int shift = PL(16) * lfo;
     lag += shift >> 15;
     int a = pl_read(id, lag);
-    return a + mulq15(pl_read(id, lag + 1) - a, shift & 32767);
+    return a + sample_mulq15(pl_read(id, lag + 1) - a, shift & 32767);
 }
 static __attribute__((noinline)) void pl_render(const int32_t *in, int32_t *out, unsigned frames)
 {
@@ -62,7 +62,7 @@ static __attribute__((noinline)) void pl_render(const int32_t *in, int32_t *out,
             int fbL = pl_read(PL_ER, PL(3163)), fbR = pl_read(PL_EL, PL(3720));
             int x = pl_read(PL_PRE, pl_len[PL_PRE]);
             pl_write(PL_PRE, (plate.input + in[i]) / 8);
-            plate.bw += mulq15(sample_bound(x - plate.bw, -65535, 65535), 27525);
+            plate.bw += sample_mulq15(sample_bound(x - plate.bw, -65535, 65535), 27525);
             x = plate.bw;
             /* Constant offsets keep the four dependent passes in order
              * without reloading line geometry in the inner loop. */
@@ -73,12 +73,12 @@ static __attribute__((noinline)) void pl_render(const int32_t *in, int32_t *out,
             plate.phase += 136714u;
             for (unsigned side = 0; side < 2; side++) {
                 unsigned ap = side ? PL_AR : PL_AL;
-                int z = pl_mod(ap, side ? PL(908) : PL(672), mulq15(sine_i(plate.phase + side * 0x40000000u), excursion));
-                int a = pl_pass(ap, x + mulq15(decay, side ? fbR : fbL), -22938, z);
+                int z = pl_mod(ap, side ? PL(908) : PL(672), sample_mulq15(sine_i(plate.phase + side * 0x40000000u), excursion));
+                int a = pl_pass(ap, x + sample_mulq15(decay, side ? fbR : fbL), -22938, z);
                 int b = pl_read(ap + 1, pl_len[ap + 1]);
                 pl_write(ap + 1, a);
-                plate.damp[side] += mulq15(sample_bound(b - plate.damp[side], -65535, 65535), damping);
-                b = pl_pass(ap + 2, mulq15(plate.damp[side], decay), diffusion, pl_read(ap + 2, pl_len[ap + 2]));
+                plate.damp[side] += sample_mulq15(sample_bound(b - plate.damp[side], -65535, 65535), damping);
+                b = pl_pass(ap + 2, sample_mulq15(plate.damp[side], decay), diffusion, pl_read(ap + 2, pl_len[ap + 2]));
                 pl_write(ap + 3, b);
             }
             /* Observation taps see the newly written tick. */
@@ -192,7 +192,7 @@ static __attribute__((noinline)) void tape_run(unsigned kind, const int32_t *in,
                 b = tape_fx.shortfill >= short_right ? plex_line[other] : 0;
             tape_fx.lp += (a - tape_fx.lp) * 19 / 32;
             tape_fx.rp += (b - tape_fx.rp) * 19 / 32;
-            plex_line[at] = sample_bound((in[i] + tape_fx.shortinput) / 4 + mulq15(tape_fx.lp, feedback), -32767, 32767);
+            plex_line[at] = sample_bound((in[i] + tape_fx.shortinput) / 4 + sample_mulq15(tape_fx.lp, feedback), -32767, 32767);
             tape_fx.shortpos = at + 1 == 3550 ? 0 : at + 1;
             if (tape_fx.shortfill < 3550)
                 tape_fx.shortfill++;
@@ -208,7 +208,7 @@ static __attribute__((noinline)) void tape_run(unsigned kind, const int32_t *in,
                 }
                 if (!(tape_fx.head_clock & 127u) && tape_fx.head_target != tape_fx.head_fraction)
                     tape_fx.head_fraction += tape_fx.head_target > tape_fx.head_fraction ? 1u : (uint32_t)-1;
-                int wow = mulq15(sine_i(tape_fx.mod), motion * 6);
+                int wow = sample_mulq15(sine_i(tape_fx.mod), motion * 6);
                 unsigned d = sample_bound((int)tape_fx.length + ((int)(tape_fx.length >> 12) * wow >> 5), 512,
                                    (TAPE_LENGTH - 4) * 256);
                 tape_fx.prev1 = tape_fx.h1;
@@ -221,7 +221,7 @@ static __attribute__((noinline)) void tape_run(unsigned kind, const int32_t *in,
                 tape_fx.hp += (tape_fx.fb - tape_fx.hp) * 3 / 100;
                 tape_fx.w = tape_fx.w + 1 == TAPE_LENGTH ? 0 : tape_fx.w + 1;
                 ((uint8_t *)&dly_u)[tape_fx.w] =
-                    tape_pack(sample_bound(tape_fx.acc / 4 + mulq15(sample_bound(tape_fx.fb - tape_fx.hp, -65535, 65535), feedback),
+                    tape_pack(sample_bound(tape_fx.acc / 4 + sample_mulq15(sample_bound(tape_fx.fb - tape_fx.hp, -65535, 65535), feedback),
                                     -32767, 32767));
                 tape_fx.acc = 0;
                 if (tape_fx.fill < TAPE_LENGTH)
