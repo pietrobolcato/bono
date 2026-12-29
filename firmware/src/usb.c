@@ -1319,6 +1319,32 @@ static inline __attribute__((always_inline)) int32_t uac_s16(int32_t v)
 
 #if FELUCCA_UAC_48K
 #define UAC_CLIP(v) ((v) > 32767 ? 32767 : (v) < -32768 ? -32768 : (v))
+#if AMBPLUS
+/* Only half of the phase rows are stored. Walk one way for the whole
+ * output frame so the six groups of four taps need no direction tests.
+ * Inline both cases so the worker still makes no calls outside RAM. */
+static inline __attribute__((always_inline)) void uac_fir_stereo(
+    const int16_t *l, const int16_t *r, const int32_t *row, uint32_t reverse,
+    int64_t *al, int64_t *ar)
+{
+    int64_t left = 0, right = 0;
+    for (uint32_t i = 0; i < UAC_FIR_N; i += 4u) {
+        const int32_t *c = &row[reverse ? UAC_FIR_N - i - 4u : i];
+        int32_t c0 = c[reverse ? 3 : 0], c1 = c[reverse ? 2 : 1];
+        int32_t c2 = c[reverse ? 1 : 2], c3 = c[reverse ? 0 : 3];
+        left  += (int64_t)c0 * l[i];
+        right += (int64_t)c0 * r[i];
+        left  += (int64_t)c1 * l[i+1];
+        right += (int64_t)c1 * r[i+1];
+        left  += (int64_t)c2 * l[i+2];
+        right += (int64_t)c2 * r[i+2];
+        left  += (int64_t)c3 * l[i+3];
+        right += (int64_t)c3 * r[i+3];
+    }
+    *al = left;
+    *ar = right;
+}
+#endif
 /* 44.1 -> 48 kHz (x 160 / 147): n input frames (16-bit L | R << 16) into the ring from frame w; each input frame enters
  * the history, then the 1 or 2 output frames whose newest input it is: phase ph, the window of UAC_FIR_N frames ending
  * at it, phase ph's taps (rs_tab), Q30 into 64-bit sums, four taps a pass. Returns the frames written. (0.8.9) In RAM
@@ -1326,7 +1352,7 @@ static inline __attribute__((always_inline)) int32_t uac_s16(int32_t v)
  * resampler of 0.7 .. 0.8.8 */
 static UAC_C1_TEXT uint32_t uac_rs_run(const uint32_t *in, uint32_t n, uint32_t w)
 {
-    uint32_t i, j, k = 0, h = rs.w, ph = rs.ph;
+    uint32_t i, k = 0, h = rs.w, ph = rs.ph;
     if (ph >= UAC_FIR_L)                                /* (core 1 may misread a word: never past the table) */
         ph = 0;
     for (i = 0; i < n; i++) {
@@ -1336,24 +1362,19 @@ static UAC_C1_TEXT uint32_t uac_rs_run(const uint32_t *in, uint32_t n, uint32_t 
         h++;
         s = (h - UAC_FIR_N) & (RS_H - 1u);              /* the window: oldest .. this frame */
         do {
-            const int16_t *x = &rs.l[s];                /* R: x[2 * RS_H] */
-            #if AMBPLUS
-            unsigned reverse=ph>=UAC_ROWS;
-            const int32_t *row=rs_tab[reverse?UAC_FIR_L-1-ph:ph];
-#else
-            const int32_t *row=rs_tab[ph];
-#endif
             int64_t al = 0, ar = 0;
             int32_t yl, yr;
-            for (j = UAC_FIR_N / 4u; j; j--, x += 4) {
 #if AMBPLUS
-                unsigned offset=reverse?4*j-4:UAC_FIR_N-4*j;
-                const int32_t *c=row+offset;
-                int32_t c0=c[reverse?3:0], c1=c[reverse?2:1], c2=c[reverse?1:2], c3=c[reverse?0:3];
+            if (ph < UAC_ROWS)
+                uac_fir_stereo(&rs.l[s], &rs.r[s], rs_tab[ph], 0, &al, &ar);
+            else
+                uac_fir_stereo(&rs.l[s], &rs.r[s], rs_tab[UAC_FIR_L - 1u - ph], 1, &al, &ar);
 #else
+            const int16_t *x = &rs.l[s];                /* R: x[2 * RS_H] */
+            const int32_t *row=rs_tab[ph];
+            for (uint32_t j = UAC_FIR_N / 4u; j; j--, x += 4) {
                 const int32_t *c=row+UAC_FIR_N-4*j;
                 int32_t c0 = c[0], c1 = c[1], c2 = c[2], c3 = c[3];
-#endif
                 al += (int64_t)c0 * x[0];
                 ar += (int64_t)c0 * x[2u * RS_H];
                 al += (int64_t)c1 * x[1];
@@ -1363,6 +1384,7 @@ static UAC_C1_TEXT uint32_t uac_rs_run(const uint32_t *in, uint32_t n, uint32_t 
                 al += (int64_t)c3 * x[3];
                 ar += (int64_t)c3 * x[2u * RS_H + 3u];
             }
+#endif
             yl = (int32_t)((al + (1 << (UAC_FIR_Q - 1))) >> UAC_FIR_Q);
             yr = (int32_t)((ar + (1 << (UAC_FIR_Q - 1))) >> UAC_FIR_Q);
             yl = UAC_CLIP(yl);
