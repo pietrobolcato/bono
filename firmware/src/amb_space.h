@@ -34,7 +34,7 @@ static inline int pl_read(unsigned id, int lag)
 }
 static inline void pl_write(unsigned id, int x)
 {
-    int16_t value = (int16_t)clamp(x, -32767, 32767);
+    int16_t value = (int16_t)sample_bound(x, -32767, 32767);
     if (id == PL_ER) rev_comb[plate.cursor & 4095u] = value;
     else rev_x.cl[(plate.cursor + pl_base[id]) & (CL_LEN - 1u)] = value;
 }
@@ -62,10 +62,14 @@ static __attribute__((noinline)) void pl_render(const int32_t *in, int32_t *out,
             int fbL = pl_read(PL_ER, PL(3163)), fbR = pl_read(PL_EL, PL(3720));
             int x = pl_read(PL_PRE, pl_len[PL_PRE]);
             pl_write(PL_PRE, (plate.input + in[i]) / 8);
-            plate.bw += mulq15(clamp(x - plate.bw, -65535, 65535), 27525);
+            plate.bw += mulq15(sample_bound(x - plate.bw, -65535, 65535), 27525);
             x = plate.bw;
-            for (unsigned d = PL_I1; d <= PL_I4; d++)
-                x = pl_pass(d, x, d <= PL_I2 ? 24576 : 20480, pl_read(d, pl_len[d]));
+            /* Constant offsets keep the four dependent passes in order
+             * without reloading line geometry in the inner loop. */
+            x = pl_pass(PL_I1, x, 24576, pl_read(PL_I1, pl_len[PL_I1]));
+            x = pl_pass(PL_I2, x, 24576, pl_read(PL_I2, pl_len[PL_I2]));
+            x = pl_pass(PL_I3, x, 20480, pl_read(PL_I3, pl_len[PL_I3]));
+            x = pl_pass(PL_I4, x, 20480, pl_read(PL_I4, pl_len[PL_I4]));
             plate.phase += 136714u;
             for (unsigned side = 0; side < 2; side++) {
                 unsigned ap = side ? PL_AR : PL_AL;
@@ -73,7 +77,7 @@ static __attribute__((noinline)) void pl_render(const int32_t *in, int32_t *out,
                 int a = pl_pass(ap, x + mulq15(decay, side ? fbR : fbL), -22938, z);
                 int b = pl_read(ap + 1, pl_len[ap + 1]);
                 pl_write(ap + 1, a);
-                plate.damp[side] += mulq15(clamp(b - plate.damp[side], -65535, 65535), damping);
+                plate.damp[side] += mulq15(sample_bound(b - plate.damp[side], -65535, 65535), damping);
                 b = pl_pass(ap + 2, mulq15(plate.damp[side], decay), diffusion, pl_read(ap + 2, pl_len[ap + 2]));
                 pl_write(ap + 3, b);
             }
@@ -188,7 +192,7 @@ static __attribute__((noinline)) void tape_run(unsigned kind, const int32_t *in,
                 b = tape_fx.shortfill >= short_right ? plex_line[other] : 0;
             tape_fx.lp += (a - tape_fx.lp) * 19 / 32;
             tape_fx.rp += (b - tape_fx.rp) * 19 / 32;
-            plex_line[at] = clamp((in[i] + tape_fx.shortinput) / 4 + mulq15(tape_fx.lp, feedback), -32767, 32767);
+            plex_line[at] = sample_bound((in[i] + tape_fx.shortinput) / 4 + mulq15(tape_fx.lp, feedback), -32767, 32767);
             tape_fx.shortpos = at + 1 == 3550 ? 0 : at + 1;
             if (tape_fx.shortfill < 3550)
                 tape_fx.shortfill++;
@@ -205,7 +209,7 @@ static __attribute__((noinline)) void tape_run(unsigned kind, const int32_t *in,
                 if (!(tape_fx.head_clock & 127u) && tape_fx.head_target != tape_fx.head_fraction)
                     tape_fx.head_fraction += tape_fx.head_target > tape_fx.head_fraction ? 1u : (uint32_t)-1;
                 int wow = mulq15(sine_i(tape_fx.mod), motion * 6);
-                unsigned d = clamp((int)tape_fx.length + ((int)(tape_fx.length >> 12) * wow >> 5), 512,
+                unsigned d = sample_bound((int)tape_fx.length + ((int)(tape_fx.length >> 12) * wow >> 5), 512,
                                    (TAPE_LENGTH - 4) * 256);
                 tape_fx.prev1 = tape_fx.h1;
                 tape_fx.prev2 = tape_fx.h2;
@@ -217,7 +221,7 @@ static __attribute__((noinline)) void tape_run(unsigned kind, const int32_t *in,
                 tape_fx.hp += (tape_fx.fb - tape_fx.hp) * 3 / 100;
                 tape_fx.w = tape_fx.w + 1 == TAPE_LENGTH ? 0 : tape_fx.w + 1;
                 ((uint8_t *)&dly_u)[tape_fx.w] =
-                    tape_pack(clamp(tape_fx.acc / 4 + mulq15(clamp(tape_fx.fb - tape_fx.hp, -65535, 65535), feedback),
+                    tape_pack(sample_bound(tape_fx.acc / 4 + mulq15(sample_bound(tape_fx.fb - tape_fx.hp, -65535, 65535), feedback),
                                     -32767, 32767));
                 tape_fx.acc = 0;
                 if (tape_fx.fill < TAPE_LENGTH)

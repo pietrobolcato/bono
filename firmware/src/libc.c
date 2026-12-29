@@ -5,6 +5,20 @@
 void *memset(void *d, int c, unsigned n)
 {
     unsigned char *p = d;
+#if AMBPLUS
+    /* Audio scratch and quiet stereo halves are usually word aligned.
+     * Never widen an unaligned store or touch padding past the buffer. */
+    typedef uint32_t fill_word __attribute__((may_alias));
+    if (n >= 16u && !((uintptr_t)p & 3u)) {
+        fill_word value = (uint32_t)(unsigned char)c * 0x01010101u;
+        do {
+            fill_word *q = (fill_word *)p;
+            q[0] = q[1] = q[2] = q[3] = value;
+            n -= 16u;
+            p += 16u;
+        } while (n >= 16u);
+    }
+#endif
     while (n--)
         *p++ = (unsigned char)c;
     return d;

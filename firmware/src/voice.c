@@ -146,8 +146,9 @@ static inline __attribute__((always_inline)) void tf_steady_lowpass(int32_t *sam
         int32_t v3=samples[i]-ic2;
         int32_t v1=(c->a1*ic1+c->a2*v3)>>13;
         int32_t v2=ic2+((c->a2*ic1+c->a3*v3)>>13);
-        ic1=clamp(2*v1-ic1,-150000,150000);
-        ic2=clamp(2*v2-ic2,-150000,150000);
+        ic1=2*v1-ic1; ic2=2*v2-ic2;
+        ic1=ic1 < -150000 ? -150000 : ic1 > 150000 ? 150000 : ic1;
+        ic2=ic2 < -150000 ? -150000 : ic2 > 150000 ? 150000 : ic2;
         samples[i]=knee && (v2>30000 || v2< -30000) ? soft_knee(v2,30000) : v2;
     }
     *state1=ic1;*state2=ic2;
@@ -339,10 +340,14 @@ static __attribute__((noinline)) void tf_run(track_t *t, int32_t *out, uint32_t 
         }
         tsvf_coef(&c, cut, p[P_FRES]);
 #if AMBPLUS
-        if(t->engine==ENGI_AMB_A22 && on && was && ft==FT_LP && fo==TF_DRY){
+        /* With no fade or mode change, the mono main path uses exactly
+         * the same filter as the stereo engines. DRUM-X has two sides. */
+        if(on && was && ft==FT_LP && fo==TF_DRY &&
+           !((dx_xon & 1u) && ENGINES[t->engine]==&ENG_DRUM)){
             tf_steady_lowpass(out,n,&c,&tf_ic1[ti],&tf_ic2[ti],1);
-            tf_steady_lowpass(voice_bank[ti].a22.side,n>CTL?CTL:n,&c,
-                              &tf_side[ti][0],&tf_side[ti][1],0);
+            if(t->engine==ENGI_AMB_A22)
+                tf_steady_lowpass(voice_bank[ti].a22.side,n>CTL?CTL:n,&c,
+                                  &tf_side[ti][0],&tf_side[ti][1],0);
             return;
         }
 #endif

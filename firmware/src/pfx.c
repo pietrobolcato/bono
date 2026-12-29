@@ -149,6 +149,21 @@ static __attribute__((noinline)) void pfx_block(uint32_t n, uint32_t held)
 {
     uint32_t k, b = beat_samples(), lane = 0, raw = pfx_rec_held, nw;
     pfx_blk++;
+#if AMBPLUS
+    /* A native performance normally has an empty punch lane. Keep its
+     * phase even then. Recording, release and programmed lanes still take
+     * the full path. The byte array is not necessarily word aligned. */
+    if (!(held | raw | pfx_qon | pfx_any | pfx_lfx | pfx_rh | pfx_clr)) {
+        uint32_t words[8];
+        _Static_assert(sizeof words == sizeof pfx_lane, "update lane scan");
+        __builtin_memcpy(words, pfx_lane, sizeof words);
+        if (!(words[0] | words[1] | words[2] | words[3] |
+              words[4] | words[5] | words[6] | words[7])) {
+            if (song.playing && b >= 4u) pfx_lph += n;
+            return;
+        }
+    }
+#endif
     pfx_qon &= held;                                    /* (JIANT) let go: at once; pressed: on the next 1/16 */
     nw = held & ~pfx_qon;
     if (nw) {

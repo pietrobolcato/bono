@@ -1,3 +1,13 @@
+# Bono 0.6.1-opt
+
+Bono now runs its own sequencer without also ticking the unused legacy pattern engine. Drums, Acid, generated parts, manual patterns and live gestures keep their existing timing.
+
+The mixer has more time to finish each block during dense passages, including when the FM-1 sends audio to Symbiosis over USB. The delay keeps all its taps and the track filter uses the same low-pass response. The overload guard and limiter remain enabled.
+
+Standalone playback, MIDI controls, local output mute and the save format are unchanged. The test card includes strict emulator measurements and upgrade checks. Physical FM-1 verification is pending.
+
+For a duet, pair with Tono 1.3.1-opt. See the [Symbiosis setup](../../ambplus/CONTROLS.md#symbiosis-on-two-fm-1s). The Mac app is separate.
+
 # Bono 0.6-opt
 
 Monitor both FM-1s through headphones on your Mac without hearing the instruments in the room. Each FM-1 continues sending its stereo mix over USB while its speaker and headphone jack fade to silence together.

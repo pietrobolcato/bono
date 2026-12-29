@@ -179,6 +179,15 @@ static __attribute__((noinline)) void ms_tick(track_t *t)
 
 /* before a part's block (fx.c mix_part): the per-track offsets, the per-block destinations into t->p.
  * 0 = no slot active (then nothing changed) */
+#if AMBPLUS
+/* The native layer LFOs are independent of this four-slot legacy matrix.
+ * Check the actual sources each block, including the first after a recall. */
+static inline int mod_no_sources(const int16_t *p)
+{
+    _Static_assert(NMSLOT == 4, "update source scan");
+    return !(p[P_M1SRC] | p[P_M1SRC+3] | p[P_M1SRC+6] | p[P_M1SRC+9]);
+}
+#endif
 static __attribute__((noinline)) int mod_begin(track_t *t)
 {
     mod_t *const mp = &MOD;                          /* (0.6.71) this core's */
@@ -252,8 +261,22 @@ static __attribute__((noinline)) void macro_master(void)
     int32_t off[MD_N - MD_CLIP] = {0};
     uint32_t i, k;
     mns_clk++;
+#if AMBPLUS
+    /* The native LFOs bypass this matrix. Still reset every master
+     * destination on the very block its last source is removed. */
+    for (i = 0; i < NTRK && mod_no_sources(trk[i].p); i++) {}
+    if (i == NTRK) {
+        clip_eff = (int16_t)clamp(song.g[G_CLIP], 0, 100);
+        pnch_eff = (int16_t)clamp(song.g[G_PUNCH], 0, 100);
+        for (k = 0; k < 8u; k++) gfx_off[k] = 0;
+        return;
+    }
+#endif
     for (i = 0; i < NTRK; i++) {
         const track_t *t = &trk[i];
+#if AMBPLUS
+        if (mod_no_sources(t->p)) continue;
+#endif
         for (k = 0; k < NMSLOT; k++) {
             uint32_t s = (uint32_t)t->p[P_M1SRC + 3u * k], d = (uint32_t)t->p[P_M1DST + 3u * k];
             int32_t a = t->p[P_M1AMT + 3u * k], v;

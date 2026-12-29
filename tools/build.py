@@ -222,6 +222,11 @@ if os.environ.get("SYM_LINK") == "1" and os.environ.get("AMBPLUS") == "1":
                 "voice_amp", "softclip", "amb_eq_channel")
 
 
+# The common track filter runs on both cores. Keep its inner loop local.
+if os.environ.get("AMBPLUS") == "1":
+    HOT_FNS += ("tf_run", "hb_sum", "soft_knee")
+
+
 def hot_sections(ir):
     """HOT_FNS' definitions in the optimised IR given section ".hot_text.<name>"; (the IR, how many found)"""
     found = 0

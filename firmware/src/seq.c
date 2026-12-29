@@ -2442,8 +2442,12 @@ static void events_block(uint32_t n)
     }
     chain_tick(seq_n);
     live_q(seq_n);                                  /* (0.9.11) LIVE: what goes in now (seq_live.c; idle: a test) */
+#if !AMBPLUS
+    /* Like Tono, Bono owns its notes and playheads in amb_clock, including
+     * manual layers, kit ratchets and Acid. No second pattern runs here. */
     for (i = 0; i < NTRK; i++)
         seq_tick(&trk[i], seq_n);
+#endif
     for (i = 0; i < NPART; i++)                       /* (0.8.5) the kit's octaves held: their ratchets */
         if (dxo_n[i])
             dxo_tick(&trk[i], clock_mode ? seq_n : n);
@@ -2451,8 +2455,14 @@ static void events_block(uint32_t n)
         cin_record();
     if (song.playing)
         click_tick(seq_n);
-    for (i = 0; i < NPART; i++)
+    for (i = 0; i < NPART; i++) {
+#if AMBPLUS
+        /* No held keys and no MIDI gate to release. Layer arps have
+         * their own transport in amb_clock. */
+        if (!trk[i].arp_note && !trk[i].nheld) continue;
+#endif
         arp_step(&trk[i], clock_mode ? seq_n : n, clock_mode && song.playing ? seq_n : n);
+    }
     beat_pos += clock_mode ? seq_n : n;               /* the beat the ARP LED flashes on (ui_leds) */
     if (beat_pos >= beat_samples()) {
         beat_pos -= beat_samples();

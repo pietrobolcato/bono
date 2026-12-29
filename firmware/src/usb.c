@@ -1593,9 +1593,23 @@ static uint32_t uac_packet(uint32_t *d)
     k = fill < n ? fill : n;
     {
         uint32_t fw = UA_FW, j;
-        for (i = 0; i < k; i++)
-            for (j = 0; j < fw; j++)
-                d[i * fw + j] = ua_ring[ua_slot(r + i) * fw + j];
+        /* Stereo is one packed word per frame. Most packets fit in the
+         * current span. Keep the general copy for a wrap or stems. */
+        uint32_t pos = r & (UA_N - 1u);
+        if (fw == 1u && pos + k <= UA_N) {
+            const uint32_t *p = ua_ring + pos;
+            for (i = 0; i + 4u <= k; i += 4u) {
+                d[i] = p[i];
+                d[i+1] = p[i+1];
+                d[i+2] = p[i+2];
+                d[i+3] = p[i+3];
+            }
+            for (; i < k; i++) d[i] = p[i];
+        } else {
+            for (i = 0; i < k; i++)
+                for (j = 0; j < fw; j++)
+                    d[i * fw + j] = ua_ring[ua_slot(r + i) * fw + j];
+        }
         if (k < n) {
             uac.underruns++;
             uac.owe += n - k;

@@ -1473,12 +1473,27 @@ static int32_t dlo_xr[CTL] __attribute__((section(".pool")));   /* .. the right 
 #define DSW_LOG2 7u
 #define DSW_FADE (1u << DSW_LOG2)                        /* a rate change's fade out (and the input's in): 2.9 ms */
 #define DLY_CLR 16384u                                   /* .. the line cleared 32 KB a block */
-static inline int32_t hb_sum(const int32_t *h)           /* h[0] the newest: the pairs about the middle (lag 13.5) */
+#if AMBPLUS
+static __attribute__((noinline)) int32_t hb_sum(const int32_t *h)
+#else
+static inline int32_t hb_sum(const int32_t *h)
+#endif
+           /* h[0] the newest: the pairs about the middle (lag 13.5) */
 {
     int32_t a = 0;
+#if AMBPLUS
+    /* Reuse one fixed-offset kernel for all six resampler histories.
+     * Keep every tap and the accumulation order, even at quarter rate. */
+    _Static_assert(HB_N == 14, "update the half-band tap list");
+#define HB_PAIR(k) a += HB_Q[k] * (h[HB_N - 1u - (k)] + h[HB_N + (k)])
+    HB_PAIR(0); HB_PAIR(1); HB_PAIR(2); HB_PAIR(3); HB_PAIR(4); HB_PAIR(5); HB_PAIR(6);
+    HB_PAIR(7); HB_PAIR(8); HB_PAIR(9); HB_PAIR(10); HB_PAIR(11); HB_PAIR(12); HB_PAIR(13);
+#undef HB_PAIR
+#else
     uint32_t k;
     for (k = 0; k < HB_N; k++)
         a += HB_Q[k] * (h[HB_N - 1u - k] + h[HB_N + k]);
+#endif
     return a;
 }
 static inline int hb_dec(hbd_t *s, int32_t x, int32_t *y)   /* an FS sample in; every other one a sample out */
@@ -1546,7 +1561,7 @@ static __attribute__((noinline)) void dly_lo(const int32_t *dly_in, int32_t *dx,
         return;
     }
     for (i = 0; i < n; i++) {
-        int32_t u = clamp(dly_in[i] >> 1, -65535, 65535), x, xr;
+        int32_t u = sample_bound(dly_in[i] >> 1, -65535, 65535), x, xr;
         int ok = 1;
         if (fx.dsw == 2u) {                              /* (faded out within this block) */
             dx[i] = dxr[i] = 0;
@@ -1597,17 +1612,17 @@ static __attribute__((noinline)) void dly_lo(const int32_t *dly_in, int32_t *dx,
             fx.dly_hp += (((lf << 8) - fx.dly_hp) * k->hk + 16384) >> 15;
             lf -= (fx.dly_hp + 128) >> 8;
             if (k->dton) lf = tone_run(&k->tn, lf, &fx.dt1, &fx.dt2);
-            w = u + mulq15(clamp(lf, -32767, 32767), k->png ? k->fb2 : k->fb);
-            dly_buf[fx.dly_w & (DLY_LEN - 1u)] = (int16_t)(k->dig ? clamp(w, -32767, 32767) : dly_sat(w));
+            w = u + mulq15(sample_bound(lf, -32767, 32767), k->png ? k->fb2 : k->fb);
+            dly_buf[fx.dly_w & (DLY_LEN - 1u)] = (int16_t)(k->dig ? sample_bound(w, -32767, 32767) : dly_sat(w));
             fx.dly_w++;
             if (k->png)
-                xr = mulq15(clamp(xr, -65535, 65535), k->fb > 32767 ? 32767 : k->fb);
+                xr = mulq15(sample_bound(xr, -65535, 65535), k->fb > 32767 ? 32767 : k->fb);
             if (!sh) {
                 dlo.ox[0] = x;
                 dlo.orr[0] = xr;
             } else {                                     /* back up to FS */
-                x = clamp(x, -65535, 65535);
-                xr = clamp(xr, -65535, 65535);
+                x = sample_bound(x, -65535, 65535);
+                xr = sample_bound(xr, -65535, 65535);
                 int st = xr != x || k->png || k->wd || fx.dr_xf;   /* (the right its own: interpolated too; else
                                                          * the left's, a third of the work saved) */
                 if (st && !dlo.st)                       /* (the right apart again: from the left's state) */
@@ -1848,7 +1863,7 @@ static inline __attribute__((always_inline)) void fx_buses(const int32_t *cho_in
             uint32_t h = fx.rpre_w >> 1;
             int32_t a = rpre_buf[(h - pd) & (RPRE_LEN - 1u)], b = rpre_buf[(h - pd + 1u) & (RPRE_LEN - 1u)];
             if (fx.rpre_w & 1u)
-                rpre_buf[h & (RPRE_LEN - 1u)] = (int16_t)clamp((fx.rpre_s + (rev_in[i] >> 3)) >> 1, -32768, 32767);
+                rpre_buf[h & (RPRE_LEN - 1u)] = (int16_t)sample_bound((fx.rpre_s + (rev_in[i] >> 3)) >> 1, -32768, 32767);
             else
                 fx.rpre_s = rev_in[i] >> 3;
             rpre_out[i] = ((fx.rpre_w & 1u) ? (a + b) >> 1 : a) * 8;
@@ -1871,7 +1886,7 @@ static inline __attribute__((always_inline)) void fx_buses(const int32_t *cho_in
         int32_t y = 0, x, side = 0, xr = 0, wr = 0;
         /* chorus (0.5.1: an ensemble): three taps of the line, ~7, 9.5 and 12 ms, each swept by the LFO a third of a
          * turn apart; the first left, the second right, the third in the middle: always stereo (WIDTH wider) */
-        cho_buf[fx.cho_w & (CHO_LEN - 1u)] = (int16_t)clamp(cho_in[i] >> 1, -32768, 32767);
+        cho_buf[fx.cho_w & (CHO_LEN - 1u)] = (int16_t)sample_bound(cho_in[i] >> 1, -32768, 32767);
         fx.cho_ph += cinc;
         fx.cd_cur += dcd; fx.cw_cur += dcw; fx.dm_cur += ddm;
         if (cho) {
@@ -1926,12 +1941,12 @@ static inline __attribute__((always_inline)) void fx_buses(const int32_t *cho_in
             {
                 int32_t lf = (wr == 2 ? xr : x) - ((fx.dly_hp + 128) >> 8), w;
                 if (dton) lf = tone_run(&dtn, lf, &fx.dt1, &fx.dt2);
-                w = (dly_in[i] >> 1) + mulq15(clamp(lf, -32767, 32767), wr == 2 ? fb2 : fb);
-                dly_buf[fx.dly_w & (DLY_LEN - 1u)] = (int16_t)(dig ? clamp(w, -32767, 32767) : dly_sat(w));   /* (DIGITAL: clean, a clip
+                w = (dly_in[i] >> 1) + mulq15(sample_bound(lf, -32767, 32767), wr == 2 ? fb2 : fb);
+                dly_buf[fx.dly_w & (DLY_LEN - 1u)] = (int16_t)(dig ? sample_bound(w, -32767, 32767) : dly_sat(w));   /* (DIGITAL: clean, a clip
                                                              * at full scale only) */
             }
             if (wr == 2)
-                xr = mulq15(clamp(xr, -65535, 65535), fb > 32767 ? 32767 : fb);   /* (the right: one repeat later, FEEDBK softer) */
+                xr = mulq15(sample_bound(xr, -65535, 65535), fb > 32767 ? 32767 : fb);   /* (the right: one repeat later, FEEDBK softer) */
             fx.dly_w++;
         }
         if (wr) {                                       /* mid and side */
@@ -2248,7 +2263,11 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
             return;
         }
     }
-    mod_begin(t);                                       /* the matrix's per-block values into t->p (mod.c) */
+#if AMBPLUS
+    if (mod_no_sources(t->p)) mod_c[c1].on = 0;
+    else
+#endif
+        mod_begin(t);                                   /* the matrix's per-block values into t->p (mod.c) */
     int uin = uin_on && (uint32_t)(t - trk) + 1u == trk_live;   /* (0.7.5) USB IN+OUT: the host's audio comes in here */
 #if AMBPLUS
     uint32_t gen_start = ensemble_metering ? PRF_T() : 0;
@@ -2560,6 +2579,12 @@ static __attribute__((noinline)) void mc_job(uint32_t a)  /* core 1: the buses (
     uint32_t i, n = a >> 8, t0 = PRF_T();
     if (a & MC_FX)
         fx_run(n);
+    /* No parts to mix on a buses-only job. The join is conditional on
+     * the same mask, so these scratch buffers cannot be consumed. */
+    if (!(a & ((1u << NPART) - 1u))) {
+        prf_blk[PRF_C1] = PRF_T() - t0;
+        return;
+    }
     for (i = 0; i < n; i++)
         c1_mix.l[i] = c1_mix.r[i] = c1_mix.c[i] = c1_mix.d[i] = c1_mix.rv[i] = c1_mix.sl[i] = c1_mix.sr[i] = 0;
     for (i = 0; i < NPART; i++)
@@ -2574,8 +2599,14 @@ static uint32_t mc_cost(const track_t *t)               /* a part's share of the
 {
     const engine_t *e = ENGINES[t->engine];
     uint32_t k, v = 0, w = e == &ENG_FM6 ? 4u : e == &ENG_LOFI || e == &ENG_NOISE ? 2u : 3u;
+#if AMBPLUS && NVOICE == 8
+    v = t->v[0].active + t->v[1].active + t->v[2].active + t->v[3].active +
+        t->v[4].active + t->v[5].active + t->v[6].active + t->v[7].active;
+    (void)k;
+#else
     for (k = 0; k < NVOICE; k++)
         v += t->v[k].active;
+#endif
     return v ? 1u + v * w : 0u;
 }
 /* (0.6.73) what each part really took, measured as it renders (on either core: TIMER4, 24 MHz), smoothed over a few
@@ -2596,11 +2627,11 @@ static inline __attribute__((always_inline)) void mix_part_t(track_t *t, uint32_
 {
     uint32_t t0 = MC_TICKS(), i = (uint32_t)(t - trk) % NTRK, d;
 #if AMBPLUS
-    space_bus(i,n,0);
+    if (space.routed) space_bus(i,n,0);
 #endif
     mix_part(t, n);
 #if AMBPLUS
-    space_bus(i,n,1);
+    if (space.routed) space_bus(i,n,1);
 #endif
     d = MC_TICKS() - t0;
     prf_blk[PRF_T1 + i] = d;                             /* (0.9.14) PROFILE */
@@ -2868,8 +2899,6 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
 #if AMBPLUS
     amb_monitor_begin();
 #endif
-    for (i = 0; i < n; i++)
-        send_c[i] = send_d[i] = send_r[i] = mix_l[i] = mix_r[i] = sl_l[i] = sl_r[i] = 0;
     if (fx_stems)                                       /* (0.7.1) a part not mixed this block: a silent stem */
         memset(stem_buf, 0, sizeof stem_buf);
     pfx_rec_held = perf_kill ? 0u : perf_held & PF_LANE;   /* (0.9.14: the audio ones too) */
@@ -2904,6 +2933,10 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
     }
     t1 = MC_TICKS();
     prf_blk[PRF_SEQ] = t1 - t0;                          /* (0.9.14) PROFILE: the sequencer and the block's set-up */
+    /* The worker reads the previous block's fxq_* and writes to
+     * c1_mix only. Clear the main mix while it renders the returns. */
+    for (i = 0; i < n; i++)
+        send_c[i] = send_d[i] = send_r[i] = mix_l[i] = mix_r[i] = sl_l[i] = sl_r[i] = 0;
     if (!c1j)
         fx_run0(n);                                     /* (0.6.75) the buses here: one core */
     for (i = 0; i < NPART; i++)
