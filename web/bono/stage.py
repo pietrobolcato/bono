@@ -20,7 +20,7 @@ for file in ('persistence.js', 'tryout.js', 'worklet.js', 'jit.js', 'fwsc.js'):
     shutil.copy2(web/file, site/file)
 shutil.copy2(wasm, site/'fm1_web.wasm')
 shutil.copy2(engine/'LICENSE', site/'EMULATOR_LICENSE')
-for file in ('play.css', 'link.svg', 'tono.svg', 'bono.svg'):
+for file in ('play.css', f'{app}-icon.svg', f'{app}.svg'):
     shutil.copy2(here/file, site/file)
 subprocess.run(['node', str(here/'bundle.mjs'), str(kit), str(site)], check=True)
 for path, data in [('smk37/firmwares.json', {'firmwares': []}), ('shots/shots.json', {})]:
@@ -103,10 +103,10 @@ assert worklet.count(marker)==1
 (site/'worklet.js').write_text(worklet.replace(marker, '    x.fm1_pot(165);\n'+marker))
 # Change all browser adapter URLs together when a deploy changes the panel.
 build_id = hashlib.sha256()
-for file in ('panel.js', 'synthkit.css', 'play.css', 'worklet.js'):
+for file in ('panel.js', 'synthkit.css', 'play.css', 'worklet.js', f'{app}.svg'):
     build_id.update((site/file).read_bytes())
 build_id.update(script.encode())
 cache = build_id.hexdigest()[:12]
 change('addModule("worklet.js")', f'addModule("worklet.js?v={cache}")')
 (site/'main.js').write_text('import {surface} from "./panel.js?v='+cache+'";\n'+script)
-(site/'index.html').write_text(page.replace('__CACHE__',cache))
+(site/'index.html').write_text(page.replace('__CACHE__',cache).replace(f'{app}.svg', f'{app}.svg?v={cache}'))

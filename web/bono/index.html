@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Play __NAME__ · FM-1</title>
 <meta name="description" content="Play __NAME__ on a pocket FM-1 in your browser. __ABOUT__">
-<link rel="icon" href="link.svg">
+<link rel="icon" href="__APP__-icon.svg">
 <link rel="stylesheet" href="synthkit.css?v=__CACHE__">
 <link rel="stylesheet" href="play.css?v=__CACHE__">
 <link rel="modulepreload" href="panel.js?v=__CACHE__">
@@ -14,7 +14,7 @@
 <body>
 <header>
   <a class="brand" href="https://github.com/pietrobolcato/__APP__" target="_blank" rel="noopener" aria-label="__NAME__ on GitHub">
-    <img class="mark" src="link.svg" alt=""><img class="name" src="__APP__.svg" alt="__NAME__">
+    <img class="mark" src="__APP__-icon.svg" alt=""><img class="name" src="__APP__.svg" alt="__NAME__">
   </a>
   <span class="edition">__TYPE__ <span class="id">/ &nbsp;__VERSION__</span></span>
   <nav aria-label="Instrument">
@@ -32,7 +32,7 @@
           <div class="bezel">
             <div class="glass">
               <canvas id="lcd" width="240" height="240" aria-label="FM-1 display"></canvas>
-              <button id="start" disabled aria-label="Play __SONG__">
+              <button id="start" disabled aria-label="Play">
                 <canvas id="art" width="240" height="240" aria-hidden="true"></canvas>
                 <img src="__APP__.svg" alt="" class="displayTitle">
                 <span id="cue"><i></i><span id="bootText">Loading</span></span>
@@ -41,7 +41,7 @@
           </div>
           <div class="right"><div id="knobs"></div><div id="keys" class="tray"></div></div>
         </div>
-        <div class="silk"><b>FM–1</b><span class="rule"></span><span class="swatches"><i></i><i></i><i></i><i></i></span><span class="series">__NAME__</span></div>
+        <div class="silk"><b>FM–1</b><span class="rule"></span><span class="swatches"><i></i><i></i><i></i><i></i></span><img class="series" src="__APP__.svg" alt="__NAME__"></div>
         <div id="manual"></div>
       </div>
       <canvas id="panel" aria-label="Alternate front panel"></canvas>

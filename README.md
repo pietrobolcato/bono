@@ -6,7 +6,7 @@ Bono is free, open-source firmware for the M-VAVE FM-1. It turns the synth into 
 
 ## First listen
 
-On the web, click **Play Silt Return** or press **Space**. Tap the display to enlarge it. Press **?** to see which computer keys play notes. [SynthKit](https://synthkit.dev/) provides the panel, and [fm1-emu](https://github.com/joakimeriksson/fm1-emu) runs the released firmware. For the original output level, choose **Settings → Web output → Direct**.
+On the web, click **Play** or press **Space** to hear *Silt Return*. Tap the display to enlarge it. Press **?** to see which computer keys play notes. [SynthKit](https://synthkit.dev/) provides the panel, and [fm1-emu](https://github.com/joakimeriksson/fm1-emu) runs the released firmware. For the original output level, choose **Settings → Web output → Direct**.
 
 At power-on, Splice plays as the record slides together. Press PLAY for Silt Return. From HOME, turn PRESETS, press REC to recall a song, then press PLAY if the transport is stopped.
 

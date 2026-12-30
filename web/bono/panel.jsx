@@ -10,7 +10,7 @@ import {paint} from './print.js'
 
 const $=id=>document.getElementById(id)
 const doc=document.documentElement, tono=doc.dataset.model==='tono'
-const song=$('start').getAttribute('aria-label')
+const playLabel='Play'
 const keys=['OCT−','OCT+','FX','SCL','ENV','LFO','EDIT','GLO','HOME','SAVE','ARP','SEQ','PLAY','REC']
 const knobs=['Select','Presets','Algorithm','Knob 1','Knob 2','Knob 3','Knob 4','Master']
 let api, first=true, pending=false, ready=false, queue=[], muted=false, gain, meter
@@ -227,7 +227,7 @@ export const surface={
   bind(ports){
     api=ports;pot=api.pot();update()
     $('start').disabled=false
-    $('bootText').textContent=first?song:'Start'
+    $('bootText').textContent=first?playLabel:'Start'
     $('start').onclick=()=>{
       if(pending)return
       if(first){touch(12,true,'launcher');touch(12,false,'launcher')}
@@ -236,8 +236,8 @@ export const surface={
   },
   firmware(isDefault){
     first=isDefault
-    $('start').setAttribute('aria-label',first?song:'Start')
-    if(api&&!pending)$('bootText').textContent=first?song:'Start'
+    $('start').setAttribute('aria-label',first?playLabel:'Start')
+    if(api&&!pending)$('bootText').textContent=first?playLabel:'Start'
   },
   connect(ac,node){
     gain=ac.createGain();gain.gain.value=muted?0:1
