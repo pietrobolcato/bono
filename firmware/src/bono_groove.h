@@ -355,6 +355,22 @@ static int bono_reader_next(struct bono_bar_reader *r,unsigned phase,unsigned ba
  * ghost strokes. Only the main kick and snare move into the new pocket. */
 static unsigned bono_kit_pocket(unsigned k,unsigned source,unsigned bar,unsigned lane)
 {
+#ifdef SYM_DEVICE
+// SPDX-License-Identifier: GPL-3.0-only
+// Keep kit, slices, hats, soft strokes and note-offs. Borrow a strong
+// accent from the partner's last phrase, keeping the downbeat anchored.
+    if(duet.bar.pocket &&  amb_walk_value(0) && !bono_section(k) &&
+       amb.layer[k].role==4 && amb.layer[k].patch && !(amb_sound_locks()&(1u<<k)) &&
+       !(amb_controls.swap[k]&BONO_KIT_FILL)){
+        unsigned seat=duet.bar.pocket-1;
+        if(lane)return duet.bar.guide.y<=-3?0:duet.bar.guide.x<0?0x1010:0x0100;
+        if(duet.bar.guide.y<-3)return 1u | (1u<<(9+(seat%3)));
+        unsigned early=duet.bar.guide.x<0?6:7;
+        unsigned late=9+seat%3;
+        return 1u | (1u<<late) | ((bar&1)?(1u<<early):0u) |
+               ((bar&3)==3 && duet.bar.guide.y>=1?1u<<14:0);
+    }
+#endif
     int shift=amb_controls.groove_shift[k];
     if(shift>=6 && shift<20 && !lane && !bono_section(k) && amb.layer[k].role==4){
         /* A borrowed breakdown can lose the low pulse before the next
@@ -648,6 +664,9 @@ static void bono_tick(unsigned frames)
             c->snare=c->kick?bono_kit_pocket(k,source,bar,1):0;
             c->reply=bono_reply_mask(k,source,bar);
             if(c->reply && !bono_reply_pitch(k,source,bar,0))c->reply=0;
+#ifdef SYM_DEVICE
+            if(duet.seat==k+1)c->reply=0;
+#endif
             c->next_reply=changed && phase>1024?(phase+4095)>>12:0;
             if(changed || picked!=c->source_bar+1)bono_release(k);
             else{
@@ -675,7 +694,13 @@ static void bono_tick(unsigned frames)
                 if(!((c->kick|c->snare)&(1u<<slot)) || !amb_recall_allows(k,step) ||
                    (style>=AMB_BAR_RELAY && !bono_allow_hit(k,step,style)))continue;
                 if(c->kick&(1u<<slot))ride_drum(k,36,slot==0?107:slot&3?82:99);
-                if(c->snare&(1u<<slot))ride_drum(k,38,(slot&3)?78:99);
+                if(c->snare&(1u<<slot)){
+                    unsigned velocity=(slot&3)?78:99;
+#ifdef SYM_DEVICE
+                    if(duet.bar.pocket)velocity=66+duet.bar.guide.y*2+(slot==12?4:0);
+#endif
+                    ride_drum(k,38,velocity);
+                }
             }
         }
         if(reply){
@@ -719,6 +744,9 @@ static void bono_tick(unsigned frames)
                 if(code>=128)note=bono_phrase_note(k,note,bar);
             }
             if(code>=128){
+#ifdef SYM_DEVICE
+                if(duet.seat==k+1 &&  amb_walk_value(0) && !(amb_sound_locks()&(1u<<k)))continue;
+#endif
                 if(reply || bono_replaced_hit(code,v,c->kick,c->snare))continue;
                 unsigned slot=bono_phase[idx]>>12;
                 if(shift>=16){

@@ -360,6 +360,23 @@ static void amb_auto_tick(void)
     if(flow.stage && amb_walk_value(1)>2)return;
     if(auto_walk.armed){
         flow.queued=flow_forecast(1);
+#ifdef SYM_DEVICE
+        sy_guide_t guide={.word=sy_direction};
+        flow_point_t *q=&flow.queued;
+        if(guide.weight && q->phase!=FLOW_RETURN && flow_change()>=2){
+            int w=guide.weight;
+            q->y=clamp(q->y+(guide.y-q->y)*w/8,-8,8);
+            q->x=clamp(q->x+(guide.x-q->x)*w/8,-8,8);
+            if(!q->age || q->age==3 || w>=6){
+                q->kit=flow_family(q->x,flow.serial);
+                q->sub=q->kit;
+            }
+            q->window=q->y<=-3?1:q->y>=4?2:0;
+            q->phase=q->window==1?FLOW_SPACE:q->window==2?FLOW_PEAK:FLOW_LAND;
+            q->fx=q->window==1?FLOW_ECHO:FLOW_SWAP;
+            duet.changed++;
+        }
+#endif
         RING_PUBLISH();flow.pending=1;
     }
     unsigned lo=amb_walk_value(1),hi=amb_walk_value(2);

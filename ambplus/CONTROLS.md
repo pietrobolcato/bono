@@ -293,11 +293,12 @@ Turn an Arp knob and press **HOME + LFO** to assign it. In Auto this works for M
 
 ## Symbiosis on two FM-1s
 
-Tono 1.3-opt and Bono 0.6-opt can follow a shared pulse from the separate experimental Symbiosis Mac app. Each instrument still plays its own song. The app can guide harmony, shape the balance between parts and offer a phrase from one instrument to the other. Locked parts keep their sound. The bridge is optional and this package does not include it.
+Each instrument plays its own song. In Dialogue the two Auto engines can steer each other’s next decision. A part can borrow a short melody and Bono can answer its rhythm with the kick and snare. The parts keep their written notes and patches. Auto can still choose new sounds as the set develops.
 
-1. Choose a song on each FM-1. Stop both transports and use internal clock. Connect both instruments to the Mac over USB.
-2. For Mac headphones, select them first. Choose **USB + EP emulator** in Symbiosis. **Mute FM-1 outputs** silences both speakers and both FM-1 headphone jacks while the Mac receives stereo USB audio. Use Symbiosis build 3 or later. Both instruments must support this control. For Tono 1.2-opt or Bono 0.5-opt, leave the box unchecked.
-3. Choose **Link & play**. Press **G** in the rehearsal window to toggle the local outputs. For a physical mixer, choose the MIDI-only link instead. Set the pulse on the Mac.
-4. **Detach** brings the sound back to the instruments while they play. **End set** stops both. A muted instrument stops if the link times out. Its tails stay quiet until you play again. An unmuted instrument continues locally.
+1. Choose a song on each FM-1. Set both to internal clock and leave them stopped. In **GLO**, turn **K4 Auto** on for each instrument that should receive Dialogue suggestions. Use a sound lock to keep a part out of the phrase exchange.
+2. Connect both over USB and select the listening output on the Mac. **Mute on link** silences the FM-1 speakers and headphone jacks while USB audio stays live. Press **G** on the Mac to toggle it.
+3. In Symbiosis build 7, choose **Dialogue** or **Classic** before **Link & play**. Classic keeps the original linked performance. If either side lacks Dialogue, Symbiosis uses Classic. Set the pulse on the Mac.
+4. **Hold changes** pauses new exchanges and Auto decisions. **Resume changes** lets them continue. **Manual** hands you the faders and EQ while the musical exchange continues.
+5. Turn down the instruments before **Detach**. Both continue the current arrangement with local sound and independent Auto. **End set** stops both. If sync disappears for two seconds, a muted instrument stops quietly and an unmuted instrument continues locally.
 
 On the FM-1, open **GLO → Harmony → HOME + EDIT**. Turn SELECT to the Tempo card for the transport reminder. Standalone playback needs no app. The firmware keeps USB MIDI and stereo USB audio at 44.1 and 48 kHz. The development serial console is disabled to leave room for the link. The supplied desktop emulator starts with host MIDI disabled.

@@ -2,7 +2,7 @@
 #pragma once
 /* USB-MIDI only. Private, stateless 15-byte SysEx, 7-bit data.
  * Direction and device are explicit. No flash, preset or update operations. */
-enum { SW_QUERY=1, SW_RUN, SW_SYNC, SW_PARTS, SW_ANSWER, SW_LEAVE, SW_STOP,
+enum { SW_QUERY=1, SW_RUN, SW_SYNC, SW_PARTS, SW_ANSWER, SW_LEAVE, SW_STOP, SW_DIALOGUE,
        SW_ID=16, SW_SCALE, SW_LANE, SW_NOTE, SW_STATE };
 typedef struct {uint8_t start,mfr,s,y,id,op,d[8],end;} Wire;
 static int valid_wire(const Wire*w,unsigned id){

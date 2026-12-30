@@ -45,7 +45,7 @@ Turn SELECT through the layer FX to EQ. The fill shows what you hear and the lin
 Press FX in GLO, then turn SELECT to EQ. Shape the whole mix here. Each layer has the same controls in its FX list.
 [global]
 Set how strongly each aspect of the piece drifts. The interval spaces automatic chord changes.
-Set root, scale and tempo. For a duet with Tono, stop both instruments. Choose Link & play in Symbiosis on the Mac.
+Set root, scale and tempo. For a duet with Tono, stop both instruments. In Symbiosis choose Link & play. Dialogue lets Auto borrow phrases.
 Conductor counts layers using Rhythm and Phrase. Follow counts grooves using Interplay. EDIT sets participation. PRESETS browses recipes, REC applies and SAVE stores. Styles change every four bars during play.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 Left is broken, right is even. Higher means more energy. The star is now. SELECT browses past and future. REC jumps next bar. HOME cancels. PRESETS picks Groove, Sounds or Both. EDIT sets timing. HOME + ALGORITHM aims freely.
@@ -373,7 +373,7 @@ Transpose the whole note pool to a new root.
 [replace_the_scale_pool]
 MINOR has a lowered third. MAJOR brightens it. DORIAN raises the sixth of minor. LYDIAN raises the fourth of major. Keys toggle individual notes.
 [transport_speed]
-40 to 140 BPM. Set duet tempo on Mac. Symbiosis can mute speakers and jacks. USB audio stays on.
+40 to 140 BPM. Set duet tempo on Mac. Mute on link keeps USB audio. Detach ends Dialogue.
 [auto_chord_interval]
 Off holds the chord. The other choices wait 1, 2, 4, 8, 16, 32 or 64 bars before checking Harmony chance.
 [rhythmic_event_grid]
