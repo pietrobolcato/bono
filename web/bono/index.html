@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-model="__APP__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Play __NAME__ · FM-1</title>
+<meta name="description" content="Play __NAME__ on a pocket FM-1 in your browser. __ABOUT__">
+<link rel="icon" href="link.svg">
+<link rel="stylesheet" href="synthkit.css?v=__CACHE__">
+<link rel="stylesheet" href="play.css?v=__CACHE__">
+<link rel="modulepreload" href="panel.js?v=__CACHE__">
+<link rel="modulepreload" href="main.js?v=__CACHE__">
+</head>
+<body>
+<header>
+  <a class="brand" href="https://github.com/pietrobolcato/__APP__" target="_blank" rel="noopener" aria-label="__NAME__ on GitHub">
+    <img class="mark" src="link.svg" alt=""><img class="name" src="__APP__.svg" alt="__NAME__">
+  </a>
+  <span class="edition">__TYPE__ <span class="id">/ &nbsp;__VERSION__</span></span>
+  <nav aria-label="Instrument">
+    <button data-open="guide" title="How to play" aria-label="How to play"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 15h8"/></svg><span>How to play</span></button>
+    <button data-open="setup" title="Settings, MIDI and saves" aria-label="Settings, MIDI and saves"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg><span>Settings</span></button>
+    <a class="download" href="https://github.com/pietrobolcato/__APP__/releases/latest" target="_blank" rel="noopener" title="Download firmware" aria-label="Download firmware"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Firmware</span></a>
+  </nav>
+</header>
+<main id="play">
+  <div class="desk">
+    <div class="stage">
+      <div class="case">
+        <div class="top">
+          <div class="left"><div id="left"></div><div id="octaves" class="tray"></div></div>
+          <div class="bezel">
+            <div class="glass">
+              <canvas id="lcd" width="240" height="240" aria-label="FM-1 display"></canvas>
+              <button id="start" disabled aria-label="Play __SONG__">
+                <canvas id="art" width="240" height="240" aria-hidden="true"></canvas>
+                <img src="__APP__.svg" alt="" class="displayTitle">
+                <span id="cue"><i></i><span id="bootText">Loading</span></span>
+              </button>
+            </div>
+          </div>
+          <div class="right"><div id="knobs"></div><div id="keys" class="tray"></div></div>
+        </div>
+        <div class="silk"><b>FM–1</b><span class="rule"></span><span class="swatches"><i></i><i></i><i></i><i></i></span><span class="series">__NAME__</span></div>
+        <div id="manual"></div>
+      </div>
+      <canvas id="panel" aria-label="Alternate front panel"></canvas>
+      <canvas id="big" width="240" height="240" hidden aria-label="Enlarged firmware display"></canvas>
+    </div>
+    <div class="ribbon">
+      <button id="mute" aria-label="Mute audio" aria-pressed="false" title="Mute audio"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="cross" d="M16 9l6 6m-6 0 6-6"/></svg><canvas id="meter" width="124" height="22"></canvas></button>
+      <div class="hint"><span><kbd>Space</kbd> Play / stop</span><button id="legends" aria-pressed="false" title="Show computer keys on the instrument"><kbd>?</kbd> <span>Show keys</span></button><span>Drag knobs to turn</span></div>
+      <button id="bigscreen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg><span>Big screen</span></button>
+    </div>
+  </div>
+  <div id="failure" role="alert" hidden></div>
+  __WARNING__
+</main>
+<footer><div>Controls by <a href="https://synthkit.dev/" target="_blank" rel="noopener">SynthKit</a> <i>·</i> <a href="https://github.com/joakimeriksson/fm1-emu" target="_blank" rel="noopener">fm1-emu</a></div>
+<a id="peer" aria-label="Play __OTHER__" href="../__PEER__/" title="Switch instrument"><i></i>Play __OTHER__ <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></footer>
+<dialog id="guide" aria-labelledby="guide-head">
+  <div class="dhead"><h2 id="guide-head">Playing __NAME__</h2><button aria-label="Close" data-close>×</button></div>
+  <div class="body">
+    <p>Start quietly. Select the display or press <b>PLAY</b> to hear __SONG__. Try a key or a knob first to play on your own.</p>
+    <h3>Try a different piece</h3>
+    <p>Press <b>HOME</b>, turn <b>PRESETS</b> and press <b>REC</b> to load your choice. __ROUTE__ Hold <b>HOME</b> and tap <b>EDIT</b> for help on the current page.</p>
+    <h3>At the keyboard</h3>
+    <p>Press <kbd>?</kbd> to see computer keys on the instrument.</p>
+    <div class="keymap">
+      <span><kbd>A</kbd> to <kbd>'</kbd></span>Play C4 to F5
+      <span><kbd>Z</kbd> <kbd>X</kbd></span>Octave down / up
+      <span><kbd>Space</kbd></span>Play / stop
+      <span><kbd>Shift</kbd> + <kbd>Space</kbd></span>REC
+      <span><kbd>1</kbd> to <kbd>6</kbd></span>FX through GLO
+      <span><kbd>7</kbd> to <kbd>0</kbd></span>HOME through SEQ
+      <span><kbd>←</kbd> <kbd>→</kbd></span>Select
+      <span><kbd>↓</kbd> <kbd>↑</kbd></span>Presets
+      <span><kbd>,</kbd> <kbd>.</kbd></span>Algorithm
+    </div>
+    <p>Drag up from the centre of a knob or trace its rim. Click a knob to turn it with the wheel or arrow keys. Tap the screen to enlarge it.</p>
+    <a href="https://github.com/pietrobolcato/__APP__/blob/main/ambplus/CONTROLS.md" target="_blank" rel="noopener">Read the full controls guide ↗</a>
+  </div>
+</dialog>
+<dialog id="setup" aria-labelledby="settings-title">
+  <div class="dhead"><h2 id="settings-title">Settings</h2><button aria-label="Close" data-close>×</button></div>
+  <div class="body">
+    <div class="deck-head"><span id="title"></span><span id="status">Ready to start</span></div>
+    <div class="view">
+      <label>Web output <select id="output"><option value="24">Listening (+24 dB)</option><option value="12">Soft (+12 dB)</option><option value="0">Direct (0 dB)</option></select></label>
+      <p class="tip">Listening and Soft boost quiet passages and limit peaks. Direct plays the original output. This only affects your browser.</p>
+      <label>Screen colours <select id="colours"></select></label></div>
+    __SETTINGS__
+    <div class="legal"><a href="https://synthkit.dev/" target="_blank" rel="noopener">SynthKit</a> · <a href="https://github.com/joakimeriksson/fm1-emu" target="_blank" rel="noopener">fm1-emu</a> · <a href="PANEL_NOTICES.txt" target="_blank" rel="noopener">Panel credits</a> · <a href="EMULATOR_LICENSE" download>Emulator licence</a> · <a href="__APP__-__VERSION__-notices.zip" download>Firmware notices</a></div>
+  </div>
+</dialog>
+<div hidden aria-hidden="true">
+  <a id="hero-play"></a><a id="fullpage"></a><span id="hero-count"></span>
+  <span id="hero-community"></span><div id="wall"></div><ul id="fwlist"></ul>
+  <input id="fwsearch"><span id="fwcount"></span>
+</div>
+<noscript>Enable JavaScript to play this instrument.</noscript>
+<script type="module">
+  import("./main.js?v=__CACHE__").catch(error=>{
+    const output=document.getElementById("failure");
+    output.textContent="Couldn’t load __NAME__. Refresh to try again. "+error.message;
+    output.hidden=false;
+  });
+</script>
+</body>
+</html>
