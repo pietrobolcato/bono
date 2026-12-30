@@ -297,7 +297,7 @@ Each instrument plays its own song. In Dialogue the two Auto engines can steer e
 
 1. Choose a song on each FM-1. Set both to internal clock and leave them stopped. In **GLO**, turn **K4 Auto** on for each instrument that should receive Dialogue suggestions. Use a sound lock to keep a part out of the phrase exchange.
 2. Connect both over USB and select the listening output on the Mac. **Mute on link** silences the FM-1 speakers and headphone jacks while USB audio stays live. Press **G** on the Mac to toggle it.
-3. In Symbiosis build 7, choose **Dialogue** or **Classic** before **Link & play**. Classic keeps the original linked performance. If either side lacks Dialogue, Symbiosis uses Classic. Set the pulse on the Mac.
+3. In Symbiosis 0.4, choose **Dialogue** or **Classic** before **Link & play**. Classic keeps the original linked performance. If either side lacks Dialogue, Symbiosis uses Classic. Set the pulse on the Mac.
 4. **Hold changes** pauses new exchanges and Auto decisions. **Resume changes** lets them continue. **Manual** hands you the faders and EQ while the musical exchange continues.
 5. Turn down the instruments before **Detach**. Both continue the current arrangement with local sound and independent Auto. **End set** stops both. If sync disappears for two seconds, a muted instrument stops quietly and an unmuted instrument continues locally.
 

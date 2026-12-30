@@ -1,3 +1,17 @@
+# Bono 0.7-opt · Dialogue
+
+Bono can pick up a short melodic line from Tono and play it on an unlocked part. The spacing between notes can also change where a kick or snare lands. Flow keeps its own pace and can respond to the energy of the other instrument.
+
+### Try a duet
+
+1. Pair this firmware with **Tono 1.5-opt** and the separate **Symbiosis 0.4** Mac app. Connect both FM-1s over USB. Choose The Blue Hour on Tono and Glass Buoy on Bono. Leave both stopped. Set Tono’s Harmony clock to Internal.
+2. On each instrument open GLO and turn K4 Auto on. Start at low monitoring volume. In Symbiosis choose Dialogue, Half time, 124 BPM and seed 629. Press **Link & play**. Listen for the first handoff around 46 seconds.
+3. A sound lock keeps a layer out of the new exchange. Hold changes pauses new answers. Manual takes over the mix while the music continues. To play independently, lower both local levels before using **Detach**.
+
+Unlinked Auto keeps its existing behaviour. The exchange uses temporary performance data. Written notes and saved songs keep their format. **Classic** retains the earlier link, and the app falls back to it if either instrument lacks Dialogue.
+
+The firmware and desktop emulator are separate from the Mac app. The desktop emulator starts with MIDI disabled. Physical testing is pending. Check the test card, verify backups and establish a recovery route for each unit before considering installation.
+
 # Bono 0.6.1-opt
 
 Bono now runs its own sequencer without also ticking the unused legacy pattern engine. Drums, Acid, generated parts, manual patterns and live gestures keep their existing timing.
