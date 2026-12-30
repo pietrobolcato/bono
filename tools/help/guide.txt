@@ -483,9 +483,9 @@ On moves echo and filter. With Endless, Both and Auto in bars, a part can fade o
 [bounded_or_endless_travel]
 Choose 16 to 32, 8 to 16, 4 to 8 or 2 to 4 bars after the opening. EDIT sets a custom interval.
 [sound_replacement_time]
-Subtle shapes the mix. Gentle adds sounds. Wide trades grooves. Endless trades kits and bass. Auto FX can give a part a rest.
+Subtle shapes the mix. Gentle adds sounds. Wide trades grooves. Endless trades kits and bass. With Both and Auto, Acid can leave too.
 [release_or_crossfade]
-Higher brings back more phrases. Endless can recall the sound too. Zero skips returns.
+Higher brings back more phrases. Endless can bring back a voice and its line together. Zero skips returns.
 [move_while_playing]
 On plays the opening then follows the map. Off holds the current mix. You can still choose a move.
 [shortest_cycle_in_bars]
@@ -600,7 +600,7 @@ Choose Phrase or Chord. Rests and velocities follow your steps. Off plays the wr
 Choose two to four notes inside each written step, including the original attack.
 [acid_line]
 Bars show pitch. Orange accents, lines slide. Edit Silver or Moon to take over next bar. REC copies the live bar. Confirm to replace a grid.
-Phrase 1 to 7 follows your scale. Silver and Moon run for 96 bars. Pick Acid with Auto off for a fixed loop.
+Phrase 1 to 7 follows your scale. Silver and Moon open for 96 bars. In Endless with Both, use HOME + PLAY on the layer to keep Acid.
 Set 1 to 16 hits. Zero is a rest in Silver or Moon. Follow can leave gaps for other layers.
 Raise Accent for more strong attacks. At 100% every note is accented. Return to HOME to shape the sound.
 Raise Slide to join more neighbours. A rest always breaks the slide. Try L3 in Quicksilver.

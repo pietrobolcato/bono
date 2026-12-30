@@ -41,14 +41,17 @@ static void flow_pace_set(unsigned n)
 /* One bar into the bass handoff, one more into the answering part.
  * The display follows the existing stages. It never advances the transport. */
 static int flow_moving(void){return flow.glide && flow.stage && song.playing && flow.age<2;}
+#include "bono_reprise.h"
 static void flow_cancel(void){flow.pick=flow.explore=0;}
 static void flow_stop(void)
 {
+    voices.fade=voices.rise=0;
     flow.stage=flow.pending=0;
     flow_cancel();
 }
 static void flow_manual(void)
 {
+    voices.own=voices.away=voices.left=voices.rest=voices.loop=0;
     flow_stop();flow.opening=0;amb_auto_reset();
     if(!travel.ready && flow.serial){
         memset(bono_mix.colour,0,sizeof bono_mix.colour);
@@ -57,11 +60,12 @@ static void flow_manual(void)
 }
 static void flow_edit(unsigned k)
 {
-    if(!flow.automatic){flow.cool[k]=4;flow.blocked|=1u<<k;}
+    if(!flow.automatic){refrain_cancel(k);flow.cool[k]=4;flow.blocked|=1u<<k;}
 }
 static unsigned flow_opening(void);
 static void flow_reset(void)
 {
+    memset(&voices,0,sizeof voices);
     memset(&flow,0,sizeof flow);
     memset(&space,0,sizeof space);
     flow.now.span=FLOW_FIRST_SPAN;
@@ -165,7 +169,7 @@ static void flow_scroll(int delta)
 }
 static unsigned flow_protected(void)
 {
-    unsigned mask=amb_travel_guard()|ensemble_stop_mask;
+    unsigned mask=amb_travel_guard()|ensemble_stop_mask|refrain_hold();
     for(unsigned k=0;k<4;k++){
         const amb_layer_t *l=amb.layer+k;
         if(l->base[P_MUTE] || !l->level || !l->generated || l->role==6 || acid_active(k) ||
@@ -209,7 +213,7 @@ static void flow_orchestrate(const flow_point_t *p,unsigned scope)
 {
     unsigned age=p->age;
     if(scope==BONO_BOTH && (bono_mix.guest?age<=2:age==6 && p->phase!=FLOW_RETURN)){
-        role_pending=flow.blocked;role_serial++;amb_change_role();role_pending=0;
+        role_pending=flow.blocked|(voices.away && refrain_enabled()?voices.away:0);role_serial++;amb_change_role();role_pending=0;
         return;
     }
     unsigned want=age==3?0:age==5?1:p->phase==FLOW_RETURN?2:age==2?3:
@@ -298,13 +302,13 @@ static void flow_apply(int stopped)
     int set=flow_set();
     /* Change only one voice per offer. Never ask for a second crossfade
      * while the preceding one is using the shared tail. */
-    if(stage==1 && depth && scope!=BONO_GROOVE && !amb_tail_any() &&
+    if(stage==1 && depth && scope!=BONO_GROOVE && !amb_tail_any() && !voices.fade && !voices.rise &&
        flow.trail[0].phase!=FLOW_SPACE &&
        p->phase!=FLOW_SPACE && (set || p->phase==FLOW_RETURN || !(flow.serial%(depth==1?6:2)))){
         flow.automatic=1;
         if(set)flow_orchestrate(p,scope);
         else if(scope==BONO_BOTH && depth>=2 && (bono_mix.guest || flow.serial%10==0)){
-            role_pending=flow.blocked;role_serial++;amb_change_role();role_pending=0;
+            role_pending=flow.blocked|(voices.away && refrain_enabled()?voices.away:0);role_serial++;amb_change_role();role_pending=0;
         }else for(unsigned j=0;j<4;j++){
             unsigned k=(j+flow.serial/2+1)&3;
             if((flow.blocked&(1u<<k)) || bono_mix.guest==k+1 || ambr.handoff[k] || ambr.fade_slot[k])continue;
@@ -336,6 +340,7 @@ static void flow_jump(void)
 static void flow_boundary(void)
 {
     if(ambr.loading)return;
+    refrain_bar();
     if(flow.age<255)flow.age++;
     if(flow.pending && (flow.pending==2 || amb_walk_value(0))){
         if(flow.pending==2){flow.opening=0;amb_auto_reset();}
@@ -413,6 +418,15 @@ static __attribute__((noinline)) void flow_mix(unsigned k,track_t *t)
     /* Let the drums announce the new phrase before a lead answers. */
     if(live && bono_scope()!=BONO_SOUNDS && part>=2 && !flow.age && flow.trail[0].phase==FLOW_SPACE)drop+=32;
     if(live && fx==FLOW_DIP && !flow.age && part==1 && bono_scope()!=BONO_SOUNDS)drop+=18;
+    /* One bar down and one bar up. Keep the bass and lone parts present. */
+    if((voices.fade|voices.rise)&(1u<<k)){
+        unsigned f=ride_phase>>8;
+        if(voices.rise)f=255-f;
+        int depth=28;
+        if(part!=1)for(unsigned j=0;j<4;j++)
+            if(j!=k && amb.layer[j].level && !amb.layer[j].base[P_MUTE]){depth=115;break;}
+        drop=(int)(f*depth>>8);
+    }
     int16_t *v=flow.send+k;
     *v+=clamp(send*32-*v,-2,2);
     flow.filter[k]+=clamp(tone*32-flow.filter[k],-2,2);

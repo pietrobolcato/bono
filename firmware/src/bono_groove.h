@@ -96,6 +96,7 @@ static void bono_reset(void)
     deck.send=deck.request=deck.throwing=deck.fill=deck.armed=deck.roll=deck.drop=0;
     deck.echo=deck.kit=0;
     ride_phase=ride_kick=0;
+    voices.fade=voices.rise=0;
     for(unsigned k=0;k<4;k++){
         ride_t *r=ride+k;
         if(ambr.last_play)r->next=0;
@@ -627,7 +628,7 @@ static void bono_tick(unsigned frames)
         if(!amb_pending_ready && !recall_bar){
             if(!travel.paused)bono_mix_boundary(0);
             flow_boundary();
-        }
+        }else voices.fade=voices.rise=0;
     }
     for(unsigned k=0;k<4;k++){
         struct bono_cursor *c=&bono_cursor[k];
