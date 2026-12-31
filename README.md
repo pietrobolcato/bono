@@ -45,6 +45,8 @@ Turn SELECT to a layer. Try Glass Buoy’s fourth layer with **Shade** two click
 
 On HOME, turn ALGORITHM to mix the arrangement by hand. Tap GLO for Flow. The star marks the current pulse and energy. The gold line shows the next four moves. Turn SELECT to browse the route and press REC to jump on the next downbeat.
 
+In **Endless** with **Both** and **Auto** on, a distinctive part can step out for several minutes. Try *Quicksilver*. After its 96-bar opening, listen for a different instrument taking the acid line’s place. A later Memory can bring that line back over a changed beat. To keep it playing, select L3 on HOME and hold HOME while tapping PLAY. [How Flow works](BONO.md#bono--flow)
+
 Hold HOME and turn ALGORITHM with Master selected to open Explore. K1 aims between broken and even beats. K2 sets the energy. Press REC to go or HOME to cancel. The automatic route can carry on from your new direction.
 
 To hear Glass Buoy grow beyond its 96-bar opening, leave Motion at 45 and Auto on. With Endless, Both and bar timing, Auto FX can give a part a short rest or filter it while the other parts play on. Use GLO → EDIT → Handoffs to switch Auto FX off.
@@ -57,7 +59,7 @@ Select **BONO** for USB MIDI and audio. During an update the loader uses **BONO 
 
 The release includes the FM-1 update package, corresponding source, licence notices, checksums and an emulator for Apple Silicon Macs. Unzip the desktop package and run `bash launch.sh` inside it. [Latest release](https://github.com/pietrobolcato/bono/releases/latest)
 
-For hardware, make and verify a whole-flash backup and establish a recovery route for your particular FM-1 before installing custom firmware. With the stock bootloader, recovery from firmware that cannot start can require a USB_KEY dongle. Physical testing of 0.7-opt is pending. [Recovery notes](ambplus/handoff/SAFE_FLASH_GATES.md)
+For hardware, make and verify a whole-flash backup and establish a recovery route for your particular FM-1 before installing custom firmware. With the stock bootloader, recovery from firmware that cannot start can require a USB_KEY dongle. Physical testing of 0.8-opt is pending. [Recovery notes](ambplus/handoff/SAFE_FLASH_GATES.md)
 
 ## Source
 

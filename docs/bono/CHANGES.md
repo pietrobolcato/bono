@@ -1,3 +1,13 @@
+# Bono 0.8-opt · Returning Voices
+
+In an Endless set the acid line can fade away at a break, leave space for another instrument and return many minutes later over a different beat. The same rule listens for distinctive parts in other songs and your own arrangements, including Solar, voice and gliding leads.
+
+1. Start at low volume. Choose **Quicksilver** on HOME. Turn MASTER to set a comfortable level before pressing REC.
+2. On GLO → Flow use **Endless**, **Both** and **Auto On**. Try **Fast** and **85% Memory**. Press PLAY. Give the 96-bar opening time to finish. A break can hand one part to a new player over two bars.
+3. To keep the acid line, select L3 on HOME, hold HOME and tap PLAY during the opening. A locked Silver or Moon part now keeps cycling through its written bars. Manual parts and locked layers stay under your control.
+
+Memory at zero skips deliberate returns. Saving captures the current arrangement. The history of absent parts belongs to the current performance. Existing save format and Symbiosis protocol are unchanged.
+
 # Bono 0.7-opt · Dialogue
 
 Bono can pick up a short melodic line from Tono and play it on an unlocked part. The spacing between notes can also change where a kick or snare lands. Flow keeps its own pace and can respond to the energy of the other instrument.
