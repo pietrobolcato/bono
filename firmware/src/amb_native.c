@@ -1884,7 +1884,7 @@ static void amb_step(void)
     if(ambr.step%16==0) {
         for(k=0;k<4;k++)if(acid_active(k)){
             acid_boundary(k);
-            if(!flow.serial && amb_controls.groove[k]>=BONO_SILVER)
+            if((!flow.serial || (voices.loop&(1u<<k))) && amb_controls.groove[k]>=BONO_SILVER)
                 acid_part[k].live=acid_score(amb_controls.groove[k],bar);
         }
         amb_octave_boundary();
@@ -3421,6 +3421,7 @@ static void amb_input(void)
                 unsigned layer=ambr.target-1,bit=1u<<layer,locks=amb_sound_locks()^bit;
                 ambr.loading=1;
                 amb.layer[3].reserved=(uint8_t)(locks?0xa0u|locks:0);
+                voices.loop&=~bit;
                 // Discard any queued swap for this layer, including on unlock.
                 travel.guarded_layers|=bit;travel.pending_layers&=~bit;
                 if(role_pending)role_pending|=bit;

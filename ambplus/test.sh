@@ -12,7 +12,7 @@ cc -O1 -w -Ibuild/gen -Ifirmware/src tests/bono_lfo_test.c -lm -o build/host/bon
 build/host/bono_lfo_test
 cc -O1 -w -Ibuild/gen -Ifirmware/src tests/bono_acid_test.c -lm -o build/host/bono_acid_test
 build/host/bono_acid_test
-for AMB_TEST in bono_port_test bono_master_test bono_grid_test; do
+for AMB_TEST in bono_reprise_test bono_port_test bono_master_test bono_grid_test; do
     cc -O1 -w -Ibuild/gen -Ifirmware/src "tests/$AMB_TEST.c" -lm -o "build/host/$AMB_TEST"
     "build/host/$AMB_TEST"
 done
